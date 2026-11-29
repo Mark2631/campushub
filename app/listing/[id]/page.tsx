@@ -265,7 +265,7 @@ export default async function ListingPage({ params }: Props) {
                         {listing.sellerType === 'business'
                           ? 'Nearby campus business'
                           : listing.badgeType === 'blue' || listing.badgeType === 'admin'
-                            ? 'Verified CampusTrader seller'
+                            ? 'MUST community account'
                             : 'CampusTrader seller'}
                       </p>
                       {listing.sellerSince ? (
