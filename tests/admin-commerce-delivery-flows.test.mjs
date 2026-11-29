@@ -56,7 +56,7 @@ test('admin delivery assignment requires rider details and an auditable operator
   assert.match(desk, /if \(requiresRider && \(!riderName \|\| !riderPhone\)\)/);
   assert.match(desk, /normalizeKenyanPhone\(rawRiderPhone\)/);
   assert.match(desk, /adminUpdateManualDelivery\(/);
-  assert.match(desk, /p_delivery_state/);
+  assert.match(desk, /deliveryState: draft\.deliveryState/);
 });
 
 test('service-delivery requests remain separate from checkout and are institution-scoped', async () => {
