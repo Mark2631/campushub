@@ -9,10 +9,10 @@ test('administrator listings use the institution identity, not a platform-admin 
     read('../components/ListingCard.tsx'),
     read('../app/listing/[id]/page.tsx'),
   ]);
-  assert.match(card, /badgeType === 'admin'\\) return 'MUST'/);
-  assert.doesNotMatch(card, /CampusTrader admin/);
-  assert.match(detail, /MUST community account/);
-  assert.doesNotMatch(detail, />\\s*Admin\\s*</);
+  assert.ok(card.includes("if (badgeType === 'admin') return 'MUST';"));
+  assert.ok(!card.includes('CampusTrader admin'));
+  assert.ok(detail.includes('MUST community account'));
+  assert.ok(!detail.includes('>Admin<'));
 });
 
 test('admin dashboard waits for authorization and denies non-admin sessions', async () => {
