@@ -17,7 +17,7 @@ function conditionLabel(condition: string) {
 function verificationLabel(badgeType: Listing['badgeType']) {
   if (badgeType === 'gold') return 'Verified business';
   if (badgeType === 'blue') return 'Verified student';
-  if (badgeType === 'admin') return 'CampusTrader admin';
+  if (badgeType === 'admin') return 'MUST';
   return null;
 }
 

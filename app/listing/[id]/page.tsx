@@ -253,7 +253,7 @@ export default async function ListingPage({ params }: Props) {
                           </span>
                         ) : listing.badgeType === 'admin' ? (
                           <span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-semibold uppercase text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200">
-                            Admin
+                            MUST
                           </span>
                         ) : listing.badgeType === 'blue' ? (
                           <span className="rounded-full bg-blue-100 px-2 py-1 text-[10px] font-semibold uppercase text-blue-700 dark:bg-blue-900/30 dark:text-blue-200">
@@ -265,7 +265,7 @@ export default async function ListingPage({ params }: Props) {
                         {listing.sellerType === 'business'
                           ? 'Nearby campus business'
                           : listing.badgeType === 'blue' || listing.badgeType === 'admin'
-                            ? 'Verified CampusTrader seller'
+                            ? 'MUST community account'
                             : 'CampusTrader seller'}
                       </p>
                       {listing.sellerSince ? (
