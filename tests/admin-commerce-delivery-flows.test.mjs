@@ -5,9 +5,14 @@ import { readFile } from 'node:fs/promises';
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('administrator listings use the institution identity, not a platform-admin label', async () => {
-  const source = await read('../components/ListingCard.tsx');
-  assert.match(source, /badgeType === 'admin'\) return 'MUST'/);
-  assert.doesNotMatch(source, /CampusTrader admin/);
+  const [card, detail] = await Promise.all([
+    read('../components/ListingCard.tsx'),
+    read('../app/listing/[id]/page.tsx'),
+  ]);
+  assert.match(card, /badgeType === 'admin'\\) return 'MUST'/);
+  assert.doesNotMatch(card, /CampusTrader admin/);
+  assert.match(detail, /MUST community account/);
+  assert.doesNotMatch(detail, />\\s*Admin\\s*</);
 });
 
 test('admin dashboard waits for authorization and denies non-admin sessions', async () => {
