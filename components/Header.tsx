@@ -147,7 +147,8 @@ export default function Header() {
               <div className="h-10 w-10 animate-pulse rounded-2xl bg-slate-200 sm:w-32 dark:bg-slate-800" />
             ) : user && isAdmin ? (
               <Link
-                href="/orders"
+                href="/admin"
+                aria-label="Open CampusTrader management"
                 className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-2 py-2 text-sm text-slate-900 transition hover:border-blue-300 sm:gap-3 sm:px-4 dark:border-slate-800 dark:bg-slate-900 dark:text-white dark:hover:border-blue-600"
               >
                 <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-emerald-500 text-xs font-bold text-white">
