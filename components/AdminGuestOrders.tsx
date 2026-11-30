@@ -101,7 +101,7 @@ export default function AdminGuestOrders() {
     const handoverDetails = (handover[order.id] || '').trim();
     const supplierPhone = (supplierPhones[order.id] || '').replace(/[^0-9+]/g, '');
 
-    if (supplierPhone && !/^\\+?[0-9]{10,13}$/.test(supplierPhone)) {
+    if (supplierPhone && !/^\+?[0-9]{10,13}$/.test(supplierPhone)) {
       setError('Enter a valid supplier phone number or leave the field blank.');
       return;
     }
