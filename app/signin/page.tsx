@@ -18,13 +18,17 @@ function readRememberedEmail() {
 export default function ManagementSignInPage() {
   const router = useRouter();
   const { user, loading, isAdmin, adminLoading } = useUser();
-  const [email, setEmail] = useState(readRememberedEmail);
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [resetBusy, setResetBusy] = useState(false);
   const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    setEmail(readRememberedEmail());
+  }, []);
 
   useEffect(() => {
     if (!loading && !adminLoading && user && isAdmin) router.replace('/admin');
