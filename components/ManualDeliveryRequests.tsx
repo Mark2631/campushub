@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '../lib/supabase';
+import { normalizeKenyanPhone } from '../lib/phoneValidation';
 
 type RequestStatus = 'pending' | 'contacted' | 'rider_assigned' | 'completed' | 'cancelled';
 type DeliveryServiceRequest = {
@@ -42,6 +43,8 @@ export default function ManualDeliveryRequests() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('open');
 
   const loadRequests = useCallback(async () => {
     const { data, error } = await supabase
@@ -81,6 +84,14 @@ export default function ManualDeliveryRequests() {
   }, []);
 
   useEffect(() => { void Promise.resolve().then(() => loadRequests()); }, [loadRequests]);
+
+  const visibleRequests = requests.filter((request) => {
+    const matchesStatus = statusFilter === 'all'
+      || (statusFilter === 'open' && !['completed', 'cancelled'].includes(request.status))
+      || request.status === statusFilter;
+    const searchable = [request.item_description, request.contact_name, request.contact_phone, request.pickup_location, request.dropoff_location, request.notes, request.id].join(' ').toLowerCase();
+    return matchesStatus && (!searchQuery.trim() || searchable.includes(searchQuery.trim().toLowerCase()));
+  });
 
   const updateDraft = (id: string, patch: Partial<Draft>) => {
     setDrafts((current) => ({
@@ -143,11 +154,29 @@ export default function ManualDeliveryRequests() {
         </button>
       </header>
       {message ? <p role={message.type === 'error' ? 'alert' : 'status'} className={`rounded-xl border p-3 text-sm ${message.type === 'error' ? 'border-red-500/30 bg-red-500/10 text-red-100' : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-100'}`}>{message.text}</p> : null}
+      <div className="grid gap-3 rounded-2xl border border-zinc-800 bg-zinc-950 p-3 sm:grid-cols-[minmax(0,1fr)_220px_auto] sm:items-end">
+        <label className="block text-xs font-semibold text-zinc-300">
+          Search requests
+          <input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Product, contact, phone or route" className="mt-1 w-full rounded-lg border border-zinc-700 bg-black px-3 py-3 text-sm font-normal text-white placeholder:text-zinc-500" />
+        </label>
+        <label className="block text-xs font-semibold text-zinc-300">
+          Queue
+          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="mt-1 w-full rounded-lg border border-zinc-700 bg-black px-3 py-3 text-sm font-normal text-white">
+            <option value="open">Open requests</option>
+            {statuses.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
+            <option value="all">All requests</option>
+          </select>
+        </label>
+        <p className="pb-2 text-xs text-zinc-500" aria-live="polite">Showing {visibleRequests.length} of {requests.length}</p>
+      </div>
       {loading ? <p className="py-8 text-center text-sm text-zinc-400">Loading delivery requests…</p> : null}
       {!loading && requests.length === 0 ? <div className="rounded-2xl border border-dashed border-zinc-800 p-8 text-center text-sm text-zinc-400">No delivery requests yet.</div> : null}
+      {!loading && requests.length > 0 && visibleRequests.length === 0 ? <div className="rounded-2xl border border-dashed border-zinc-800 p-8 text-center text-sm text-zinc-400">No delivery requests match this search or queue filter.</div> : null}
       <div className="space-y-4">
-        {requests.map((request) => {
+        {visibleRequests.map((request) => {
           const draft = drafts[request.id] || { status: request.status, admin_notes: '' };
+          const normalizedContactPhone = normalizeKenyanPhone(request.contact_phone);
+          const contactMessage = ['Hi', request.contact_name, 'this is CampusTrader following up on your delivery request for', request.item_description + '.', 'We are confirming rider availability, fee and timing.'].join(' ');
           return (
             <article key={request.id} className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 sm:p-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -165,7 +194,14 @@ export default function ManualDeliveryRequests() {
                   <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Contact</p>
                   <p className="mt-1 font-semibold text-white">{request.contact_name}</p>
                   <a href={`tel:${request.contact_phone}`} className="mt-1 block text-sm text-zinc-200 underline underline-offset-2">{request.contact_phone}</a>
-                  <a href={`https://wa.me/${request.contact_phone.replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-xs font-semibold text-emerald-300 underline underline-offset-2">Message on WhatsApp</a>
+                                    <div className="mt-2 flex flex-wrap gap-3">
+                    {normalizedContactPhone ? (
+                      <>
+                        <a href={`tel:+${normalizedContactPhone}`} className="text-xs font-semibold text-zinc-200 underline underline-offset-2">Call contact</a>
+                        <a href={`https://wa.me/${normalizedContactPhone}?text=${encodeURIComponent(contactMessage)}`} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-emerald-300 underline underline-offset-2">Message on WhatsApp</a>
+                      </>
+                    ) : <span className="text-xs text-amber-300">Phone number needs verification</span>}
+                  </div>
                 </div>
                 <div className="rounded-xl bg-black/50 p-3">
                   <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Route</p>
