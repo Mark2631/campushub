@@ -27,6 +27,7 @@ export default function BuyOrderButton({ listingId, listingTitle, listingPrice, 
   const [quantity, setQuantity] = useState(1);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [campus, setCampus] = useState(listingCampus || 'MUST');
   const [fulfillment, setFulfillment] = useState<'campus_collection' | 'delivery_requested'>('campus_collection');
   const [dropoff, setDropoff] = useState('');
   const [busy, setBusy] = useState(false);
@@ -57,7 +58,7 @@ export default function BuyOrderButton({ listingId, listingTitle, listingPrice, 
         p_quantity: quantity,
         p_guest_name: name.trim(),
         p_guest_phone: normalizedPhone,
-        p_campus: listingCampus || 'MUST',
+        p_campus: campus.trim(),
         p_fulfillment_method: fulfillment,
         p_dropoff_location: fulfillment === 'delivery_requested' ? dropoff.trim() : null,
         p_idempotency_key: idempotencyKey.current,
@@ -142,6 +143,9 @@ export default function BuyOrderButton({ listingId, listingTitle, listingPrice, 
               </label>
               <label className="grid gap-1 text-sm font-semibold">Phone number
                 <input required type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="07xx xxx xxx" autoComplete="tel" className="rounded-xl border border-slate-200 bg-white px-3 py-3 font-normal outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950" />
+              </label>
+              <label className="grid gap-1 text-sm font-semibold">Your campus
+                <input required minLength={2} maxLength={100} value={campus} onChange={(event) => setCampus(event.target.value)} placeholder="Campus or institution" className="rounded-xl border border-slate-200 bg-white px-3 py-3 font-normal outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950" />
               </label>
               <label className="grid gap-1 text-sm font-semibold">Quantity
                 <select value={quantity} onChange={(event) => setQuantity(Number(event.target.value))} className="rounded-xl border border-slate-200 bg-white px-3 py-3 font-normal dark:border-slate-700 dark:bg-slate-950">
