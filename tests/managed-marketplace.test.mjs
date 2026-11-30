@@ -46,6 +46,7 @@ test('guest checkout creates pending cash-on-delivery requests and protects orde
   assert.ok(button.includes('campus_collection'));
   assert.ok(button.includes('delivery_requested'));
   assert.ok(button.includes('Cash on delivery / collection'));
+  assert.ok(button.includes('deliveryAvailable'));
   assert.ok(button.includes('No account required'));
   assert.ok(lookup.includes('get_guest_marketplace_order_status'));
   assert.ok(lookup.includes('Private tracking token'));
@@ -56,6 +57,8 @@ test('guest checkout creates pending cash-on-delivery requests and protects orde
   assert.ok(admin.includes(".from('guest_orders')"));
   assert.ok(admin.includes('confirmed_total'));
   assert.ok(admin.includes('WhatsApp buyer'));
+  assert.ok(admin.includes('WhatsApp supplier'));
+  assert.ok(admin.includes('supplier_contact_phone'));
   assert.ok(admin.includes('Condition confirmed with supplier'));
 });
 
