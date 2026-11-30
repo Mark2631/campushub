@@ -4,31 +4,36 @@ import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('legacy business creation derives a missing institution from the authenticated active account', async () => {
+test('legacy business creation trigger still validates ownership and institution identity', async () => {
   const sql = await read('../supabase/migrations/20261027150100_business_institution_compatibility_20261027.sql');
-  assert.match(sql, /IF NEW\.institution_id IS NULL THEN[\s\S]*?NEW\.institution_id := private\.current_active_institution_id\(\)/);
-  assert.match(sql, /NEW\.owner_id <> auth\.uid\(\)/);
-  assert.match(sql, /USING ERRCODE = '42501'/);
+  assert.ok(sql.includes('IF NEW.institution_id IS NULL THEN'));
+  assert.ok(sql.includes('NEW.institution_id := private.current_active_institution_id()'));
+  assert.ok(sql.includes('NEW.owner_id <> auth.uid()'));
+  assert.ok(sql.includes("USING ERRCODE = '42501'"));
 });
 
-test('business creation handles request failures and validates required fields', async () => {
+test('public supplier route provides a management enquiry instead of account-based business creation', async () => {
+  const page = await read('../app/sell/page.tsx');
   const profile = await read('../app/profile/page.tsx');
-  assert.match(profile, /Business profile request failed/);
-  assert.match(profile, /placeholder="Business name" maxLength=\{120\} required/);
-  assert.match(profile, /placeholder="Location" maxLength=\{120\} required/);
+  assert.ok(page.includes('Supply products or advertise a service'));
+  assert.ok(page.includes('Contact management'));
+  assert.ok(profile.includes("redirect('/orders')"));
 });
 
-test('signup, sign-in and password recovery show recoverable errors after network failures', async () => {
+test('authentication is restricted to CampusTrader management and public signup is disabled', async () => {
   const auth = await read('../app/signin/page.tsx');
-  assert.match(auth, /Signup request failed/);
-  assert.match(auth, /Sign-in request failed/);
-  assert.match(auth, /Password reset request failed/);
+  assert.ok(auth.includes('Management sign in'));
+  assert.ok(auth.includes('Sign in to management'));
+  assert.ok(auth.includes('checkIsAdmin'));
+  assert.ok(auth.includes("router.replace('/admin')"));
+  assert.ok(!auth.includes('signUpWithPassword'));
+  assert.ok(!auth.includes('Join CampusTrader'));
+  assert.ok(auth.includes('Password recovery does not create a new account'));
 });
 
-test('manual delivery WhatsApp contact link normalizes the phone number before opening WhatsApp', async () => {
+test('manual delivery WhatsApp contact link normalizes phone numbers before opening WhatsApp', async () => {
   const queue = await read('../components/ManualDeliveryRequests.tsx');
-  assert.ok(queue.includes("import { normalizeKenyanPhone } from '../lib/phoneValidation';"));
-  assert.ok(queue.includes('const normalizedContactPhone = normalizeKenyanPhone(request.contact_phone)'));
+  assert.ok(queue.includes("import { normalizeKenyanPhone } from '../lib/phoneValidation'"));
+  assert.ok(queue.includes('normalizeKenyanPhone(request.contact_phone)'));
   assert.ok(queue.includes('https://wa.me/${normalizedContactPhone}?text=${encodeURIComponent(contactMessage)}'));
-  assert.ok(!queue.includes('wa.me/${request.contact_phone.replace'));
 });

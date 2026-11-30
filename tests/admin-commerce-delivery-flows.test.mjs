@@ -4,15 +4,16 @@ import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('administrator listings use the institution identity, not a platform-admin label', async () => {
+test('managed product pages do not expose individual seller identities', async () => {
   const [card, detail] = await Promise.all([
     read('../components/ListingCard.tsx'),
     read('../app/listing/[id]/page.tsx'),
   ]);
-  assert.ok(card.includes("if (badgeType === 'admin') return 'MUST';"));
-  assert.ok(!card.includes('CampusTrader admin'));
-  assert.ok(detail.includes('MUST community account'));
-  assert.ok(!detail.includes('>Admin<'));
+  assert.ok(card.includes('listing.condition'));
+  assert.ok(!card.includes('listing.sellerName'));
+  assert.ok(detail.includes('CampusTrader managed listing'));
+  assert.ok(!detail.includes('listing.sellerName'));
+  assert.ok(!detail.includes('MUST community account'));
 });
 
 test('admin dashboard waits for authorization and denies non-admin sessions', async () => {

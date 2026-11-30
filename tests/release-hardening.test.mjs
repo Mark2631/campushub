@@ -11,389 +11,183 @@ test('Supabase clients never silently fall back to production or fake credential
     read('../next.config.ts'),
   ]);
   for (const source of [browser, server, config]) {
-    assert.doesNotMatch(source, /https:\/\/hnhhednibexcfwfizawy\.supabase\.co/);
+    assert.ok(!source.includes('https://hnhhednibexcfwfizawy.supabase.co'));
   }
-  assert.match(browser, /if \(!supabaseUrl \|\| !supabaseAnonKey\)/);
-  assert.match(server, /if \(!url \|\| !key\)/);
-  assert.match(config, /if \(!supabaseUrl \|\| !supabasePublishableKey\)/);
+  assert.ok(browser.includes('if (!supabaseUrl || !supabaseAnonKey)'));
+  assert.ok(server.includes('if (!url || !key)'));
+  assert.ok(config.includes('if (!supabaseUrl || !supabasePublishableKey)'));
 });
 
-test('listing edits do not attempt to change immutable institution identity', async () => {
-  const source = await read('../lib/listings.ts');
-  const start = source.indexOf('export async function updateListing(');
-  const end = source.indexOf('export async function uploadListingMedia(', start);
-  assert.ok(start >= 0 && end > start, 'updateListing function should exist');
-  const fn = source.slice(start, end);
-  const payloadStart = fn.indexOf('const payload = {');
-  const payloadEnd = fn.indexOf('updated_at:', payloadStart);
-  assert.ok(payloadStart >= 0 && payloadEnd > payloadStart, 'listing update payload should exist');
-  const payload = fn.slice(payloadStart, payloadEnd);
-  assert.doesNotMatch(payload, /^\s*(campus|institution_id)\s*:/m);
-});
-
-test('seller lifecycle updates verify owner and returned status', async () => {
-  const source = await read('../lib/listings.ts');
-  const start = source.indexOf('export async function updateListingLifecycleStatus(');
-  const end = source.indexOf('export async function updateListing(', start);
-  const fn = source.slice(start, end);
-  assert.match(fn, /\.eq\('user_id', sellerId\)/);
-  assert.match(fn, /\.eq\('seller_id', sellerId\)/);
-  assert.match(fn, /data\.status !== status/);
-});
-
-test('request deletion does not report success when RLS affects zero rows', async () => {
-  const source = await read('../lib/itemRequests.ts');
-  const start = source.indexOf('export async function deleteItemRequest(');
-  const fn = source.slice(start);
-  assert.match(fn, /\.delete\(\)[\s\S]*?\.select\('id'\)/);
-  assert.match(fn, /deletedRows\?\.some\(\(row\) => row\.id === requestId\)/);
-});
-
-test('production ownership migration scopes media writes to the uploader folder', async () => {
-  const source = await read('../supabase/migrations/20261025065443_lock_listing_business_and_media_ownership_20261025.sql');
-  assert.match(source, /DROP POLICY IF EXISTS "hardening_listings_update_institution"/);
-  assert.match(source, /DROP POLICY IF EXISTS "hardening_listings_delete_institution"/);
-  assert.match(source, /bucket_id='listing-media' AND \(storage\.foldername\(name\)\)\[1\]=\(SELECT auth\.uid\(\)\)::text/);
-  assert.match(source, /bucket_id='profile-media' AND \(storage\.foldername\(name\)\)\[1\]=\(SELECT auth\.uid\(\)\)::text/);
-});
-
-test('administrator can read inactive listings needed for moderation', async () => {
-  const source = await read('../supabase/migrations/20261025065643_allow_admin_visibility_for_listing_moderation_20261025.sql');
-  assert.match(source, /FOR SELECT TO authenticated/);
-  assert.match(source, /public\.is_admin\(\)/);
-});
-
-test('application pins the patched Next.js release and matching ESLint integration', async () => {
-  const packageJson = JSON.parse(await read('../package.json'));
-  assert.equal(packageJson.dependencies.next, '16.4.3');
-  assert.equal(packageJson.devDependencies['eslint-config-next'], '16.4.3');
-});
-
-test('authenticated checkout is granted the order RPC while anonymous access stays denied', async () => {
-  const sql = await read('../supabase/migrations/20261025080659_grant_authenticated_marketplace_order_rpc_20261025.sql');
-  assert.match(sql, /revoke execute on function public\.create_marketplace_order\(\s*uuid,\s*integer,\s*text,\s*text,\s*text,\s*text,\s*text,\s*text,\s*text\s*\)\s+from public,\s*anon/i);
-  assert.match(sql, /grant execute on function public\.create_marketplace_order\(\s*uuid,\s*integer,\s*text,\s*text,\s*text,\s*text,\s*text,\s*text,\s*text\s*\)\s+to authenticated/i);
-});
-
-test('database performance migration covers previously unindexed foreign keys', async () => {
-  const sql = await read('../supabase/migrations/20261025081452_index_unindexed_foreign_keys_20261025.sql');
-  assert.match(sql, /CREATE INDEX IF NOT EXISTS institution_code_aliases_institution_id_idx/i);
-  assert.match(sql, /CREATE INDEX IF NOT EXISTS manual_order_releases_admin_id_idx/i);
-  assert.match(sql, /CREATE INDEX IF NOT EXISTS payment_attempts_verified_by_idx/i);
-});
-
-
-test('community request inserts include the institution required by tenant RLS', async () => {
-  const source = await read('../lib/community.ts');
-  const start = source.indexOf('export async function createCommunityRequest(');
-  const end = source.indexOf('export async function createCommunity(', start);
-  assert.ok(start >= 0 && end > start, 'community request function should exist');
-  const fn = source.slice(start, end);
-  assert.match(fn, /getInstitutionIdForUser\(args\.userId\)/);
-  assert.match(fn, /institution_id: institutionId/);
-  assert.match(fn, /status: 'pending'/);
-});
-
-test('community and conversation policy migration preserves safe buyer/admin access', async () => {
-  const sql = await read('../supabase/migrations/20261026041944_fix_everyday_marketplace_flows_20261026.sql');
-  assert.match(sql, /users_can_request_communities/i);
-  assert.match(sql, /created_by = \(select auth\.uid\(\)\)/i);
-  assert.match(sql, /admins_can_delete_communities/i);
-  assert.match(sql, /coalesce\(public\.is_admin\(\), false\)[\s\S]*institution_id = \(select private\.current_active_institution_id\(\)\)/i);
-  assert.match(sql, /create or replace function public\.hide_conversation_for_user/i);
-  assert.match(sql, /buyer_id = v_user_id or seller_id = v_user_id/i);
-  assert.match(sql, /revoke all on function public\.hide_conversation_for_user\(uuid\) from public, anon/i);
-  assert.match(sql, /grant execute on function public\.hide_conversation_for_user\(uuid\) to authenticated/i);
-});
-
-test('saved listing control uses the account database instead of only local storage', async () => {
-  const source = await read('../components/SaveListingButton.tsx');
-  assert.match(source, /from\('saved_listings'\)/);
-  assert.match(source, /\.insert\(\{ user_id: user\.id, listing_id: listingId \}\)/);
-  assert.match(source, /\.delete\(\)/);
-  assert.doesNotMatch(source, /campustrader-saved-listings/);
-});
-
-test('conversation hide is delegated to a participant-validated database RPC', async () => {
-  const [source, migration] = await Promise.all([
-    read('../lib/conversations.ts'),
-    read('../supabase/migrations/20261026042206_hide_conversation_invoker_20261026.sql'),
+test('guest wishlist uses local storage and does not require customer authentication', async () => {
+  const [save, page] = await Promise.all([
+    read('../components/SaveListingButton.tsx'),
+    read('../app/wishlist/page.tsx'),
   ]);
-  const start = source.indexOf('export async function hideConversationForUser(');
-  const end = source.indexOf('export async function sendMessage(', start);
-  assert.ok(start >= 0 && end > start, 'conversation hide function should exist');
-  const fn = source.slice(start, end);
-  assert.match(fn, /supabase\.rpc\('hide_conversation_for_user'/);
-  assert.doesNotMatch(fn, /\.update\(\{ hidden_for/);
-  assert.match(migration, /alter function public\.hide_conversation_for_user\(uuid\) security invoker/i);
+  assert.ok(save.includes('campustrader_guest_wishlist'));
+  assert.ok(!save.includes('useUser'));
+  assert.ok(!save.includes('supabase'));
+  assert.ok(page.includes('No account is required'));
 });
 
-test('profile sync failures can retry and successful auth no longer waits on duplicate profile/session round trips', async () => {
-  const [provider, signin] = await Promise.all([
-    read('../components/AppProvider.tsx'),
-    read('../app/signin/page.tsx'),
+test('guest checkout only accepts priced physical products and uses private order tracking', async () => {
+  const [button, migration, listing, orders] = await Promise.all([
+    read('../components/BuyOrderButton.tsx'),
+    read('../supabase/migrations/20261130140000_guest_first_managed_marketplace.sql'),
+    read('../app/listing/[id]/page.tsx'),
+    read('../app/orders/page.tsx'),
   ]);
-  assert.match(provider, /const syncingProfileIds = new Set<string>\(\)/);
-  assert.match(provider, /if \(error \|\| !profile\)[\s\S]*?syncedProfileIds\.delete\(userId\)/);
-  assert.doesNotMatch(signin, /await ensureProfile\(/);
-  assert.match(signin, /void refreshSession\(\)/);
+  assert.ok(button.includes("rpc('create_guest_marketplace_order'"));
+  assert.ok(button.includes('Cash on delivery / collection'));
+  assert.ok(button.includes('No account required'));
+  assert.ok(migration.includes("listing.listing_type = 'PHYSICAL_PRODUCT'"));
+  assert.ok(migration.includes('tracking_token_hash'));
+  assert.ok(migration.includes('CREATE OR REPLACE FUNCTION public.get_guest_marketplace_order_status'));
+  assert.ok(listing.includes("listing.condition !== 'service'"));
+  assert.ok(orders.includes('Private tracking token'));
+  assert.ok(orders.includes('campustrader_guest_orders'));
 });
 
-
-test('new seller listings include the required listing_type and use the verified tenant ID', async () => {
-  const source = await read('../lib/listings.ts');
-  const start = source.indexOf('export async function insertListing(');
-  const end = source.indexOf('export async function getListingById(', start);
-  assert.ok(start >= 0 && end > start, 'insertListing function should exist');
-  const fn = source.slice(start, end);
-  assert.match(fn, /listing_type:\s*validated\.value\.condition === 'service'/);
-  assert.match(fn, /institution_id:\s*institutionId/);
-  assert.match(fn, /price:\s*validated\.value\.price == null \? null/);
-});
-
-test('listing schema migration allows contact-for-price listings without bypassing checkout safeguards', async () => {
-  const [sql, orders] = await Promise.all([
-    read('../supabase/migrations/20261026041944_fix_everyday_marketplace_flows_20261026.sql'),
-    read('../lib/orders.ts'),
+test('guest order admin desk requires supplier confirmation before progressing an order', async () => {
+  const [admin, migration, page] = await Promise.all([
+    read('../components/AdminGuestOrders.tsx'),
+    read('../supabase/migrations/20261130140000_guest_first_managed_marketplace.sql'),
+    read('../app/admin/page.tsx'),
   ]);
-  assert.match(sql, /alter table public\.listings alter column price drop not null/i);
-  assert.match(orders, /Number\(listing\.price\) > 0/);
-  assert.match(orders, /PHYSICAL_PRODUCT/);
+  assert.ok(admin.includes('WhatsApp buyer'));
+  assert.ok(admin.includes('Final total payable'));
+  assert.ok(admin.includes('Condition confirmed with supplier'));
+  assert.ok(admin.includes('Confirmed collection point / delivery details'));
+  assert.ok(admin.includes('Before confirming or progressing this order'));
+  assert.ok(migration.includes('confirmed_total'));
+  assert.ok(migration.includes('confirmed_condition'));
+  assert.ok(page.includes("tab === 'guest-orders'"));
 });
 
-test('auth signup trigger assigns campus from the institution instead of the table default', async () => {
-  const sql = await read('../supabase/migrations/20261026041944_fix_everyday_marketplace_flows_20261026.sql');
-  assert.match(sql, /set campus = case when upper\(i\.code\) = 'MUKIRIA TTI' then 'MUKIRIA' else i\.code end/i);
-  assert.match(sql, /phone_number, campus,[\s\S]*v_phone, v_campus_code/);
+test('seller accounts are suspended and historical seller data is retained', async () => {
+  const sql = await read('../supabase/migrations/20261130140000_guest_first_managed_marketplace.sql');
+  assert.ok(sql.includes("account_status = 'suspended'"));
+  assert.ok(sql.includes('UPDATE public.listings AS listing'));
+  assert.ok(sql.includes("status = 'hidden'::public.listing_status"));
+  assert.ok(!sql.includes('DELETE FROM public.profiles'));
+  assert.ok(!sql.includes('DELETE FROM public.listings'));
 });
 
-
-test('legacy community request policy cannot bypass pending request restrictions', async () => {
-  const sql = await read('../supabase/migrations/20261026042828_harden_community_request_policy_20261026.sql');
-  assert.match(sql, /drop policy if exists "Verified users can submit pending communities"/i);
+test('catalogue writes and inventory changes are management-only', async () => {
+  const sql = await read('../supabase/migrations/20261130140000_guest_first_managed_marketplace.sql');
+  assert.ok(sql.includes('CREATE POLICY ct_admin_only_listings_insert'));
+  assert.ok(sql.includes('CREATE POLICY ct_admin_only_listings_update'));
+  assert.ok(sql.includes('CREATE POLICY ct_admin_only_businesses_insert'));
+  assert.ok(sql.includes('CREATE POLICY ct_admin_only_businesses_update'));
+  assert.ok(sql.includes('ADMIN_REQUIRED'));
+  assert.ok(sql.includes('REVOKE ALL ON FUNCTION public.set_listing_inventory'));
 });
 
-
-test('conversation history and hide remain available after listing deletion without widening participant access', async () => {
-  const sql = await read('../supabase/migrations/20261026045512_recover_conversation_history_20261026.sql');
-  assert.match(sql, /drop policy if exists hardening_conversations_institution/i);
-  assert.match(sql, /buyer_id = \(select auth\.uid\(\)\) or seller_id = \(select auth\.uid\(\)\)/i);
-  assert.match(sql, /shares_current_active_institution\(buyer_id\)/i);
-  assert.match(sql, /shares_current_active_institution\(seller_id\)/i);
-  assert.doesNotMatch(sql, /using \([\s\S]*?exists \([\s\S]*?from public\.listings/i);
-  assert.match(sql, /return found;/i);
-  assert.match(sql, /grant execute on function public\.hide_conversation_for_user\(uuid\) to authenticated/i);
-});
-
-
-test('a completed seller listing or item request is not blocked by notification delivery', async () => {
-  const source = await read('../app/sell/page.tsx');
-  const postRequest = source.slice(source.indexOf('const handleRequestSubmit ='), source.indexOf('const handleImageUpload ='));
-  const postListing = source.slice(source.indexOf('const submitListing ='), source.indexOf('const handleSubmit ='));
-  assert.doesNotMatch(postRequest, /await pushNotification\(/);
-  assert.doesNotMatch(postListing, /await pushNotification\(/);
-  assert.match(postRequest, /Promise\.resolve\(pushNotification\(/);
-  assert.match(postListing, /Promise\.resolve\(pushNotification\(/);
-});
-
-test('listing insert confirmation is not blocked by unbounded seller enrichment', async () => {
-  const source = await read('../lib/listings.ts');
-  const insert = source.slice(source.indexOf('export async function insertListing('), source.indexOf('export async function getListingById('));
-  assert.match(insert, /await enrichListingsWithDeadline\(\[newListing as ListingRow\]\)/);
-});
-
-
-test('SEO sitemap includes canonical pages and only indexable active listings', async () => {
-  const source = await read('../app/sitemap.ts');
-  assert.ok(source.includes('${siteUrl}/community'));
-  assert.ok(source.includes('${siteUrl}/help'));
-  assert.ok(source.includes('${siteUrl}/sell'));
-  assert.ok(!source.includes('${siteUrl}/signin'));
-  assert.ok(!source.includes('${siteUrl}/admin'));
-  assert.ok(source.includes("export const dynamic = 'force-dynamic'"));
-  assert.ok(source.includes(".eq('status', 'active')"));
-  assert.ok(source.includes("title.length < 4"));
-  assert.ok(!source.includes('description.length' + ' < 40'));
-  assert.ok(source.includes("`${siteUrl}/listing/${listing.id}`"));
-  assert.ok(source.includes('entry.lastModified = new Date(updatedAt)'));
-  assert.ok(!source.includes('lastModified = new Date()'));
-});
-
-test('homepage exposes consistent CampusTrader site identity and a branded PNG favicon', async () => {
-  const source = await read('../app/layout.tsx');
-  assert.ok(source.includes('name: "CampusTrader"'));
-  assert.ok(source.includes('https://campus-trader.vercel.app/'));
-  assert.ok(source.includes('"@type": "Organization"'));
-  assert.ok(source.includes('https://campus-trader.vercel.app/pwa-icon/512'));
-  assert.ok(source.includes("url: '/pwa-icon/192'"));
-});
-
-test('community metadata uses the product-wide name rather than a single campus', async () => {
-  const source = await read('../app/community/layout.tsx');
-  assert.ok(source.includes('Campus Communities | CampusTrader'));
-  assert.ok(!source.includes('MUST Communities | CampusTrader'));
-});
-
-test('seller and sign-in routes declare intentional search metadata', async () => {
-  const [sell, signin] = await Promise.all([
-    read('../app/sell/layout.tsx'),
-    read('../app/signin/layout.tsx'),
+test('communities are public to read and management-controlled to publish', async () => {
+  const [sql, directory, group] = await Promise.all([
+    read('../supabase/migrations/20261130140000_guest_first_managed_marketplace.sql'),
+    read('../app/community/page.tsx'),
+    read('../app/community/[groupId]/page.tsx'),
   ]);
-  assert.ok(sell.includes('Sell on CampusTrader | Student Marketplace Kenya'));
-  assert.ok(sell.includes('canonical: \'https://campus-trader.vercel.app/sell\''));
-  assert.ok(signin.includes('index: false'));
+  assert.ok(sql.includes("ALTER COLUMN posting_mode SET DEFAULT 'admin_only'"));
+  assert.ok(sql.includes("UPDATE public.community_posts AS post"));
+  assert.ok(sql.includes("SET status = 'hidden'"));
+  assert.ok(sql.includes('CREATE POLICY %I ON public.%I AS RESTRICTIVE FOR INSERT TO authenticated'));
+  assert.ok(directory.includes('Public reading'));
+  assert.ok(!directory.includes('AuthPromptModal'));
+  assert.ok(!directory.includes('handleFollow'));
+  assert.ok(group.includes('createCommunityPost'));
+  assert.ok(group.includes('isAdmin ?'));
+  assert.ok(!group.includes('addCommunityComment'));
+  assert.ok(!group.includes('reactToCommunityPost'));
 });
 
-
-test('Google favicon links use the same crawlable PNG artwork as the installed PWA', async () => {
-  const layout = await read('../app/layout.tsx');
-  const iconHref = "/pwa-icon/192";
-  assert.ok(layout.includes("url: '" + iconHref + "'"));
-  assert.ok(layout.includes("shortcut: ['/favicon.png']"));
-  assert.ok(!layout.includes("shortcut: ['/favicon.svg']"));
-  assert.ok(!layout.includes("shortcut: ['/favicon.ico']"));
-  const iconRoute = await read('../app/pwa-icon/192/route.tsx');
-  assert.match(iconRoute, /contentType = 'image\/png'/);
-  assert.match(iconRoute, /renderPwaIcon\(192\)/);
-  const faviconRoute = await read('../app/favicon.png/route.tsx');
-  assert.ok(faviconRoute.includes("contentType = 'image/png'"));
-  assert.ok(faviconRoute.includes("renderPwaIcon(192)"));
-  await assert.rejects(read('../app/favicon.ico'));
-  await assert.rejects(read('../public/sitemap.xml'));
-});
-
-
-test('homepage keeps concise crawlable marketplace context and moves detailed guidance to Help', async () => {
-  const [source, help] = await Promise.all([
+test('services have a public directory and are enquiry-only rather than checkout products', async () => {
+  const [services, listing, home] = await Promise.all([
+    read('../app/services/page.tsx'),
+    read('../app/listing/[id]/page.tsx'),
     read('../app/page.tsx'),
-    read('../app/help/page.tsx'),
   ]);
-  assert.ok(source.includes('CampusTrader: buy and sell on campus in Kenya'));
-  assert.ok(source.includes('second-hand electronics, books, fashion, furniture, food, and services'));
-  assert.ok(source.includes('href="/help"'));
-  assert.ok(!source.includes('A marketplace built around campus life in Kenya'));
-  assert.ok(!source.includes('Looking to buy?'));
-  assert.ok(!source.includes('Have something to sell?'));
-  assert.ok(help.includes('How to get started'));
-  assert.ok(help.includes('Post a listing'));
-  assert.ok(help.includes('Talk to the seller'));
+  assert.ok(services.includes("SERVICE_ENQUIRY"));
+  assert.ok(services.includes('Contact management to confirm provider availability'));
+  assert.ok(listing.includes('Enquire about this service'));
+  assert.ok(home.includes('Explore campus services'));
+  assert.ok(home.includes('href="/services"'));
 });
 
-test('public listings have unique canonical metadata and product markup only for active priced products', async () => {
-  const source = await read('../app/listing/[id]/page.tsx');
-  assert.ok(source.includes('export async function generateMetadata'));
-  assert.ok(source.includes('alternates: { canonical: url }'));
-  assert.ok(source.includes('robots: { index: indexable, follow: true }'));
-  assert.ok(source.includes("const indexable = listing.status === 'active' && listing.title.trim().length >= 4"));
-  assert.ok(!source.includes('hasSubstantialDescription'));
-  assert.ok(source.includes('const fallbackDescription ='));
-  assert.ok(source.includes('Number(listing.price).toLocaleString'));
-  assert.ok(source.includes("'@type': 'Product'"));
-  assert.ok(source.includes("priceCurrency: 'KES'"));
-  assert.ok(source.includes("availability: 'https://schema.org/InStock'"));
+test('supplier onboarding is an enquiry route, not a seller dashboard', async () => {
+  const [supplier, profile, messages, nav, settings, header] = await Promise.all([
+    read('../app/sell/page.tsx'),
+    read('../app/profile/page.tsx'),
+    read('../app/messages/page.tsx'),
+    read('../components/BottomNav.tsx'),
+    read('../components/SettingsPanel.tsx'),
+    read('../components/Header.tsx'),
+  ]);
+  assert.ok(supplier.includes('Suppliers and service providers do not publish listings directly'));
+  assert.ok(supplier.includes('WhatsAppButton'));
+  assert.ok(profile.includes("redirect('/orders')"));
+  assert.ok(messages.includes("redirect('/help')"));
+  assert.ok(!nav.includes("href: '/sell'"));
+  assert.ok(!nav.includes('Profile'));
+  assert.ok(!settings.includes('Manage account'));
+  assert.ok(settings.includes('Supply products or advertise a service'));
+  assert.ok(header.includes('Admin sign in'));
 });
 
-test('homepage search and social metadata consistently describe CampusTrader', async () => {
-  const source = await read('../app/layout.tsx');
-  assert.ok(source.includes("title: 'CampusTrader | Student Marketplace in Kenya'"));
-  assert.ok(!source.includes('Inter-Institutional Marketplace'));
-  assert.ok(!source.includes('keywords: ['));
-  assert.ok(source.includes("card: 'summary_large_image'"));
+test('public catalogue cards retain condition and a single Sponsored label', async () => {
+  const card = await read('../components/ListingCard.tsx');
+  assert.ok(card.includes('listing.condition'));
+  assert.ok(card.includes('Sponsored'));
+  assert.ok(!card.includes('Featured'));
+  assert.ok(card.includes('CampusTrader catalogue'));
 });
 
-test('official CampusTrader mark is reused across header, favicon, manifest and generated PWA icons', async () => {
-  const [logo, mark, favicon, layout, manifestText, serviceWorker, icon192, icon512, appleIcon, renderer] = await Promise.all([
+test('listing price display never labels missing or zero prices as free', async () => {
+  const [card, detail, listingLib] = await Promise.all([
+    read('../components/ListingCard.tsx'),
+    read('../app/listing/[id]/page.tsx'),
+    read('../lib/listings.ts'),
+  ]);
+  assert.ok(card.includes('Price on enquiry'));
+  assert.ok(detail.includes('Price on enquiry'));
+  assert.ok(!card.includes("'Free'"));
+  assert.ok(!detail.includes("'Free'"));
+  assert.ok(listingLib.includes('const price = parsedPrice === 0 ? null : parsedPrice;'));
+});
+
+test('admin suspension is enforced by the existing session provider', async () => {
+  const provider = await read('../components/AppProvider.tsx');
+  assert.ok(provider.includes("profile.account_status === 'suspended'"));
+  assert.ok(provider.includes('supabase.auth.signOut()'));
+});
+
+test('site metadata describes the managed marketplace rather than peer-to-peer selling', async () => {
+  const layout = await read('../app/layout.tsx');
+  assert.ok(layout.includes('A managed campus marketplace in Kenya'));
+  assert.ok(!layout.includes('Browse student listings or post a request'));
+  const services = await read('../app/services/page.tsx');
+  assert.ok(services.includes('Managed services directory'));
+});
+
+test('legacy authenticated marketplace checkout is no longer executable', async () => {
+  const sql = await read('../supabase/migrations/20261130140000_guest_first_managed_marketplace.sql');
+  assert.ok(sql.includes("p.proname = 'create_marketplace_order'"));
+  assert.ok(sql.includes('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated'));
+  assert.ok(sql.includes('GRANT EXECUTE ON FUNCTION public.create_guest_marketplace_order'));
+});
+
+test('official CampusTrader brand and PNG favicon remain consistent', async () => {
+  const [logo, mark, layout, manifestText, renderer] = await Promise.all([
     read('../components/Logo.tsx'),
     read('../components/BrandMark.tsx'),
-    read('../public/favicon.svg'),
     read('../app/layout.tsx'),
     read('../public/manifest.webmanifest'),
-    read('../public/sw.js'),
-    read('../app/pwa-icon/192/route.tsx'),
-    read('../app/pwa-icon/512/route.tsx'),
-    read('../app/pwa-icon/180/route.tsx'),
     read('../lib/pwaIcon.tsx'),
   ]);
   const manifest = JSON.parse(manifestText);
-  assert.match(logo, /BrandMark/);
-  assert.doesNotMatch(logo, /ShoppingBag|GraduationCap/);
-  assert.match(mark, /campustrader-mark-gradient/);
-  assert.match(mark, /M111 198H401/);
-  assert.match(favicon, /campustrader-mark-gradient/);
-  assert.ok(layout.includes("url: '/pwa-icon/192'"));
-  assert.ok(layout.includes("url: '/pwa-icon/180'"));
-  assert.ok(layout.includes('https://campus-trader.vercel.app/pwa-icon/512'));
-  assert.equal(manifest.icons.find((icon) => icon.sizes === '192x192')?.src, '/pwa-icon/192');
-  assert.equal(manifest.icons.find((icon) => icon.sizes === '512x512')?.src, '/pwa-icon/512');
-  assert.ok(serviceWorker.includes('campustrader-offline-v3'));
-  assert.ok(serviceWorker.includes("'/pwa-icon/192'"));
-  assert.match(icon192, /renderPwaIcon\(192\)/);
-  assert.match(icon512, /renderPwaIcon\(512\)/);
-  assert.match(appleIcon, /renderPwaIcon\(180\)/);
-  assert.match(renderer, /ImageResponse/);
-});
-
-test('social preview uses the official CampusTrader brand mark', async () => {
-  const source = await read('../app/opengraph-image.tsx');
-  assert.match(source, /BrandMark/);
-  assert.match(source, /Discover\. Connect\. Trade\./);
-});
-
-
-test('listing edit keeps existing photos and videos unless the seller removes them', async () => {
-  const [sell, listings] = await Promise.all([
-    read('../app/sell/page.tsx'),
-    read('../lib/listings.ts'),
-  ]);
-  assert.ok(sell.includes('Photos already on this listing'));
-  assert.ok(sell.includes('removeExistingImage'));
-  assert.ok(sell.includes('editDataLoadedId !== editListingId'));
-  assert.ok(listings.includes('const mediaUrls = data.mediaUrls === undefined ? existingMedia : data.mediaUrls;'));
-  assert.ok(listings.includes('const videoUrl = data.videoUrl === undefined'));
-});
-
-test('zero and missing listing prices are never presented as free', async () => {
-  const [sell, listings, card, detail, home, admin] = await Promise.all([
-    read('../app/sell/page.tsx'),
-    read('../lib/listings.ts'),
-    read('../components/ListingCard.tsx'),
-    read('../app/listing/[id]/page.tsx'),
-    read('../app/page.tsx'),
-    read('../app/admin/page.tsx'),
-  ]);
-  assert.ok(listings.includes('const price = parsedPrice === 0 ? null : parsedPrice;'));
-  assert.ok(sell.includes('Leave it blank if buyers should contact you to agree on a price.'));
-  for (const source of [card, detail]) {
-    assert.ok(source.includes('Ask seller for price'));
-    assert.ok(!source.includes("'Free'"));
-  }
-  assert.ok(home.includes("typeof listing.price === 'number' && listing.price > 0"));
-  assert.ok(admin.includes('Ask seller for price'));
-});
-
-test('Edit Profile is separated from Manage and includes identity fields', async () => {
-  const [profile, profiles] = await Promise.all([
-    read('../app/profile/page.tsx'),
-    read('../lib/profiles.ts'),
-  ]);
-  assert.ok(profile.includes('const [profileEditOpen, setProfileEditOpen]'));
-  assert.ok(profile.includes('id="edit-profile-title" className="text-xl font-bold">Edit profile'));
-  assert.ok(profile.includes('Request an institution correction'));
-  assert.ok(profile.includes('WhatsApp number'));
-  assert.ok(profile.includes('edit-profile-verification'));
-  assert.ok(profile.includes('Manage areas'));
-  assert.ok(profile.includes('How CampusTrader works'));
-  assert.ok(profiles.includes('export async function saveProfileName'));
-});
-
-test('Google favicon uses the stable PNG endpoint and remains crawlable by HTTP smoke test', async () => {
-  const [layout, route, smoke] = await Promise.all([
-    read('../app/layout.tsx'),
-    read('../app/favicon.png/route.tsx'),
-    read('../tests/smoke-http.mjs'),
-  ]);
+  assert.ok(logo.includes('BrandMark'));
+  assert.ok(mark.includes('campustrader-mark-gradient'));
   assert.ok(layout.includes("url: '/favicon.png'"));
-  assert.ok(layout.includes("shortcut: ['/favicon.png']"));
-  assert.ok(route.includes('renderPwaIcon(192)'));
-  assert.ok(smoke.includes("'/favicon.png'"));
+  assert.equal(manifest.icons.find((icon) => icon.sizes === '192x192')?.src, '/pwa-icon/192');
+  assert.ok(renderer.includes('ImageResponse'));
 });

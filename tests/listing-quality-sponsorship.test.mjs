@@ -4,33 +4,32 @@ import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('physical product listings require real photos and useful specifications', async () => {
-  const sell = await read('../app/sell/page.tsx');
-  assert.match(sell, /Add at least one real photo of the product before publishing/);
-  assert.match(sell, /Physical product listings must include at least one successfully uploaded real photo/);
-  assert.match(sell, /Add useful product specifications/);
-  assert.match(sell, /Description & product specifications/);
-  assert.match(sell, /name="deliveryFee"/);
-  assert.match(sell, /name="estimatedDelivery"/);
-  assert.match(sell, /name="returnPolicy"/);
-  assert.match(sell, /Add an estimated delivery time/);
-  assert.match(sell, /Confirm that the product is currently available/);
-  assert.match(sell, /Confirm that the listed price is current/);
-  assert.match(sell, /Supplier confirmation/);
+test('management cannot publish a physical product without a real photo and useful details', async () => {
+  const [admin, supplier] = await Promise.all([
+    read('../app/admin/page.tsx'),
+    read('../app/sell/page.tsx'),
+  ]);
+  assert.match(admin, /A physical product needs at least one real product photo/);
+  assert.match(admin, /Add a useful product description with specifications/);
+  assert.match(admin, /Confirm whether the product is new, pre-owned or refurbished/);
+  assert.ok(supplier.includes('review every submission before it appears'));
+  assert.ok(!supplier.includes('insertListing('));
 });
 
-test('sponsored shelf follows two-day recent listings and uses an explicit badge', async () => {
+test('active paid placements appear in a clearly labelled Sponsored shelf without a Featured label', async () => {
   const [home, card, listings] = await Promise.all([
     read('../app/page.tsx'),
     read('../components/ListingCard.tsx'),
     read('../lib/listings.ts'),
   ]);
-  assert.match(home, /currentTime - 2 \* 24 \* 60 \* 60 \* 1000/);
-  assert.match(home, /sectionBuckets\.sponsored/);
-  assert.ok(home.indexOf('title="Recently Posted"') < home.indexOf('title="Featured \/ Sponsored"'));
+  assert.match(home, /const sponsoredProducts = useMemo/);
+  assert.match(home, /listing\.is_sponsored === true/);
+  assert.match(home, /<h3 className="text-base font-bold text-slate-950 dark:text-white">Sponsored<\/h3>/);
   assert.match(card, /Sponsored/);
+  assert.doesNotMatch(card, /Featured/);
   assert.match(listings, /is_sponsored/);
   assert.match(listings, /sponsored_until/);
+  assert.match(listings, /last_stock_confirmed_at/);
 });
 
 test('sponsored placements are fixed duration and restricted to administrators', async () => {
@@ -48,12 +47,18 @@ test('sponsored placements are fixed duration and restricted to administrators',
   assert.match(manager, /30 days/);
 });
 
-test('listing detail displays delivery terms and stock freshness', async () => {
-  const detail = await read('../app/listing/[id]/page.tsx');
+test('listing detail displays delivery terms, stock freshness, specifications and return guidance', async () => {
+  const [detail, listings] = await Promise.all([
+    read('../app/listing/[id]/page.tsx'),
+    read('../lib/listings.ts'),
+  ]);
   assert.match(detail, /Delivery, inspection & returns/);
-  assert.match(detail, /getCheckoutConfig/);
+  assert.match(detail, /businessDeliveryAvailable/);
   assert.match(detail, /stockNeedsConfirmation/);
-  assert.match(detail, /SponsoredListingManager/);
+  assert.match(detail, /last_stock_confirmed_at/);
+  assert.match(detail, /Product specifications/);
+  assert.match(detail, /Returns & inspection/);
+  assert.match(listings, /last_stock_confirmed_at, specifications, delivery_fee, estimated_delivery, return_policy/);
 });
 
 test('stock save records a freshness confirmation timestamp', async () => {

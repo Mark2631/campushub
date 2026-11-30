@@ -4,43 +4,32 @@ import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('active listing seller contact is available without publishing non-seller phone numbers', async () => {
-  const sql = await read('../supabase/migrations/20261027195500_seller_contact_phone_active_listings.sql');
-  assert.match(sql, /l\.seller_id = p\.id AND l\.status = 'active'/);
-  assert.match(sql, /THEN p\.phone_number ELSE NULL::text/);
+test('public management contact is resolved from the configured active admin profile only', async () => {
+  const sql = await read('../supabase/migrations/20261115060000_campustrader_management_contact.sql');
+  assert.ok(sql.includes('CREATE OR REPLACE FUNCTION public.get_campustrader_whatsapp()'));
+  assert.ok(sql.includes('JOIN public.profiles AS p'));
+  assert.ok(sql.includes("COALESCE(p.account_status, 'active') = 'active'"));
+  assert.ok(sql.includes("SET search_path TO ''"));
+  assert.ok(sql.includes('GRANT EXECUTE ON FUNCTION public.get_campustrader_whatsapp() TO anon, authenticated'));
 });
 
-test('WhatsApp routing normalizes Kenyan numbers and navigates on mobile browsers', async () => {
+test('WhatsApp enquiries always route to management with product context', async () => {
   const button = await read('../components/WhatsAppButton.tsx');
-  assert.match(button, /normalizeKenyanPhone/);
-  assert.match(button, /window\.location\.assign/);
-  assert.doesNotMatch(button, /window\.open/);
+  const listing = await read('../app/listing/[id]/page.tsx');
+  const supplier = await read('../app/sell/page.tsx');
+  assert.ok(button.includes("supabase.rpc('get_campustrader_whatsapp')"));
+  assert.ok(button.includes('window.location.assign'));
+  assert.ok(!button.includes('get_listing_seller_whatsapp'));
+  assert.ok(listing.includes('label="Chat with me"'));
+  assert.ok(supplier.includes('label="Chat with me"'));
 });
 
-test('new visitors see explicit View listing and onboarding steps', async () => {
-  const card = await read('../components/ListingCard.tsx');
-  const home = await read('../app/page.tsx');
+test('buyer-facing seller creation and profile routes have been retired', async () => {
+  const sell = await read('../app/sell/page.tsx');
   const profile = await read('../app/profile/page.tsx');
-  assert.match(card, /View listing/);
-  assert.match(home, /GettingStartedChecklist/);
-  assert.doesNotMatch(profile, /<GettingStartedChecklist \/>/);
-  assert.match(profile, /setupAction/);
-  const setup = await read('../components/GettingStartedChecklist.tsx');
-  assert.match(setup, /Dismiss CampusTrader setup/);
-  assert.ok(setup.includes('/profile?setup=verification'));
-});
-
-test('verification selection persists in the file picker and displays selected count', async () => {
-  const profile = await read('../app/profile/page.tsx');
-  const filePickerHandler = profile.split('const handleDocumentChange =')[1]?.split('const handleVerificationSubmit =')[0] || '';
-  assert.doesNotMatch(filePickerHandler, /event\.currentTarget\.value = ''/);
-  assert.match(profile, /documentFiles\.length} document/);
-});
-
-test('order checkout is disabled during launch', async () => {
-  const buy = await read('../components/BuyOrderButton.tsx');
-  const order = await read('../app/orders/new/page.tsx');
-  assert.match(buy, /disabled aria-disabled="true"/);
-  assert.match(order, /Orders coming soon/);
-  assert.doesNotMatch(order, /OrderCheckoutForm/);
+  const nav = await read('../components/BottomNav.tsx');
+  assert.ok(sell.includes('review every submission before it appears'));
+  assert.ok(profile.includes("redirect('/orders')"));
+  assert.ok(!nav.includes("href: '/sell'"));
+  assert.ok(!nav.includes("href: '/profile'"));
 });

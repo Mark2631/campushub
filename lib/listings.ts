@@ -29,6 +29,16 @@ export interface Listing {
   negotiable: boolean;
   condition: string;
   status: string;
+  moderation_status?: string | null;
+  reviewed_at?: string | null;
+  moderation_reason?: string | null;
+  is_sponsored?: boolean;
+  sponsored_until?: string | null;
+  last_stock_confirmed_at?: string | null;
+  specifications?: string | null;
+  delivery_fee?: number | null;
+  estimated_delivery?: string | null;
+  return_policy?: string | null;
   location: string | null;
   media_urls: string[];
   video_url: string | null;
@@ -37,49 +47,31 @@ export interface Listing {
   updated_at: string;
   sellerName?: string;
   sellerType?: 'student' | 'business';
-  badgeType?: 'none' | 'blue' | 'gold' | 'admin';
-  sellerSince?: string | null;
   sellerAvatarUrl?: string | null;
-  sellerPhoneNumber?: string | null;
   businessDeliveryAvailable?: boolean;
-  specifications?: string | null;
-  delivery_fee?: number | null;
-  estimated_delivery?: string | null;
-  return_policy?: string | null;
-  last_stock_confirmed_at?: string | null;
-  is_sponsored?: boolean;
-  sponsored_until?: string | null;
 }
 
-type ListingRow = Omit<Listing, 'sellerName' | 'sellerType' | 'badgeType' | 'sellerSince'>;
+type ListingRow = Omit<Listing, 'sellerName' | 'sellerType'>;
 
 type ProfileRow = {
   id: string;
   full_name: string | null;
-  email?: string | null;
-  badge_type: string | null;
-  verification_status: string | null;
-  role: string | null;
   avatar_url?: string | null;
-  phone_number?: string | null;
   created_at: string | null;
 };
 
 type BusinessRow = {
   id: string;
   business_name: string;
-  verification_status: string | null;
-  badge_type?: string | null;
   delivery_available?: boolean | null;
 };
-
 
 async function fetchPublicProfiles(sellerIds: string[]) {
   if (sellerIds.length === 0) return { data: [] as ProfileRow[], error: null as unknown };
 
   const publicResponse = await supabase
     .from('marketplace_profiles')
-    .select('id, full_name, avatar_url, badge_type, verification_status, phone_number, created_at')
+    .select('id, full_name, avatar_url, created_at')
     .in('id', sellerIds);
 
   if (!publicResponse.error) {
@@ -94,7 +86,7 @@ async function fetchPublicBusinesses(businessIds: string[]) {
 
   const publicResponse = await supabase
     .from('marketplace_businesses')
-    .select('id, business_name, verification_status, badge_type, delivery_available')
+    .select('id, business_name, delivery_available')
     .in('id', businessIds);
 
   if (!publicResponse.error) {
@@ -126,32 +118,17 @@ async function enrichListings(rows: ListingRow[]) {
   if (businessesResponse?.error) {
     logSupabaseError('Error enriching listing businesses:', businessesResponse.error);
   }
-
   const profilesById = new Map((profilesResponse?.data || []).map((profile) => [profile.id, profile as ProfileRow]));
   const businessesById = new Map((businessesResponse?.data || []).map((business) => [business.id, business as BusinessRow]));
 
   return rows.map((row) => {
     const profile = profilesById.get(row.seller_id);
     const business = row.business_id ? businessesById.get(row.business_id) : null;
-    const emailPrefix = profile?.email?.split('@')[0] || null;
-    const badgeType = business?.verification_status === 'verified'
-      ? 'gold'
-      : profile?.badge_type === 'admin'
-        ? 'admin'
-        : profile?.verification_status === 'verified' || profile?.badge_type === 'verified' || profile?.badge_type === 'blue'
-          ? 'blue'
-          : profile
-            ? 'none'
-            : 'none';
-
     return {
       ...row,
-      sellerName: business?.business_name || profile?.full_name || emailPrefix || 'CampusTrader seller',
+      sellerName: business?.business_name || profile?.full_name || 'CampusTrader member',
       sellerType: (business ? 'business' : 'student') as Listing['sellerType'],
-      badgeType: badgeType as Listing['badgeType'],
-      sellerSince: profile?.created_at || null,
       sellerAvatarUrl: profile?.avatar_url || null,
-      sellerPhoneNumber: profile?.phone_number || null,
       businessDeliveryAvailable: Boolean(business?.delivery_available),
     };
   });
@@ -208,71 +185,45 @@ function normalizeListingRow(row: Partial<ListingRow>): ListingRow {
     campus: row.campus || DEFAULT_CAMPUS,
     created_at: row.created_at || new Date().toISOString(),
     updated_at: row.updated_at || row.created_at || new Date().toISOString(),
-    specifications: row.specifications ?? null,
-    delivery_fee: row.delivery_fee == null ? null : Number(row.delivery_fee),
-    estimated_delivery: row.estimated_delivery ?? null,
-    return_policy: row.return_policy ?? null,
-    last_stock_confirmed_at: row.last_stock_confirmed_at ?? null,
-    is_sponsored: Boolean(row.is_sponsored),
-    sponsored_until: row.sponsored_until ?? null,
+    moderation_status: row.moderation_status ?? null,
+    reviewed_at: row.reviewed_at ?? null,
+    moderation_reason: row.moderation_reason ?? null,
   };
 }
 
 async function enrichListingsWithDeadline(rows: ListingRow[]): Promise<Listing[]> {
   if (!rows.length) return [];
   // Listing cards must not disappear when seller profile enrichment is slow.
-  const enriched = await Promise.race([
+  return Promise.race([
     enrichListings(rows),
     new Promise<Listing[]>((resolve) => setTimeout(() => resolve(rows as Listing[]), 2500)),
   ]);
-
-  // Optional merchandising and trust fields are loaded separately so older
-  // Supabase projects keep serving the marketplace until the migration lands.
-  try {
-    const ids = rows.map((row) => row.id).filter(Boolean);
-    const metadataRequest = supabase
-      .from('listings')
-      .select('id, specifications, delivery_fee, estimated_delivery, return_policy, last_stock_confirmed_at, is_sponsored, sponsored_until')
-      .in('id', ids);
-    const { data, error } = await Promise.race([
-      metadataRequest,
-      new Promise<{ data: null; error: Error }>((resolve) => setTimeout(() => resolve({ data: null, error: new Error('Listing metadata timed out') }), 1800)),
-    ]);
-    if (error || !data) return enriched;
-    const metadataById = new Map(data.map((item: Record<string, unknown>) => [String(item.id), item]));
-    return enriched.map((listing) => {
-      const metadata = metadataById.get(listing.id);
-      if (!metadata) return listing;
-      return {
-        ...listing,
-        specifications: typeof metadata.specifications === 'string' ? metadata.specifications : null,
-        delivery_fee: metadata.delivery_fee == null ? null : Number(metadata.delivery_fee),
-        estimated_delivery: typeof metadata.estimated_delivery === 'string' ? metadata.estimated_delivery : null,
-        return_policy: typeof metadata.return_policy === 'string' ? metadata.return_policy : null,
-        last_stock_confirmed_at: typeof metadata.last_stock_confirmed_at === 'string' ? metadata.last_stock_confirmed_at : null,
-        is_sponsored: metadata.is_sponsored === true,
-        sponsored_until: typeof metadata.sponsored_until === 'string' ? metadata.sponsored_until : null,
-      };
-    });
-  } catch {
-    return enriched;
-  }
 }
 
 export async function getListings(limit = 20, offset = 0, institution: string = DEFAULT_CAMPUS) {
   try {
-    const query = supabase
-      .from('listings')
-      .select('id, user_id, title, description, price, category, listing_type, negotiable, condition, location, media_urls, status, created_at, seller_id, business_id')
-      .eq('status', 'active');
-    if (institution) {
-      const normalizedInstitution = normalizeInstitution(institution);
-      const institutionId = await getInstitutionIdForCode(normalizedInstitution);
-      // Fail closed when an institution cannot be mapped.
-      query.eq('institution_id', institutionId || '00000000-0000-0000-0000-000000000000');
-    }
+    const institutionId = institution
+      ? await getInstitutionIdForCode(normalizeInstitution(institution))
+      : null;
+    const fetchRows = (includeReviewTimestamp: boolean) => {
+      const query = supabase
+        .from('listings')
+        .select(includeReviewTimestamp
+          ? 'id, user_id, title, description, price, category, listing_type, negotiable, condition, location, campus, media_urls, status, moderation_status, reviewed_at, is_sponsored, sponsored_until, last_stock_confirmed_at, specifications, delivery_fee, estimated_delivery, return_policy, created_at, seller_id, business_id'
+          : 'id, user_id, title, description, price, category, listing_type, negotiable, condition, location, campus, media_urls, status, moderation_status, created_at, seller_id, business_id')
+        .eq('status', 'active');
+      if (institution) {
+        // Fail closed when an institution cannot be mapped.
+        query.eq('institution_id', institutionId || '00000000-0000-0000-0000-000000000000');
+      }
+      return query.order('created_at', { ascending: false }).range(offset, offset + limit - 1).limit(limit);
+    };
 
-    const { data, error } = await query.order('created_at', { ascending: false }).range(offset, offset + limit - 1).limit(limit);
+    let response = await fetchRows(true);
+    if (response.error && isMissingColumnError(response.error, 'listings', 'reviewed_at')) {
+      response = await fetchRows(false);
+    }
+    const { data, error } = response;
 
     if (error) {
       logSupabaseError('Error fetching listings:', error);
@@ -281,7 +232,7 @@ export async function getListings(limit = 20, offset = 0, institution: string = 
 
     const liveListings = ((data || []) as Partial<ListingRow>[]).map(normalizeListingRow);
     // The feed uses description, negotiable, and sellerType in its filters.
-    // Enrich seller metadata as well so verified/business badges are accurate;
+    // Enrich the public seller identity and business-account details;
     // the deadline fallback keeps listing cards visible on a slow profile query.
     return { listings: await enrichListingsWithDeadline(liveListings), error: null };
   } catch (err) {
@@ -322,11 +273,21 @@ export async function getListingsByUser(userId: string) {
   }
 
   try {
-    const { data, error } = await supabase
+    const fetchUserListings = (includeReviewDetails: boolean) => supabase
       .from('listings')
-      .select('id, user_id, business_id, seller_id, title, description, category, listing_type, price, negotiable, condition, status, location, created_at, updated_at, media_urls, video_url')
+      .select(includeReviewDetails
+        ? 'id, user_id, business_id, seller_id, title, description, category, listing_type, price, negotiable, condition, status, moderation_status, reviewed_at, moderation_reason, is_sponsored, sponsored_until, last_stock_confirmed_at, specifications, delivery_fee, estimated_delivery, return_policy, location, created_at, updated_at, media_urls, video_url'
+        : 'id, user_id, business_id, seller_id, title, description, category, listing_type, price, negotiable, condition, status, moderation_status, location, created_at, updated_at, media_urls, video_url')
       .eq('seller_id', userId)
       .order('created_at', { ascending: false });
+    let response = await fetchUserListings(true);
+    if (response.error && (
+      isMissingColumnError(response.error, 'listings', 'reviewed_at')
+      || isMissingColumnError(response.error, 'listings', 'moderation_reason')
+    )) {
+      response = await fetchUserListings(false);
+    }
+    const { data, error } = response;
 
     if (error) {
       logSupabaseError('Error fetching user listings:', error);
@@ -385,10 +346,6 @@ export async function insertListing(
     businessId?: string | null;
     mediaUrls?: string[];
     videoUrl?: string | null;
-    specifications?: string | null;
-    deliveryFee?: string | number | null;
-    estimatedDelivery?: string | null;
-    returnPolicy?: string | null;
     status?: 'active' | 'pending_payment';
     campus?: string;
   }
@@ -426,7 +383,11 @@ export async function insertListing(
       price: validated.value.price == null ? null : Number(validated.value.price),
       negotiable: Boolean(data.negotiable),
       condition: validated.value.condition,
-      status: data.status || 'active',
+      status: 'hidden',
+      moderation_status: 'pending_review',
+      reviewed_by: null,
+      reviewed_at: null,
+      moderation_reason: null,
       location: validated.value.location,
       media_urls: data.mediaUrls || [],
       video_url: data.videoUrl || null,
@@ -436,30 +397,38 @@ export async function insertListing(
       institution_id: institutionId,
     };
 
-    const insertQuery = supabase
-        .from('listings')
-        .insert(listingToInsert)
-        .select('id, user_id, business_id, seller_id, title, description, category, listing_type, price, negotiable, condition, status, location, created_at, updated_at, media_urls, video_url')
-        .single();
-
-    let { data: newListing, error } = await withTimeout(
-      insertQuery,
-      15000,
-      'Creating listing timed out. Please try again.'
-    );
-
-    if (error && isMissingColumnError(error, 'listings', 'campus')) {
-      const { campus, ...legacyPayload } = listingToInsert;
-      void campus;
-      ({ data: newListing, error } = await withTimeout(
-        supabase
-          .from('listings')
-          .insert(legacyPayload)
-          .select('id, user_id, business_id, seller_id, title, description, category, listing_type, price, negotiable, condition, status, location, created_at, updated_at, media_urls, video_url')
-          .single(),
+    const runInsert = async (payload: Record<string, unknown>, includeReviewTimestamp: boolean) => {
+      const columns = includeReviewTimestamp
+        ? 'id, user_id, business_id, seller_id, title, description, category, listing_type, price, negotiable, condition, status, moderation_status, reviewed_at, location, created_at, updated_at, media_urls, video_url'
+        : 'id, user_id, business_id, seller_id, title, description, category, listing_type, price, negotiable, condition, status, moderation_status, location, created_at, updated_at, media_urls, video_url';
+      return withTimeout(
+        supabase.from('listings').insert(payload).select(columns).single(),
         15000,
         'Creating listing timed out. Please try again.'
-      ));
+      );
+    };
+
+    const insertPayload = { ...listingToInsert };
+    let includeReviewTimestamp = true;
+    let { data: newListing, error } = await runInsert(insertPayload, includeReviewTimestamp);
+
+    // The app preview may run before the migration is applied. Retry without
+    // newly introduced audit columns, while still submitting as hidden/pending.
+    const reviewSchemaMissing = error && (
+      isMissingColumnError(error, 'listings', 'reviewed_by')
+      || isMissingColumnError(error, 'listings', 'reviewed_at')
+      || isMissingColumnError(error, 'listings', 'moderation_reason')
+    );
+    if (reviewSchemaMissing) {
+      delete insertPayload.reviewed_by;
+      delete insertPayload.reviewed_at;
+      delete insertPayload.moderation_reason;
+      includeReviewTimestamp = false;
+      ({ data: newListing, error } = await runInsert(insertPayload, includeReviewTimestamp));
+    }
+    if (error && isMissingColumnError(error, 'listings', 'campus')) {
+      delete insertPayload.campus;
+      ({ data: newListing, error } = await runInsert(insertPayload, includeReviewTimestamp));
     }
 
     if (error) {
@@ -480,23 +449,7 @@ export async function insertListing(
       return { listing: null, error: 'We could not publish this listing. Check your details and connection, then try again.' };
     }
 
-    if (!newListing) {
-      return { listing: null, error: 'We could not confirm that the listing was created. Refresh your listings before retrying.' };
-    }
-
-    const listingMetadata = {
-      specifications: cleanMultilineText(data.specifications || '', 1400) || null,
-      delivery_fee: parseOptionalNumber(data.deliveryFee),
-      estimated_delivery: cleanText(data.estimatedDelivery || '', 120) || null,
-      return_policy: cleanMultilineText(data.returnPolicy || '', 800) || null,
-      last_stock_confirmed_at: new Date().toISOString(),
-    };
-    const metadataUpdate = await supabase.from('listings').update(listingMetadata).eq('id', newListing.id).eq('seller_id', userId);
-    if (metadataUpdate.error && !['PGRST204', '42703'].includes(metadataUpdate.error.code || '')) {
-      logSupabaseError('Optional listing quality metadata could not be saved:', metadataUpdate.error);
-    }
-
-    const [listing] = await enrichListingsWithDeadline([newListing as ListingRow]);
+    const [listing] = await enrichListingsWithDeadline([newListing as unknown as ListingRow]);
     return { listing: listing || null, error: null };
   } catch (err) {
     console.error('Unexpected error inserting listing:', err);
@@ -510,11 +463,21 @@ export async function getListingById(id: string) {
   }
 
   try {
-    const { data, error } = await supabase
-      .from('listings')
-      .select('id, user_id, business_id, seller_id, title, description, category, listing_type, price, negotiable, condition, status, location, campus, created_at, updated_at, media_urls, video_url')
-      .eq('id', id)
-      .maybeSingle();
+    const fetchListing = (includeReviewTimestamp: boolean) => {
+      const columns: string = includeReviewTimestamp
+        ? 'id, user_id, business_id, seller_id, title, description, category, listing_type, price, negotiable, condition, status, moderation_status, reviewed_at, is_sponsored, sponsored_until, last_stock_confirmed_at, specifications, delivery_fee, estimated_delivery, return_policy, location, campus, created_at, updated_at, media_urls, video_url'
+        : 'id, user_id, business_id, seller_id, title, description, category, listing_type, price, negotiable, condition, status, moderation_status, is_sponsored, sponsored_until, last_stock_confirmed_at, specifications, delivery_fee, estimated_delivery, return_policy, location, campus, created_at, updated_at, media_urls, video_url';
+      return supabase
+        .from('listings')
+        .select(columns)
+        .eq('id', id)
+        .maybeSingle();
+    };
+    let response = await fetchListing(true);
+    if (response.error && isMissingColumnError(response.error, 'listings', 'reviewed_at')) {
+      response = await fetchListing(false);
+    }
+    const { data, error } = response;
 
     if (error) {
       logSupabaseError('Error fetching listing by id:', error);
@@ -525,7 +488,7 @@ export async function getListingById(id: string) {
       return { listing: null, error: null };
     }
 
-    const [listing] = await enrichListingsWithDeadline([normalizeListingRow(data as ListingRow)]);
+    const [listing] = await enrichListingsWithDeadline([normalizeListingRow(data as unknown as ListingRow)]);
     return { listing: listing || null, error: null };
   } catch (err) {
     console.error('Unexpected error fetching listing by id:', err);
@@ -536,13 +499,13 @@ export async function getListingById(id: string) {
 export async function updateListingLifecycleStatus(
   listingId: string,
   sellerId: string,
-  status: 'sold' | 'hidden' | 'active'
+  status: 'sold' | 'hidden'
 ) {
   if (!isValidUuid(listingId) || !isValidUuid(sellerId)) {
     return { error: 'Listing not found.' };
   }
 
-  if (!isAllowedValue(status, ['sold', 'hidden', 'active'] as const)) {
+  if (!isAllowedValue(status, ['sold', 'hidden'] as const)) {
     return { error: GENERIC_ERROR };
   }
 
@@ -591,10 +554,6 @@ export async function updateListing(
     businessId?: string | null;
     mediaUrls?: string[];
     videoUrl?: string | null;
-    specifications?: string | null;
-    deliveryFee?: string | number | null;
-    estimatedDelivery?: string | null;
-    returnPolicy?: string | null;
     status?: 'active' | 'pending_payment';
     campus?: string;
   }
@@ -642,15 +601,19 @@ export async function updateListing(
     business_id: data.businessId && isValidUuid(data.businessId) ? data.businessId : null,
     media_urls: mediaUrls,
     video_url: videoUrl ?? null,
-    ...(data.status ? { status: data.status } : {}),
+    status: 'hidden' as const,
+    moderation_status: 'pending_review',
+    reviewed_by: null,
+    reviewed_at: null,
+    moderation_reason: null,
     // Institution identity is immutable in the database. Never resend campus or institution_id on edit.
     updated_at: new Date().toISOString(),
   };
 
-  const { data: updated, error } = await withTimeout(
+  const runUpdate = (nextPayload: Record<string, unknown>) => withTimeout(
     supabase
       .from('listings')
-      .update(payload)
+      .update(nextPayload)
       .eq('id', listingId)
       .eq('seller_id', sellerId)
       .select('id, user_id, business_id, seller_id, title, description, category, listing_type, price, negotiable, condition, status, location, created_at, updated_at, media_urls, video_url')
@@ -658,25 +621,25 @@ export async function updateListing(
     15000,
     'Saving listing timed out. Please try again.'
   );
+  const updatePayload: Record<string, unknown> = { ...payload };
+  let { data: updated, error } = await runUpdate(updatePayload);
+  if (error && (
+    isMissingColumnError(error, 'listings', 'reviewed_by')
+    || isMissingColumnError(error, 'listings', 'reviewed_at')
+    || isMissingColumnError(error, 'listings', 'moderation_reason')
+  )) {
+    delete updatePayload.reviewed_by;
+    delete updatePayload.reviewed_at;
+    delete updatePayload.moderation_reason;
+    ({ data: updated, error } = await runUpdate(updatePayload));
+  }
 
   if (error) {
     logSupabaseError('Error updating listing:', error, payload);
     return { listing: null, error: GENERIC_ERROR };
   }
 
-  const listingMetadata = {
-    specifications: cleanMultilineText(data.specifications || '', 1400) || null,
-    delivery_fee: parseOptionalNumber(data.deliveryFee),
-    estimated_delivery: cleanText(data.estimatedDelivery || '', 120) || null,
-    return_policy: cleanMultilineText(data.returnPolicy || '', 800) || null,
-    ...(data.condition !== 'service' ? { last_stock_confirmed_at: new Date().toISOString() } : {}),
-  };
-  const metadataUpdate = await supabase.from('listings').update(listingMetadata).eq('id', listingId).eq('seller_id', sellerId);
-  if (metadataUpdate.error && !['PGRST204', '42703'].includes(metadataUpdate.error.code || '')) {
-    logSupabaseError('Optional listing quality metadata could not be updated:', metadataUpdate.error);
-  }
-
-  const [listing] = await enrichListings([updated as ListingRow]);
+  const [listing] = await enrichListings([updated as unknown as ListingRow]);
   return { listing: listing || null, error: null };
 }
 
