@@ -18,6 +18,29 @@ CREATE INDEX IF NOT EXISTS listings_active_sponsored_until_idx
   ON public.listings (sponsored_until)
   WHERE status = 'active' AND is_sponsored = true;
 
+-- Sellers may update their listing details, but cannot self-award paid placement.
+CREATE OR REPLACE FUNCTION public.guard_listing_sponsorship_fields()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $function$
+BEGIN
+  IF (
+    NEW.is_sponsored IS DISTINCT FROM OLD.is_sponsored
+    OR NEW.sponsored_until IS DISTINCT FROM OLD.sponsored_until
+  ) AND NOT COALESCE(public.is_admin(), false) THEN
+    RAISE EXCEPTION 'ONLY_ADMINS_CAN_CHANGE_SPONSORED_PLACEMENT' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS guard_listing_sponsorship_fields ON public.listings;
+CREATE TRIGGER guard_listing_sponsorship_fields
+  BEFORE UPDATE ON public.listings
+  FOR EACH ROW
+  EXECUTE FUNCTION public.guard_listing_sponsorship_fields();
+
 -- Admins can start or end a fixed-duration sponsored placement without
 -- exposing a client-side update path for paid placement fields.
 CREATE OR REPLACE FUNCTION public.admin_set_listing_sponsorship(
