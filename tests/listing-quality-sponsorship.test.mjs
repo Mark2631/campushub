@@ -14,6 +14,9 @@ test('physical product listings require real photos and useful specifications', 
   assert.match(sell, /name="estimatedDelivery"/);
   assert.match(sell, /name="returnPolicy"/);
   assert.match(sell, /Add an estimated delivery time/);
+  assert.match(sell, /Confirm that the product is currently available/);
+  assert.match(sell, /Confirm that the listed price is current/);
+  assert.match(sell, /Supplier confirmation/);
 });
 
 test('sponsored shelf follows two-day recent listings and uses an explicit badge', async () => {
