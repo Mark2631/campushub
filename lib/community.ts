@@ -256,7 +256,9 @@ export async function getCommunities(viewerId?: string | null, institution: stri
   };
 }
 
-export async function getCommunityById(communityId: string, _viewerId?: string | null, _institution: string = DEFAULT_CAMPUS) {
+export async function getCommunityById(communityId: string, viewerId?: string | null, institution: string = DEFAULT_CAMPUS) {
+  void viewerId;
+  void institution;
   if (!isValidUuid(communityId)) {
     return { community: null as Community | null, error: null };
   }
@@ -296,7 +298,8 @@ export async function followCommunity(communityId: string, userId: string) {
   return { error: null };
 }
 
-export async function getCommunityPosts(communityId: string, _viewerId?: string | null) {
+export async function getCommunityPosts(communityId: string, viewerId?: string | null) {
+  void viewerId;
   if (!isValidUuid(communityId)) {
     return { posts: [] as CommunityPost[], error: null };
   }
