@@ -94,8 +94,8 @@ export default async function ListingPage({ params }: Props) {
           <div className="mx-auto max-w-md rounded-2xl border-2 border-gray-300 bg-white p-10 dark:border-zinc-800 dark:bg-zinc-900">
             <h1 className="mb-4 text-3xl font-bold text-gray-900 dark:text-white">Listing not found</h1>
             <p className="text-gray-600 dark:text-zinc-400">This listing is unavailable.</p>
-            <Link href="/sell" className="mt-5 inline-block rounded-2xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700">
-              Post listing
+            <Link href="/" className="mt-5 inline-block rounded-2xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700">
+              Back to catalogue
             </Link>
           </div>
         </main>
