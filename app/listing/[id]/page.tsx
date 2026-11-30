@@ -257,7 +257,7 @@ export default async function ListingPage({ params }: Props) {
                   ) : (
                     <>
                       {listing.condition !== 'service' && listing.listing_type !== 'SERVICE_ENQUIRY' && listing.price != null && Number(listing.price) > 0 ? (
-                        <BuyOrderButton listingId={listing.id} listingTitle={listing.title} listingPrice={Number(listing.price)} listingCampus={listing.campus || 'MUST'} />
+                        <BuyOrderButton listingId={listing.id} listingTitle={listing.title} listingPrice={Number(listing.price)} listingCampus={listing.campus || 'MUST'} deliveryAvailable={listing.businessDeliveryAvailable === true} />
                       ) : (
                         <WhatsAppButton listingId={listing.id} listingTitle={listing.title} label={listing.condition === 'service' || listing.listing_type === 'SERVICE_ENQUIRY' ? 'Enquire about this service' : 'Ask management for the current price'} />
                       )}
