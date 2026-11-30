@@ -463,7 +463,6 @@ function SellPageContent() {
       deliveryFee: formData.deliveryFee,
       estimatedDelivery: formData.estimatedDelivery,
       returnPolicy: formData.returnPolicy,
-      specifications: formData.description,
       businessId: profileContext.mode === 'business' ? profileContext.businessId : null,
       mediaUrls,
       videoUrl,
