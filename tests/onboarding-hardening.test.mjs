@@ -20,11 +20,15 @@ test('public supplier route provides a management enquiry instead of account-bas
   assert.ok(profile.includes("redirect('/orders')"));
 });
 
-test('signup, sign-in and password recovery retain recoverable error handling for admin access', async () => {
+test('authentication is restricted to CampusTrader management and public signup is disabled', async () => {
   const auth = await read('../app/signin/page.tsx');
-  assert.ok(auth.includes('Signup request failed'));
-  assert.ok(auth.includes('Sign-in request failed'));
-  assert.ok(auth.includes('Password reset request failed'));
+  assert.ok(auth.includes('Management sign in'));
+  assert.ok(auth.includes('Sign in to management'));
+  assert.ok(auth.includes('checkIsAdmin'));
+  assert.ok(auth.includes("router.replace('/admin')"));
+  assert.ok(!auth.includes('signUpWithPassword'));
+  assert.ok(!auth.includes('Join CampusTrader'));
+  assert.ok(auth.includes('Password recovery does not create a new account'));
 });
 
 test('manual delivery WhatsApp contact link normalizes phone numbers before opening WhatsApp', async () => {
