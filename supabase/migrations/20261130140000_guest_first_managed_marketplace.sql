@@ -3,6 +3,14 @@
 
 BEGIN;
 
+-- The live database does not yet contain the optional management-review
+-- metadata from the earlier development migration. Add it here so this
+-- migration can be applied independently to the current production schema.
+ALTER TABLE public.listings
+  ADD COLUMN IF NOT EXISTS reviewed_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS reviewed_at timestamptz,
+  ADD COLUMN IF NOT EXISTS moderation_reason text;
+
 -- Existing accounts that have participated as sellers are suspended, not deleted.
 -- Admin accounts are explicitly excluded.
 UPDATE public.profiles AS profile
@@ -224,6 +232,10 @@ CREATE TABLE IF NOT EXISTS public.guest_orders (
       'ready_for_collection', 'out_for_delivery', 'completed', 'cancelled'
     )),
   management_note text,
+  confirmed_total numeric(12,2) CHECK (confirmed_total IS NULL OR confirmed_total > 0),
+  confirmed_condition text,
+  confirmed_handover_details text,
+  delivery_fee numeric(12,2) NOT NULL DEFAULT 0 CHECK (delivery_fee >= 0),
   confirmed_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
@@ -239,8 +251,10 @@ CREATE INDEX IF NOT EXISTS guest_orders_listing_created_idx
 ALTER TABLE public.guest_orders ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.guest_orders FROM anon, authenticated;
 GRANT SELECT ON public.guest_orders TO authenticated;
-GRANT UPDATE (order_status, management_note, confirmed_at, updated_at)
-  ON public.guest_orders TO authenticated;
+GRANT UPDATE (
+  order_status, management_note, confirmed_total, confirmed_condition,
+  confirmed_handover_details, delivery_fee, confirmed_at, updated_at
+) ON public.guest_orders TO authenticated;
 
 DROP POLICY IF EXISTS ct_admin_read_guest_orders ON public.guest_orders;
 CREATE POLICY ct_admin_read_guest_orders
@@ -368,6 +382,10 @@ RETURNS TABLE(
   campus text,
   fulfillment_method text,
   order_status text,
+  confirmed_total numeric,
+  confirmed_condition text,
+  confirmed_handover_details text,
+  delivery_fee numeric,
   updated_at timestamptz
 )
 LANGUAGE sql
@@ -382,6 +400,10 @@ AS $function$
     guest_orders.campus,
     guest_orders.fulfillment_method,
     guest_orders.order_status,
+    guest_orders.confirmed_total,
+    guest_orders.confirmed_condition,
+    guest_orders.confirmed_handover_details,
+    guest_orders.delivery_fee,
     guest_orders.updated_at
   FROM public.guest_orders
   WHERE guest_orders.order_number = btrim(p_order_number)
