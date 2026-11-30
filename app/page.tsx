@@ -8,6 +8,7 @@ import Header from '../components/Header';
 import ListingCard from '../components/ListingCard';
 import GettingStartedChecklist from '../components/GettingStartedChecklist';
 import SafetyBanner from '../components/SafetyBanner';
+import AdvertiseWithUs from '../components/AdvertiseWithUs';
 import useUser from '../hooks/useUser';
 import { getListings, Listing } from '../lib/listings';
 import { getProfileById } from '../lib/profiles';
@@ -349,6 +350,8 @@ export default function Home() {
           <h1 className="mt-1 text-xl font-bold text-gray-900 sm:text-3xl dark:text-white">Find campus deals you can inspect before paying.</h1>
           <p className="mt-2 text-sm text-gray-600 dark:text-zinc-400">Students and nearby registered businesses trading across trusted campus communities.</p>
         </header>
+
+        <AdvertiseWithUs />
 
   {showWelcome ? (
   <section className="mb-5 rounded-2xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-950 dark:bg-blue-950/30">
