@@ -8,6 +8,7 @@ export default function WhatsAppButton({
   listingId,
   label = 'Check availability on WhatsApp',
   listingTitle,
+  phoneNumber,
   price,
   category,
   condition,
