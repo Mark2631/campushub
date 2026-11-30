@@ -1,5 +1,7 @@
 'use client';
 
+import { normalizeKenyanPhone } from '../lib/phoneValidation';
+
 const CAMPUS_TRADER_WHATSAPP = '254745706087';
 
 export default function WhatsAppButton({
@@ -23,8 +25,8 @@ export default function WhatsAppButton({
 }) {
   const openWhatsApp = () => {
     if (phoneNumber && !listingTitle) {
-      const directNumber = phoneNumber.replace(/[^0-9]/g, '');
-      if (directNumber.length >= 10) window.location.assign(`https://wa.me/${directNumber}`);
+      const directNumber = normalizeKenyanPhone(phoneNumber);
+      if (directNumber) window.location.assign(`https://wa.me/${directNumber}`);
       return;
     }
     const details = [
