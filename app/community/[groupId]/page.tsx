@@ -23,17 +23,14 @@ export default function CommunityGroupPage({ params }: Props) {
   const { user, isAdmin, institution } = useUser();
   const [community, setCommunity] = useState<Community | null>(null);
   const [posts, setPosts] = useState<CommunityPost[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(isValidUuid(groupId));
   const [content, setContent] = useState('');
   const [publishing, setPublishing] = useState(false);
   const [workingPost, setWorkingPost] = useState<string | null>(null);
   const [message, setMessage] = useState('');
 
   useEffect(() => {
-    if (!isValidUuid(groupId)) {
-      setLoading(false);
-      return;
-    }
+    if (!isValidUuid(groupId)) return;
     let mounted = true;
     const load = async () => {
       setLoading(true);
