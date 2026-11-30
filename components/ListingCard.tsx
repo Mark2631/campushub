@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import type { Listing } from '../lib/listings';
+import { isSponsoredPlacementActive } from '../lib/listingFreshness';
 
 function conditionLabel(condition: string) {
   const value = condition.trim().toLowerCase();
@@ -28,8 +29,7 @@ export default function ListingCard({ listing }: { listing: Listing }) {
   const verifiedLabel = verificationLabel(listing.badgeType);
   const sellerName = listing.sellerName?.trim() || (listing.sellerType === 'business' ? 'Campus business' : 'Campus seller');
   const isService = listing.listing_type === 'SERVICE_ENQUIRY' || listing.condition === 'service';
-  const isSponsored = listing.is_sponsored === true
-    && (!listing.sponsored_until || new Date(listing.sponsored_until).getTime() > Date.now());
+  const isSponsored = isSponsoredPlacementActive(listing.is_sponsored, listing.sponsored_until);
 
   return (
     <Link
