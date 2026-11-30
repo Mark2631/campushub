@@ -12,12 +12,11 @@ test('marketplace home gives suppliers a direct WhatsApp advertising path', asyn
 
   assert.ok(home.includes("import AdvertiseWithUs from '../components/AdvertiseWithUs';"));
   assert.ok(home.includes('<AdvertiseWithUs />'));
-  assert.ok(advert.includes("const publicWhatsAppNumber = '07457066087';"));
-  assert.ok(advert.includes('WhatsApp link pending number confirmation'));
-  assert.ok(!advert.includes('wa.me/254745706087'));
-  assert.ok(advert.includes('Send us the details and photos.'));
-  assert.ok(advert.includes('const advertisingWhatsAppUrl: string | null = null;'));
-  assert.ok(advert.includes('publish selected listings'));
+  assert.ok(advert.includes('Advertise with us'));
+  assert.ok(advert.includes('https://wa.me/254745706087?text='));
+  assert.ok(advert.includes('+254 745 706 087'));
+  assert.ok(advert.includes('<MessageCircle className="h-4 w-4" aria-hidden="true" />'));
+  assert.ok(advert.includes('rounded-xl border border-zinc-200'));
 });
 
 test('D-Delivery admin queue prioritizes open work and supports useful search filters', async () => {
