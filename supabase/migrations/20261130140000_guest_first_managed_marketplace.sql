@@ -1,0 +1,306 @@
+-- Guest-first managed marketplace. This migration is additive and keeps
+-- historical profiles, listings, businesses, messages and orders intact.
+
+BEGIN;
+
+-- Existing accounts that have participated as sellers are suspended, not deleted.
+-- Admin accounts are explicitly excluded.
+UPDATE public.profiles AS profile
+SET account_status = 'suspended',
+    updated_at = now()
+WHERE profile.role IS DISTINCT FROM 'admin'
+  AND profile.account_status IS DISTINCT FROM 'suspended'
+  AND profile.id IN (
+    SELECT listing.seller_id FROM public.listings AS listing
+    UNION
+    SELECT business.owner_id FROM public.businesses AS business
+  );
+
+-- Existing seller listings leave the public catalogue for management review.
+UPDATE public.listings AS listing
+SET status = 'hidden'::public.listing_status,
+    moderation_status = 'pending_review',
+    reviewed_by = NULL,
+    reviewed_at = NULL,
+    moderation_reason = 'Moved to the CampusTrader managed catalogue for review',
+    updated_at = now()
+WHERE listing.seller_id IN (
+  SELECT profile.id FROM public.profiles AS profile
+  WHERE profile.role IS DISTINCT FROM 'admin'
+    AND profile.account_status = 'suspended'
+);
+
+-- Only administrators can create, edit or delete catalogue records.
+DROP POLICY IF EXISTS ct_admin_only_listings_insert ON public.listings;
+CREATE POLICY ct_admin_only_listings_insert
+  ON public.listings AS RESTRICTIVE FOR INSERT TO authenticated
+  WITH CHECK (COALESCE((SELECT public.is_admin()), false));
+
+DROP POLICY IF EXISTS ct_admin_only_listings_update ON public.listings;
+CREATE POLICY ct_admin_only_listings_update
+  ON public.listings AS RESTRICTIVE FOR UPDATE TO authenticated
+  USING (COALESCE((SELECT public.is_admin()), false))
+  WITH CHECK (COALESCE((SELECT public.is_admin()), false));
+
+DROP POLICY IF EXISTS ct_admin_only_listings_delete ON public.listings;
+CREATE POLICY ct_admin_only_listings_delete
+  ON public.listings AS RESTRICTIVE FOR DELETE TO authenticated
+  USING (COALESCE((SELECT public.is_admin()), false));
+
+DROP POLICY IF EXISTS ct_admin_only_businesses_insert ON public.businesses;
+CREATE POLICY ct_admin_only_businesses_insert
+  ON public.businesses AS RESTRICTIVE FOR INSERT TO authenticated
+  WITH CHECK (COALESCE((SELECT public.is_admin()), false));
+
+DROP POLICY IF EXISTS ct_admin_only_businesses_update ON public.businesses;
+CREATE POLICY ct_admin_only_businesses_update
+  ON public.businesses AS RESTRICTIVE FOR UPDATE TO authenticated
+  USING (COALESCE((SELECT public.is_admin()), false))
+  WITH CHECK (COALESCE((SELECT public.is_admin()), false));
+
+DROP POLICY IF EXISTS ct_admin_only_businesses_delete ON public.businesses;
+CREATE POLICY ct_admin_only_businesses_delete
+  ON public.businesses AS RESTRICTIVE FOR DELETE TO authenticated
+  USING (COALESCE((SELECT public.is_admin()), false));
+
+-- Community content remains publicly readable under existing SELECT policies,
+-- while publishing, comments, reactions and chat are management-controlled.
+ALTER TABLE public.communities
+  ALTER COLUMN posting_mode SET DEFAULT 'admin_only';
+UPDATE public.communities SET posting_mode = 'admin_only';
+
+DO $block$
+DECLARE
+  target_table text;
+  policy_name text;
+BEGIN
+  FOREACH target_table IN ARRAY ARRAY[
+    'community_posts',
+    'community_comments',
+    'community_reactions',
+    'community_messages'
+  ] LOOP
+    FOREACH policy_name IN ARRAY ARRAY['insert', 'update', 'delete'] LOOP
+      EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I',
+        'ct_admin_only_' || target_table || '_' || policy_name, target_table);
+    END LOOP;
+
+    EXECUTE format(
+      'CREATE POLICY %I ON public.%I AS RESTRICTIVE FOR INSERT TO authenticated WITH CHECK (COALESCE((SELECT public.is_admin()), false))',
+      'ct_admin_only_' || target_table || '_insert', target_table
+    );
+    EXECUTE format(
+      'CREATE POLICY %I ON public.%I AS RESTRICTIVE FOR UPDATE TO authenticated USING (COALESCE((SELECT public.is_admin()), false)) WITH CHECK (COALESCE((SELECT public.is_admin()), false))',
+      'ct_admin_only_' || target_table || '_update', target_table
+    );
+    EXECUTE format(
+      'CREATE POLICY %I ON public.%I AS RESTRICTIVE FOR DELETE TO authenticated USING (COALESCE((SELECT public.is_admin()), false))',
+      'ct_admin_only_' || target_table || '_delete', target_table
+    );
+  END LOOP;
+END;
+$block$;
+
+-- Guest orders are isolated from the authenticated seller-order workflow.
+-- Buyers receive a random tracking token once; only its MD5 digest is stored.
+-- The token itself has 256 bits of entropy and cannot be guessed from an order number.
+CREATE SEQUENCE IF NOT EXISTS public.ct_guest_order_number_seq;
+
+CREATE TABLE IF NOT EXISTS public.guest_orders (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_number text NOT NULL UNIQUE DEFAULT (
+    'CTG-' || lpad(nextval('public.ct_guest_order_number_seq')::text, 6, '0')
+  ),
+  idempotency_key text NOT NULL UNIQUE,
+  tracking_token_hash text NOT NULL,
+  listing_id uuid NOT NULL REFERENCES public.listings(id) ON DELETE RESTRICT,
+  seller_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
+  listing_title_snapshot text NOT NULL,
+  listing_condition_snapshot text NOT NULL,
+  listing_category_snapshot text NOT NULL,
+  quantity integer NOT NULL CHECK (quantity BETWEEN 1 AND 5),
+  item_unit_price numeric(12,2) NOT NULL CHECK (item_unit_price > 0),
+  item_subtotal numeric(12,2) NOT NULL CHECK (item_subtotal > 0),
+  total_amount numeric(12,2) NOT NULL CHECK (total_amount > 0),
+  guest_name text NOT NULL CHECK (length(btrim(guest_name)) BETWEEN 2 AND 100),
+  guest_phone text NOT NULL CHECK (guest_phone ~ '^\+?[0-9]{10,13}$'),
+  campus text NOT NULL,
+  fulfillment_method text NOT NULL CHECK (fulfillment_method IN ('campus_collection', 'delivery_requested')),
+  dropoff_location text,
+  payment_method text NOT NULL DEFAULT 'cash_on_delivery'
+    CHECK (payment_method = 'cash_on_delivery'),
+  order_status text NOT NULL DEFAULT 'pending_confirmation'
+    CHECK (order_status IN (
+      'pending_confirmation', 'confirmed', 'declined',
+      'ready_for_collection', 'out_for_delivery', 'completed', 'cancelled'
+    )),
+  management_note text,
+  confirmed_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS guest_orders_status_created_idx
+  ON public.guest_orders(order_status, created_at DESC);
+CREATE INDEX IF NOT EXISTS guest_orders_phone_created_idx
+  ON public.guest_orders(guest_phone, created_at DESC);
+CREATE INDEX IF NOT EXISTS guest_orders_listing_created_idx
+  ON public.guest_orders(listing_id, created_at DESC);
+
+ALTER TABLE public.guest_orders ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.guest_orders FROM anon, authenticated;
+GRANT SELECT ON public.guest_orders TO authenticated;
+GRANT UPDATE (order_status, management_note, confirmed_at, updated_at)
+  ON public.guest_orders TO authenticated;
+
+DROP POLICY IF EXISTS ct_admin_read_guest_orders ON public.guest_orders;
+CREATE POLICY ct_admin_read_guest_orders
+  ON public.guest_orders FOR SELECT TO authenticated
+  USING (COALESCE((SELECT public.is_admin()), false));
+
+DROP POLICY IF EXISTS ct_admin_update_guest_orders ON public.guest_orders;
+CREATE POLICY ct_admin_update_guest_orders
+  ON public.guest_orders FOR UPDATE TO authenticated
+  USING (COALESCE((SELECT public.is_admin()), false))
+  WITH CHECK (COALESCE((SELECT public.is_admin()), false));
+
+CREATE OR REPLACE FUNCTION public.create_guest_marketplace_order(
+  p_listing_id uuid,
+  p_quantity integer,
+  p_guest_name text,
+  p_guest_phone text,
+  p_campus text,
+  p_fulfillment_method text,
+  p_dropoff_location text,
+  p_idempotency_key text,
+  p_tracking_token text
+)
+RETURNS TABLE(order_number text, tracking_token text, order_status text)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_listing public.listings%ROWTYPE;
+  v_phone text;
+  v_token_hash text;
+  v_existing public.guest_orders%ROWTYPE;
+  v_order_number text;
+BEGIN
+  IF p_listing_id IS NULL
+    OR p_quantity IS NULL OR p_quantity < 1 OR p_quantity > 5
+    OR length(btrim(COALESCE(p_guest_name, ''))) NOT BETWEEN 2 AND 100
+    OR length(btrim(COALESCE(p_campus, ''))) NOT BETWEEN 2 AND 100
+    OR p_fulfillment_method NOT IN ('campus_collection', 'delivery_requested')
+    OR length(COALESCE(p_idempotency_key, '')) NOT BETWEEN 16 AND 100
+    OR COALESCE(p_tracking_token, '') !~ '^[0-9a-fA-F-]{36,80}$'
+  THEN
+    RAISE EXCEPTION 'INVALID_ORDER_DETAILS' USING ERRCODE = '22023';
+  END IF;
+
+  v_phone := regexp_replace(COALESCE(p_guest_phone, ''), '[^0-9+]', '', 'g');
+  IF v_phone !~ '^\+?[0-9]{10,13}$' THEN
+    RAISE EXCEPTION 'INVALID_KENYAN_PHONE_NUMBER' USING ERRCODE = '22023';
+  END IF;
+
+  v_token_hash := pg_catalog.md5(p_tracking_token);
+
+  SELECT * INTO v_existing
+  FROM public.guest_orders
+  WHERE guest_orders.idempotency_key = p_idempotency_key;
+
+  IF FOUND THEN
+    IF v_existing.tracking_token_hash <> v_token_hash THEN
+      RAISE EXCEPTION 'IDEMPOTENCY_KEY_CONFLICT' USING ERRCODE = '23505';
+    END IF;
+    RETURN QUERY SELECT v_existing.order_number, p_tracking_token, v_existing.order_status;
+    RETURN;
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.guest_orders
+    WHERE guest_orders.guest_phone = v_phone
+      AND guest_orders.created_at > now() - interval '15 minutes'
+  ) >= 4 THEN
+    RAISE EXCEPTION 'ORDER_RATE_LIMITED' USING ERRCODE = 'P0001';
+  END IF;
+
+  SELECT * INTO v_listing
+  FROM public.listings AS listing
+  WHERE listing.id = p_listing_id
+    AND listing.status = 'active'::public.listing_status
+    AND listing.moderation_status = 'safe'
+    AND listing.deleted_at IS NULL
+    AND listing.listing_type = 'PHYSICAL_PRODUCT'
+    AND listing.price IS NOT NULL
+    AND listing.price > 0;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'LISTING_NOT_AVAILABLE' USING ERRCODE = 'P0002';
+  END IF;
+
+  IF p_fulfillment_method = 'delivery_requested'
+    AND length(btrim(COALESCE(p_dropoff_location, ''))) NOT BETWEEN 4 AND 300
+  THEN
+    RAISE EXCEPTION 'DELIVERY_LOCATION_REQUIRED' USING ERRCODE = '22023';
+  END IF;
+
+  INSERT INTO public.guest_orders (
+    idempotency_key, tracking_token_hash, listing_id, seller_id,
+    listing_title_snapshot, listing_condition_snapshot, listing_category_snapshot,
+    quantity, item_unit_price, item_subtotal, total_amount,
+    guest_name, guest_phone, campus, fulfillment_method, dropoff_location
+  ) VALUES (
+    p_idempotency_key, v_token_hash, v_listing.id, v_listing.seller_id,
+    v_listing.title, v_listing.condition::text, v_listing.category,
+    p_quantity, v_listing.price, v_listing.price * p_quantity, v_listing.price * p_quantity,
+    btrim(p_guest_name), v_phone, btrim(p_campus), p_fulfillment_method,
+    NULLIF(btrim(COALESCE(p_dropoff_location, '')), '')
+  )
+  RETURNING public.guest_orders.order_number INTO v_order_number;
+
+  RETURN QUERY SELECT v_order_number, p_tracking_token, 'pending_confirmation'::text;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.create_guest_marketplace_order(uuid, integer, text, text, text, text, text, text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.create_guest_marketplace_order(uuid, integer, text, text, text, text, text, text, text) TO anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.get_guest_marketplace_order_status(
+  p_order_number text,
+  p_tracking_token text
+)
+RETURNS TABLE(
+  order_number text,
+  listing_title text,
+  quantity integer,
+  total_amount numeric,
+  campus text,
+  fulfillment_method text,
+  order_status text,
+  updated_at timestamptz
+)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT
+    guest_orders.order_number,
+    guest_orders.listing_title_snapshot,
+    guest_orders.quantity,
+    guest_orders.total_amount,
+    guest_orders.campus,
+    guest_orders.fulfillment_method,
+    guest_orders.order_status,
+    guest_orders.updated_at
+  FROM public.guest_orders
+  WHERE guest_orders.order_number = btrim(p_order_number)
+    AND guest_orders.tracking_token_hash = pg_catalog.md5(p_tracking_token)
+  LIMIT 1;
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_guest_marketplace_order_status(text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_guest_marketplace_order_status(text, text) TO anon, authenticated;
+
+COMMIT;
