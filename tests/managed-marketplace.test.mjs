@@ -60,6 +60,7 @@ test('guest checkout creates pending cash-on-delivery requests and protects orde
   assert.ok(admin.includes('WhatsApp supplier'));
   assert.ok(admin.includes('supplier_contact_phone'));
   assert.ok(admin.includes('Condition confirmed with supplier'));
+  assert.ok(admin.includes('Record the supplier contact number and a note confirming that management checked stock and the current price'));
 });
 
 test('supplier onboarding is management-led and customer profiles are retired', async () => {
