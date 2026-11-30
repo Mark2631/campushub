@@ -528,6 +528,18 @@ BEGIN
   END IF;
 
   IF p_fulfillment_method = 'delivery_requested'
+    AND NOT EXISTS (
+      SELECT 1
+      FROM public.businesses AS business
+      WHERE business.id = v_listing.business_id
+        AND business.status = 'active'
+        AND business.delivery_available IS TRUE
+    )
+  THEN
+    RAISE EXCEPTION 'DELIVERY_NOT_AVAILABLE' USING ERRCODE = 'P0001';
+  END IF;
+
+  IF p_fulfillment_method = 'delivery_requested'
     AND length(btrim(COALESCE(p_dropoff_location, ''))) NOT BETWEEN 4 AND 300
   THEN
     RAISE EXCEPTION 'DELIVERY_LOCATION_REQUIRED' USING ERRCODE = '22023';
