@@ -18,8 +18,8 @@ export default function SaveListingButton({ listingId }: { listingId: string }) 
   const [ready, setReady] = useState(false);
 
   // Browser storage is only available after hydration.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSavedIds(readWishlist());
     setReady(true);
   }, []);
