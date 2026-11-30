@@ -457,6 +457,33 @@ export default function AdminPage() {
       showToast({ type: 'error', message: text });
       return;
     }
+    if (!listing) {
+      const text = 'This catalogue record could not be loaded. Refresh the dashboard and try again.';
+      setMessage({ type: 'error', text });
+      showToast({ type: 'error', message: text });
+      return;
+    }
+    const isPhysicalProduct = listing.listing_type === 'PHYSICAL_PRODUCT';
+    const hasRealPhoto = Array.isArray(listing.media_urls)
+      && listing.media_urls.some((url) => typeof url === 'string' && /^https?:\\/\\//i.test(url));
+    if (isPhysicalProduct && !hasRealPhoto) {
+      const text = 'A physical product needs at least one real product photo before management can publish it.';
+      setMessage({ type: 'error', text });
+      showToast({ type: 'error', message: text });
+      return;
+    }
+    if (isPhysicalProduct && (!listing.description || listing.description.trim().length < 40)) {
+      const text = 'Add a useful product description with specifications, condition details and what the buyer should expect before publishing.';
+      setMessage({ type: 'error', text });
+      showToast({ type: 'error', message: text });
+      return;
+    }
+    if (isPhysicalProduct && !['new', 'used', 'refurbished'].includes(String(listing.condition).toLowerCase())) {
+      const text = 'Confirm whether the product is new, pre-owned or refurbished before publishing.';
+      setMessage({ type: 'error', text });
+      showToast({ type: 'error', message: text });
+      return;
+    }
     await runAction(
       listingId,
       () => approveListingSubmission(listingId, price, Boolean(values.negotiable)),
