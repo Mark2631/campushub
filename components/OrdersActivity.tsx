@@ -40,6 +40,28 @@ const disputeReasons: DisputeReason[] = [
 
 const normalizeState = (value?: string | null) => String(value || '').trim().toUpperCase().replaceAll('-', '_').replaceAll(' ', '_');
 const prettyState = (value?: string | null) => value ? value.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()) : 'Not available';
+const prettyOrderMilestone = (value?: string | null) => {
+  const state = normalizeState(value);
+  const milestones: Record<string, string> = {
+    SELLER_ACCEPTED: 'Order accepted',
+    ORDER_ACCEPTED: 'Order accepted',
+    ACCEPTED: 'Order accepted',
+    RIDER_ASSIGNED: 'Rider assigned',
+    RIDER_ASSIGNMENT: 'Rider assigned',
+    MANUAL_DELIVERY_ASSIGNED: 'Rider assigned',
+    DISPATCH_CONFIRMED: 'Rider assigned',
+    DISPATCHED: 'Rider dispatched',
+    PICKED_UP: 'Item picked up',
+    PICKUP_CONFIRMED: 'Item picked up',
+    IN_TRANSIT: 'On the way',
+    DELIVERED: 'Delivered',
+    DELIVERY_COMPLETED: 'Delivered',
+    ORDER_DELIVERED: 'Delivered',
+    BUYER_CONFIRMED: 'Received by buyer',
+    RECEIPT_CONFIRMED: 'Receipt confirmed',
+  };
+  return milestones[state] || prettyState(value);
+};
 const prettyPaymentState = (value?: string | null) => {
   const state = normalizeState(value);
   if (['STK_REQUESTED', 'REQUEST_SENT'].includes(state)) return 'Payment request sent';
@@ -358,8 +380,8 @@ export default function OrdersActivity({ userId, activeTab }: Props) {
                     {orderEvents.map((event) => (
                       <li key={event.id} className="relative text-sm">
                         <span className="absolute -left-[1.34rem] top-1.5 size-2 rounded-full bg-blue-500" aria-hidden="true" />
-                        <p className="font-semibold">{prettyState(event.event_type)}</p>
-                        {event.new_order_state ? <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">Status: {prettyState(event.new_order_state)}</p> : null}
+                        <p className="font-semibold">{prettyOrderMilestone(event.event_type)}</p>
+                        {event.new_order_state ? <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">Status: {prettyOrderMilestone(event.new_order_state)}</p> : null}
                         <time className="mt-1 block text-xs text-slate-500 dark:text-zinc-500">{new Date(event.created_at).toLocaleString('en-KE')}</time>
                       </li>
                     ))}

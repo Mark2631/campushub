@@ -41,9 +41,14 @@ function SellPageContent() {
     condition: conditions[0],
     description: '',
     location: '',
+    deliveryFee: '',
+    estimatedDelivery: '',
+    returnPolicy: '',
   });
   const [images, setImages] = useState<SelectedMedia[]>([]);
   const [videoPreview, setVideoPreview] = useState<SelectedMedia | null>(null);
+  const [stockConfirmed, setStockConfirmed] = useState(false);
+  const [priceConfirmed, setPriceConfirmed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadStatus, setUploadStatus] = useState('');
   const [createdListingId, setCreatedListingId] = useState<string | null>(null);
@@ -123,7 +128,12 @@ function SellPageContent() {
         condition: normalizeListingCondition(listing.condition, listing.category),
         description: listing.description || '',
         location: listing.location || '',
+        deliveryFee: listing.delivery_fee != null ? String(listing.delivery_fee) : '',
+        estimatedDelivery: listing.estimated_delivery || '',
+        returnPolicy: listing.return_policy || '',
       });
+      setStockConfirmed(false);
+      setPriceConfirmed(false);
       setCreatedListingId(listing.id);
       setExistingMediaUrls(listing.media_urls || []);
       setExistingVideoUrl(listing.video_url || null);
@@ -372,11 +382,16 @@ function SellPageContent() {
       condition: conditions[0],
       description: '',
       location: '',
+      deliveryFee: '',
+      estimatedDelivery: '',
+      returnPolicy: '',
     });
     images.forEach((image) => URL.revokeObjectURL(image.previewUrl));
     if (videoPreview) URL.revokeObjectURL(videoPreview.previewUrl);
     setImages([]);
     setVideoPreview(null);
+    setStockConfirmed(false);
+    setPriceConfirmed(false);
     setPostWithoutMediaReady(false);
     setExistingMediaUrls([]);
     setExistingVideoUrl(null);
@@ -388,6 +403,19 @@ function SellPageContent() {
     if (formData.price.trim() && Number.isNaN(Number(formData.price))) return 'Price must be a valid number.';
     if (formData.price.trim() && Number(formData.price) < 0) return 'Price cannot be negative.';
     if (formData.price.trim() && Number(formData.price) === 0) return 'Leave the price blank if buyers should contact you to agree on a price.';
+    if (formData.deliveryFee.trim() && (!Number.isFinite(Number(formData.deliveryFee)) || Number(formData.deliveryFee) < 0)) return 'Delivery fee must be a valid amount of zero or more.';
+    const isPhysicalProduct = normalizeListingCondition(formData.condition, formData.category) !== 'service';
+    if (isPhysicalProduct && existingMediaUrls.length + images.length === 0) {
+      return 'Add at least one real photo of the product before publishing. Product listings without photos are not accepted.';
+    }
+    if (isPhysicalProduct && formData.description.trim().length < 30) {
+      return 'Add useful product specifications: brand/model, key features, defects, included accessories and what the buyer will receive.';
+    }
+    if (isPhysicalProduct && !formData.estimatedDelivery.trim()) {
+      return "Add an estimated delivery time, or write 'To be confirmed before payment' if timing depends on the buyer's location.";
+    }
+    if (isPhysicalProduct && !stockConfirmed) return 'Confirm that the product is currently available before publishing.';
+    if (isPhysicalProduct && !priceConfirmed) return 'Confirm that the listed price is current before publishing.';
     return null;
   };
 
@@ -444,6 +472,9 @@ function SellPageContent() {
       condition: normalizeListingCondition(formData.condition, formData.category),
       description: formData.description,
       location: formData.location,
+      deliveryFee: formData.deliveryFee,
+      estimatedDelivery: formData.estimatedDelivery,
+      returnPolicy: formData.returnPolicy,
       businessId: profileContext.mode === 'business' ? profileContext.businessId : null,
       mediaUrls,
       videoUrl,
@@ -464,6 +495,14 @@ function SellPageContent() {
     }
     if (editListingId && (loadingEdit || editDataLoadedId !== editListingId)) {
       const text = 'Listing details are still loading. Wait a moment, then try again.';
+      setMessage({ type: 'error', text });
+      showToast({ type: 'error', message: text });
+      return;
+    }
+
+    const isPhysicalProduct = normalizeListingCondition(formData.condition, formData.category) !== 'service';
+    if (options?.skipMedia && isPhysicalProduct && existingMediaUrls.length === 0) {
+      const text = 'Physical product listings must include at least one successfully uploaded real photo. Retry the upload before publishing.';
       setMessage({ type: 'error', text });
       showToast({ type: 'error', message: text });
       return;
@@ -853,7 +892,7 @@ function SellPageContent() {
                 </ul>
               </div>
             ) : null}
-            <p className="text-xs text-gray-600 dark:text-zinc-400 mt-2">{existingMediaUrls.length + images.length}/10 photos attached</p>
+            <p className="text-xs text-gray-600 dark:text-zinc-400 mt-2">{existingMediaUrls.length + images.length}/10 photos attached · At least one real product photo is required for physical products.</p>
           </div>
 
           {/* Single Video Upload */}
@@ -998,19 +1037,44 @@ function SellPageContent() {
                 className="w-full rounded-2xl bg-white dark:bg-zinc-950 border border-gray-300 dark:border-zinc-800 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               />
             </label>
+            <label className="space-y-2 text-sm">
+              <span className="font-medium text-gray-900 dark:text-white">Delivery fee (KSh, optional)</span>
+              <input type="number" min="0" step="1" name="deliveryFee" value={formData.deliveryFee} onChange={handleChange} placeholder="Leave blank if it depends on location" className="w-full rounded-2xl bg-white dark:bg-zinc-950 border border-gray-300 dark:border-zinc-800 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20" />
+              <span className="text-xs text-gray-500 dark:text-zinc-500">The team confirms the final delivery fee with the buyer before payment.</span>
+            </label>
+            <label className="space-y-2 text-sm">
+              <span className="font-medium text-gray-900 dark:text-white">Estimated delivery time</span>
+              <input type="text" maxLength={120} name="estimatedDelivery" value={formData.estimatedDelivery} onChange={handleChange} placeholder="e.g. Same day within campus, 1–2 days nearby" className="w-full rounded-2xl bg-white dark:bg-zinc-950 border border-gray-300 dark:border-zinc-800 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20" />
+            </label>
+            <label className="space-y-2 text-sm lg:col-span-2">
+              <span className="font-medium text-gray-900 dark:text-white">Inspection / return terms (optional)</span>
+              <textarea rows={2} maxLength={800} name="returnPolicy" value={formData.returnPolicy} onChange={handleChange} placeholder="Explain inspection arrangements and any return conditions. Do not promise returns you cannot honour." className="w-full resize-y rounded-2xl bg-white dark:bg-zinc-950 border border-gray-300 dark:border-zinc-800 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20" />
+            </label>
           </div>
 
           <label className="space-y-2 text-sm">
-            <span className="font-medium text-gray-900 dark:text-white">Description</span>
+            <span className="font-medium text-gray-900 dark:text-white">Description & product specifications</span>
             <textarea
               name="description"
               value={formData.description}
               onChange={handleChange}
               rows={4}
               className="w-full resize-none rounded-2xl bg-white dark:bg-zinc-950 border border-gray-300 dark:border-zinc-800 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-              placeholder="Tell buyers what makes this item special, its condition, and any defects."
+              placeholder="For products, include brand/model, size, key specifications, what is included, defects or wear, and anything buyers should know. Be specific and honest."
             />
           </label>
+
+          <div className="grid gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-900/50 dark:bg-blue-950/20">
+            <p className="text-sm font-semibold text-gray-900 dark:text-white">Supplier confirmation</p>
+            <label className="flex items-start gap-3 text-sm leading-6 text-gray-700 dark:text-zinc-300">
+              <input type="checkbox" checked={stockConfirmed} onChange={(event) => setStockConfirmed(event.target.checked)} className="mt-1 size-4 accent-blue-600" />
+              <span>I confirm this product is currently available. I will keep its stock updated and respond promptly when CampusTrader checks availability.</span>
+            </label>
+            <label className="flex items-start gap-3 text-sm leading-6 text-gray-700 dark:text-zinc-300">
+              <input type="checkbox" checked={priceConfirmed} onChange={(event) => setPriceConfirmed(event.target.checked)} className="mt-1 size-4 accent-blue-600" />
+              <span>I confirm the price shown is accurate. If no price is shown, I will confirm the final price with CampusTrader before the buyer pays.</span>
+            </label>
+          </div>
 
           <div className="mt-8 flex flex-col items-start gap-3 rounded-2xl bg-gray-50 p-4 sm:flex-row sm:items-center dark:bg-zinc-800">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white font-semibold text-sm">3</div>

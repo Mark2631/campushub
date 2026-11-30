@@ -10,10 +10,13 @@ import ReportButton from '../../../components/ReportButton';
 import SafetyBanner from '../../../components/SafetyBanner';
 import SaveListingButton from '../../../components/SaveListingButton';
 import WhatsAppButton from '../../../components/WhatsAppButton';
+import SponsoredListingManager from '../../../components/SponsoredListingManager';
 import DeliveryRequestButton from '../../../components/DeliveryRequestButton';
 import { getListingById } from '../../../lib/listings';
 import HelpContactAction from '../../../components/HelpContactAction';
 import { isValidUuid } from '../../../lib/validation';
+import { getCheckoutConfig } from '../../../lib/orders';
+import { isStockConfirmationStale } from '../../../lib/listingFreshness';
 
 export const dynamic = 'force-dynamic';
 
@@ -114,6 +117,10 @@ export default async function ListingPage({ params }: Props) {
   });
   const mediaUrls = Array.isArray(listing.media_urls) ? listing.media_urls : [];
   const productImages = mediaUrls.filter((item): item is string => typeof item === 'string' && (item.startsWith('https://') || item.startsWith('http://')));
+  const { data: checkoutConfig } = await getCheckoutConfig();
+  const deliveryZones = checkoutConfig?.delivery_zones || [];
+  const stockConfirmedAt = listing.last_stock_confirmed_at || listing.updated_at || listing.created_at;
+  const stockNeedsConfirmation = isStockConfirmationStale(stockConfirmedAt);
   const conditionUrl = listing.condition === 'new'
     ? 'https://schema.org/NewCondition'
     : listing.condition === 'refurbished'
@@ -233,6 +240,45 @@ export default async function ListingPage({ params }: Props) {
                   <p className="text-sm font-semibold text-gray-600 dark:text-zinc-400">Description</p>
                   <p className="mt-3 text-sm leading-7 text-gray-700 dark:text-zinc-300">{listing.description || 'No description provided.'}</p>
                 </div>
+                {listing.specifications ? (
+                  <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
+                    <p className="text-sm font-semibold text-gray-600 dark:text-zinc-400">Specifications</p>
+                    <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-gray-700 dark:text-zinc-300">{listing.specifications}</p>
+                  </div>
+                ) : null}
+
+                <section className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900" aria-labelledby="delivery-returns-heading">
+                  <h2 id="delivery-returns-heading" className="font-semibold text-gray-900 dark:text-white">Delivery, inspection & returns</h2>
+                  <div className="mt-3 space-y-3 text-sm leading-6 text-gray-600 dark:text-zinc-300">
+                    <div>
+                      <p className="font-semibold text-gray-900 dark:text-white">Delivery cost</p>
+                      {deliveryZones.length > 0 ? (
+                        <ul className="mt-1 space-y-1">
+                          {deliveryZones.map((zone) => <li key={zone.zone_code}>{zone.display_name}: KSh {zone.delivery_fee.toLocaleString('en-KE')}</li>)}
+                        </ul>
+                      ) : <p className="mt-1">Confirm the exact delivery fee for your location on WhatsApp before paying.</p>}
+                    </div>
+                    <div>
+                      <p className="font-semibold text-gray-900 dark:text-white">Estimated delivery</p>
+                      <p>{listing.estimated_delivery || 'CampusTrader will confirm rider availability and the estimated delivery time before payment.'}</p>
+                    </div>
+                    <div>
+                      <p className="font-semibold text-gray-900 dark:text-white">Inspection & returns</p>
+                      <p>{listing.return_policy || 'Inspect the item before paying where possible. Agree on any return conditions in writing before payment. For protected orders, use the order dispute process if the item materially differs from the listing.'}</p>
+                    </div>
+                  </div>
+                </section>
+
+                <SponsoredListingManager listingId={listing.id} isSponsored={listing.is_sponsored === true} />
+
+                <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
+                  <p className="text-sm font-semibold text-gray-600 dark:text-zinc-400">Stock confirmation</p>
+                  <p className="mt-2 text-sm leading-6 text-gray-700 dark:text-zinc-300">
+                    {stockNeedsConfirmation
+                      ? 'The seller has not reconfirmed this listing recently. Contact CampusTrader to verify availability before paying.'
+                      : `Seller stock was last updated on ${new Date(stockConfirmedAt).toLocaleDateString('en-KE')} . Availability is still confirmed with the seller before payment.`}
+                  </p>
+                </div>
 
                 <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
                   <p className="text-sm font-semibold text-gray-600 dark:text-zinc-400">Seller</p>
@@ -285,7 +331,7 @@ export default async function ListingPage({ params }: Props) {
                     <>
                       <BuyOrderButton listingId={listing.id} />
                       <MessageSellerButton listingId={listing.id} sellerId={listing.seller_id} />
-                      <WhatsAppButton listingId={listing.id} />
+                      <WhatsAppButton listingId={listing.id} listingTitle={listing.title} price={listing.price} category={listing.category} condition={listing.condition} location={listing.location} />
                       {listing.business_id && listing.businessDeliveryAvailable && listing.status === 'active' ? (
                         <DeliveryRequestButton listingId={listing.id} listingTitle={listing.title} businessId={listing.business_id} sellerId={listing.seller_id} pickupLocation={listing.location || 'MUST'} />
                       ) : null}

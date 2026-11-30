@@ -8,6 +8,7 @@ import Header from '../components/Header';
 import ListingCard from '../components/ListingCard';
 import GettingStartedChecklist from '../components/GettingStartedChecklist';
 import SafetyBanner from '../components/SafetyBanner';
+import AdvertiseWithUs from '../components/AdvertiseWithUs';
 import useUser from '../hooks/useUser';
 import { getListings, Listing } from '../lib/listings';
 import { getProfileById } from '../lib/profiles';
@@ -258,24 +259,35 @@ export default function Home() {
 
   const sectionBuckets = useMemo(() => {
     const twoDaysAgo = currentTime - 2 * 24 * 60 * 60 * 1000;
+    const isCurrentlySponsored = (listing: Listing) => listing.is_sponsored === true
+      && (!listing.sponsored_until || new Date(listing.sponsored_until).getTime() > currentTime);
 
     const recent = [...filteredListings]
       .filter((listing) => {
         const createdAt = new Date(listing.created_at).getTime();
-        return Number.isFinite(createdAt) && createdAt >= twoDaysAgo;
+        return !isCurrentlySponsored(listing) && Number.isFinite(createdAt) && createdAt >= twoDaysAgo;
       })
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
       .slice(0, 12);
 
+    const sponsored = filteredListings
+      .filter((listing) => listing.is_sponsored === true && (!listing.sponsored_until || new Date(listing.sponsored_until).getTime() > currentTime))
+      .sort((a, b) => {
+        const aEnd = a.sponsored_until ? new Date(a.sponsored_until).getTime() : Number.MAX_SAFE_INTEGER;
+        const bEnd = b.sponsored_until ? new Date(b.sponsored_until).getTime() : Number.MAX_SAFE_INTEGER;
+        return aEnd - bEnd;
+      })
+      .slice(0, 12);
+
     const services = filteredListings
-      .filter((listing) => listingBelongsToCategory(listing, 'Services'))
+      .filter((listing) => !isCurrentlySponsored(listing) && listingBelongsToCategory(listing, 'Services'))
       .slice(0, 8);
 
     const refurbished = filteredListings
-      .filter((listing) => listingBelongsToCategory(listing, 'Refurbished'))
+      .filter((listing) => !isCurrentlySponsored(listing) && listingBelongsToCategory(listing, 'Refurbished'))
       .slice(0, 8);
 
-    return { recent, services, refurbished };
+    return { recent, sponsored, services, refurbished };
   }, [currentTime, filteredListings]);
 
   const greetingName = profileName || user?.email?.split('@')[0];
@@ -336,7 +348,7 @@ export default function Home() {
   const listingsForCategorySection = (category: string) => {
     if (category === 'Services') return sectionBuckets.services;
     if (category === 'Refurbished') return sectionBuckets.refurbished;
-    return filteredListings.filter((listing) => listingBelongsToCategory(listing, category)).slice(0, 8);
+    return filteredListings.filter((listing) => listing.is_sponsored !== true || (listing.sponsored_until && new Date(listing.sponsored_until).getTime() <= currentTime)).filter((listing) => listingBelongsToCategory(listing, category)).slice(0, 8);
   };
 
   return (
@@ -349,6 +361,8 @@ export default function Home() {
           <h1 className="mt-1 text-xl font-bold text-gray-900 sm:text-3xl dark:text-white">Find campus deals you can inspect before paying.</h1>
           <p className="mt-2 text-sm text-gray-600 dark:text-zinc-400">Students and nearby registered businesses trading across trusted campus communities.</p>
         </header>
+
+        <AdvertiseWithUs />
 
   {showWelcome ? (
   <section className="mb-5 rounded-2xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-950 dark:bg-blue-950/30">
@@ -497,6 +511,9 @@ export default function Home() {
                     </div>
                   </section>
                 ))}
+                {!hasActiveBrowseFilter && sectionBuckets.sponsored.length > 0 ? (
+                  <ListingSection title="Featured / Sponsored" listings={sectionBuckets.sponsored} />
+                ) : null}
                 {hasActiveBrowseFilter ? (
                   <ListingSection title={activeBrowseTab !== 'All' ? activeBrowseTab : activeCategory} listings={filteredListings} />
                 ) : (

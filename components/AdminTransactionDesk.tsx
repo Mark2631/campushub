@@ -150,6 +150,14 @@ function deliveryBucket(state: string) {
   return 'Pending requests';
 }
 
+function deliveryQueueGroup(state: string) {
+  const normalized = normalize(state);
+  if (normalized === 'DELIVERED') return 'delivered';
+  if (['FAILED', 'CANCELLED'].includes(normalized)) return 'issues';
+  if (['DISPATCH_CONFIRMED', 'DISPATCHED', 'EN_ROUTE_TO_PICKUP', 'AT_PICKUP', 'PICKED_UP', 'IN_TRANSIT', 'ARRIVED'].includes(normalized)) return 'in_progress';
+  return 'awaiting_rider';
+}
+
 function manualDeliveryState(state: string) {
   const normalized = normalize(state);
   if (['SEARCHING_RIDER', 'RIDER_CONTACTED'].includes(normalized)) return 'rider_contacted';
@@ -178,6 +186,8 @@ function disputeIsActive(dispute?: DisputeRow) {
 
 export default function AdminTransactionDesk({ mode }: { mode: 'escrow' | 'delivery' }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [deliverySearch, setDeliverySearch] = useState('');
+  const [deliveryFilter, setDeliveryFilter] = useState('open');
   const [workingId, setWorkingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [deliveryDrafts, setDeliveryDrafts] = useState<Record<string, ManualDeliveryDraft>>({});
@@ -285,6 +295,32 @@ export default function AdminTransactionDesk({ mode }: { mode: 'escrow' | 'deliv
   const paymentAttempts = data?.paymentAttempts || {};
   const disputes = data?.disputes || {};
   const metrics = buildMetrics(orders);
+  const visibleDeliveries = [...deliveries]
+    .filter((delivery) => {
+      const group = deliveryQueueGroup(delivery.delivery_state);
+      const matchesFilter = deliveryFilter === 'all'
+        || (deliveryFilter === 'open' && group !== 'delivered' && group !== 'issues')
+        || deliveryFilter === group;
+      const linkedOrder = relatedOrders[delivery.order_id];
+      const searchText = [
+        linkedOrder?.order_number,
+        linkedOrder?.listing_title_snapshot,
+        delivery.order_id,
+        names[delivery.buyer_id],
+        names[delivery.seller_id],
+        delivery.delivery_state,
+      ].join(' ').toLowerCase();
+      return matchesFilter && (!deliverySearch.trim() || searchText.includes(deliverySearch.trim().toLowerCase()));
+    })
+    .sort((a, b) => {
+      const aGroup = deliveryQueueGroup(a.delivery_state);
+      const bGroup = deliveryQueueGroup(b.delivery_state);
+      const aOpen = aGroup !== 'delivered' && aGroup !== 'issues';
+      const bOpen = bGroup !== 'delivered' && bGroup !== 'issues';
+      if (aOpen !== bOpen) return aOpen ? -1 : 1;
+      const difference = new Date(a.requested_at).getTime() - new Date(b.requested_at).getTime();
+      return aOpen ? difference : -difference;
+    });
   const deliveryMetrics = ['Pending requests', 'Awaiting rider', 'Dispatched', 'In transit', 'Delivered', 'Failed', 'Cancelled'].map((label) => ({
     label,
     count: deliveries.filter((delivery) => {
@@ -462,6 +498,37 @@ export default function AdminTransactionDesk({ mode }: { mode: 'escrow' | 'deliv
       {feedback ? <p role={feedback.type === 'error' ? 'alert' : 'status'} className={`rounded-xl border p-3 text-sm leading-6 ${feedback.type === 'error' ? 'border-red-500/30 bg-red-500/10 text-red-100' : 'border-blue-500/30 bg-blue-500/10 text-blue-100'}`}>{feedback.text}</p> : null}
       {error ? <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-100">{error.message}</p> : null}
 
+      {mode === 'delivery' ? (
+        <div className="grid gap-3 rounded-2xl border border-zinc-800 bg-zinc-950 p-3 sm:grid-cols-[minmax(0,1fr)_220px_auto] sm:items-end">
+          <label className="block text-xs font-semibold text-zinc-300">
+            Search deliveries
+            <input
+              type="search"
+              value={deliverySearch}
+              onChange={(event) => setDeliverySearch(event.target.value)}
+              placeholder="Order number, item, buyer or seller"
+              className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-3 text-sm font-normal text-white placeholder:text-zinc-500"
+            />
+          </label>
+          <label className="block text-xs font-semibold text-zinc-300">
+            Queue
+            <select
+              value={deliveryFilter}
+              onChange={(event) => setDeliveryFilter(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-3 text-sm font-normal text-white"
+            >
+              <option value="open">Open deliveries</option>
+              <option value="awaiting_rider">Awaiting rider</option>
+              <option value="in_progress">In progress</option>
+              <option value="delivered">Delivered</option>
+              <option value="issues">Failed / cancelled</option>
+              <option value="all">All deliveries</option>
+            </select>
+          </label>
+          <p className="pb-2 text-xs text-zinc-500" aria-live="polite">Showing {visibleDeliveries.length} of {deliveries.length}</p>
+        </div>
+      ) : null}
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {(mode === 'escrow' ? metrics : deliveryMetrics).map((metric) => (
           <div key={metric.label} className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
@@ -474,6 +541,7 @@ export default function AdminTransactionDesk({ mode }: { mode: 'escrow' | 'deliv
       {isLoading ? <p className="rounded-2xl border border-zinc-800 bg-zinc-950 p-6 text-sm text-zinc-400">Loading transaction records…</p> : null}
       {!isLoading && mode === 'escrow' && orders.length === 0 ? <EmptyState text={error ? 'No administrative order records are available.' : 'No transaction records yet.'} /> : null}
       {!isLoading && mode === 'delivery' && deliveries.length === 0 ? <EmptyState text={error ? 'No administrative delivery requests are available.' : 'No D-Delivery requests yet.'} /> : null}
+      {!isLoading && mode === 'delivery' && deliveries.length > 0 && visibleDeliveries.length === 0 ? <EmptyState text="No deliveries match this search or queue filter." /> : null}
 
       {mode === 'escrow' ? (
         <div className="space-y-3">
@@ -614,13 +682,18 @@ export default function AdminTransactionDesk({ mode }: { mode: 'escrow' | 'deliv
         </div>
       ) : (
         <div className="space-y-3">
-          {deliveries.map((delivery) => {
+          {visibleDeliveries.map((delivery) => {
             const linkedOrder = relatedOrders[delivery.order_id];
             const isExpanded = expandedId === delivery.id;
             const draft = getManualDeliveryDraft(delivery);
             const knownRiderName = draft.riderName || fulfillmentDetails?.rider_name || '';
             const knownRiderPhone = draft.riderPhone || fulfillmentDetails?.rider_phone || '';
             const normalizedRiderPhone = knownRiderPhone ? normalizeKenyanPhone(knownRiderPhone) : null;
+            const normalizedReceiverPhone = normalizeKenyanPhone(fulfillmentDetails?.receiver_phone || '')
+              || normalizeKenyanPhone(fulfillmentDetails?.buyer_phone || '');
+            const orderReference = linkedOrder?.order_number || delivery.order_id;
+            const riderWhatsAppText = `Hi ${knownRiderName || 'Rider'}, please confirm the delivery status for CampusTrader order ${orderReference}. Reply here if there is any delay or issue.`;
+            const receiverWhatsAppText = `Hi ${fulfillmentDetails?.receiver_name || 'there'}, this is CampusTrader checking the handoff for order ${orderReference}. Please let us know once you receive the item.`;
             return (
               <article key={delivery.id} className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
                 <button type="button" onClick={() => setExpandedId(isExpanded ? null : delivery.id)} aria-expanded={isExpanded} className="flex w-full items-start justify-between gap-4 text-left">
@@ -654,7 +727,20 @@ export default function AdminTransactionDesk({ mode }: { mode: 'escrow' | 'deliv
                           <Detail label="Status" value={pretty(delivery.delivery_state)} />
                         </dl>
                       ) : null}
-                      {normalizedRiderPhone ? <a href={`tel:${normalizedRiderPhone}`} className="mt-3 inline-flex rounded-lg border border-zinc-700 px-3 py-2 text-xs font-semibold text-blue-200">Call rider</a> : null}
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {normalizedReceiverPhone ? (
+                          <>
+                            <a href={`tel:+${normalizedReceiverPhone}`} className="inline-flex rounded-lg border border-zinc-700 px-3 py-2 text-xs font-semibold text-zinc-200">Call receiver</a>
+                            <a href={`https://wa.me/${normalizedReceiverPhone}?text=${encodeURIComponent(receiverWhatsAppText)}`} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-lg border border-emerald-800 bg-emerald-950/40 px-3 py-2 text-xs font-semibold text-emerald-200">WhatsApp receiver</a>
+                          </>
+                        ) : null}
+                        {normalizedRiderPhone ? (
+                          <>
+                            <a href={`tel:+${normalizedRiderPhone}`} className="inline-flex rounded-lg border border-zinc-700 px-3 py-2 text-xs font-semibold text-blue-200">Call rider</a>
+                            <a href={`https://wa.me/${normalizedRiderPhone}?text=${encodeURIComponent(riderWhatsAppText)}`} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-lg border border-emerald-800 bg-emerald-950/40 px-3 py-2 text-xs font-semibold text-emerald-200">WhatsApp rider</a>
+                          </>
+                        ) : null}
+                      </div>
                     </section>
 
                     <section className="rounded-xl border border-zinc-800 p-3" aria-label="Manual delivery operation update">

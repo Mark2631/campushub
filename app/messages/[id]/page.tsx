@@ -258,7 +258,7 @@ export default function ConversationPage({ params }: Props) {
               ) : <p className="mt-2 text-sm text-blue-700 dark:text-blue-200">Listing reference is unavailable.</p>}
               {conversation?.otherUser.id ? (
                 <div className="mt-3">
-                  <WhatsAppButton userId={conversation.otherUser.id} phoneNumber={conversation.otherUser.phone_number} />
+                  <WhatsAppButton userId={conversation.otherUser.id} phoneNumber={conversation.otherUser.phone_number} label="Continue with seller on WhatsApp" />
                   <p className="mt-2 text-xs leading-5 text-blue-700 dark:text-blue-200">Use WhatsApp only when you are comfortable. Avoid advance payments before inspection.</p>
                 </div>
               ) : null}

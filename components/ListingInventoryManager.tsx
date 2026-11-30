@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import useSWR from 'swr';
 import useUser from '../hooks/useUser';
+import { supabase } from '../lib/supabase';
 import {
   getListingInventory,
   getTransactionPayload,
@@ -51,6 +52,7 @@ export default function ListingInventoryManager({ listingId, sellerId, listingSt
 
   async function submitInventory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!user) return;
     const totalQuantity = Number(quantity);
     if (!Number.isInteger(totalQuantity) || totalQuantity < 0) {
       setFeedback({ type: 'error', text: 'Enter a whole-number stock count of zero or more.' });
@@ -80,8 +82,33 @@ export default function ListingInventoryManager({ listingId, sellerId, listingSt
         sold_quantity: Number(payload.sold_quantity) || 0,
       });
       setQuantity(String(total));
+      const confirmedAt = new Date().toISOString();
+      let freshnessResult = await supabase
+        .from('listings')
+        .update({ last_stock_confirmed_at: confirmedAt })
+        .eq('id', listingId)
+        .eq('seller_id', user.id)
+        .select('id')
+        .maybeSingle();
+
+      // Older deployments do not have the dedicated confirmation column yet.
+      // Fall back to the existing updated_at field without blocking stock save.
+      if (freshnessResult.error && /last_stock_confirmed_at|column|schema cache/i.test(freshnessResult.error.message || '')) {
+        freshnessResult = await supabase
+          .from('listings')
+          .update({ updated_at: confirmedAt })
+          .eq('id', listingId)
+          .eq('seller_id', user.id)
+          .select('id')
+          .maybeSingle();
+      }
+
       await mutateInventory();
-      setFeedback({ type: 'success', text: total === 0 ? 'Stock saved as unavailable. Buyers cannot place a new order.' : 'Stock saved. Checkout availability is still checked by the backend.' });
+      if (freshnessResult.error || !freshnessResult.data) {
+        setFeedback({ type: 'error', text: 'Stock quantity was saved, but the listing freshness date could not be updated. Contact CampusTrader support before relying on this stock status.' });
+        return;
+      }
+      setFeedback({ type: 'success', text: total === 0 ? 'Stock saved as unavailable and reconfirmed. Buyers cannot place a new order.' : 'Stock saved and reconfirmed. Checkout availability is still checked by the backend.' });
     } catch {
       setFeedback({ type: 'error', text: 'Inventory could not be updated. No checkout stock was changed; retry after checking the listing.' });
     } finally {
