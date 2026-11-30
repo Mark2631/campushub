@@ -122,6 +122,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
+        if (profile.account_status === 'suspended' && profile.role !== 'admin') {
+          syncedProfileIds.delete(userId);
+          // Defer sign-out until after auth callbacks return to avoid re-entrant
+          // Supabase auth state changes while a listener is still executing.
+          if (typeof window !== 'undefined') {
+            window.setTimeout(() => { void supabase.auth.signOut(); }, 0);
+          }
+          return;
+        }
+
         syncedProfileIds.add(userId);
         if (isMounted && profile.campus) {
           setInstitutionState(normalizeInstitution(profile.campus));
