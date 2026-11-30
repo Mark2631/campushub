@@ -14,8 +14,7 @@ export default function ListingCard({ listing, showCampus = false }: { listing: 
   const priceLabel = listing.price != null && listing.price > 0
     ? 'KSh ' + listing.price.toLocaleString('en-KE')
     : 'Price on enquiry';
-  const sponsored = listing.is_sponsored === true
-    ;
+  const sponsored = listing.is_sponsored === true;
 
   return (
     <Link
