@@ -25,7 +25,7 @@ test('public catalogue navigation is buyer-first', async () => {
 test('management alone controls catalogue records and seller accounts are suspended without deletion', async () => {
   const migration = await read('../supabase/migrations/20261130140000_guest_first_managed_marketplace.sql');
   assert.ok(migration.includes("account_status = 'suspended'"));
-  assert.ok(migration.includes('SELECT listing.seller_id FROM public.listings'));
+  assert.ok(migration.includes('SELECT COALESCE(listing.seller_id, listing.user_id) FROM public.listings'));
   assert.ok(migration.includes('CREATE POLICY ct_admin_only_listings_insert'));
   assert.ok(migration.includes('CREATE POLICY ct_admin_only_listings_update'));
   assert.ok(migration.includes('CREATE POLICY ct_admin_only_businesses_insert'));
