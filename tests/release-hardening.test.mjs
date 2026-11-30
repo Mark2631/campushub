@@ -110,7 +110,7 @@ test('services have a public directory and are enquiry-only rather than checkout
   assert.ok(services.includes("SERVICE_ENQUIRY"));
   assert.ok(services.includes('Contact management to confirm provider availability'));
   assert.ok(listing.includes('Enquire about this service'));
-  assert.ok(!home.includes("category !== 'Services'") === false || home.includes('Explore campus services'));
+  assert.ok(home.includes('Explore campus services'));
   assert.ok(home.includes('href="/services"'));
 });
 
