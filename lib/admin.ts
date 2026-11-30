@@ -398,6 +398,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
           'title',
           'description',
           'category',
+          'listing_type',
           'condition',
           'price',
           'negotiable',
