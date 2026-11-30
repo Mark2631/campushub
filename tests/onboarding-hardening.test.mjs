@@ -27,5 +27,8 @@ test('signup, sign-in and password recovery show recoverable errors after networ
 
 test('manual delivery WhatsApp contact link normalizes the phone number before opening WhatsApp', async () => {
   const queue = await read('../components/ManualDeliveryRequests.tsx');
-  assert.match(queue, /wa\.me\/\$\{request\.contact_phone\.replace\(\/\[\^0-9\]\/g, ''\)\}/);
+  assert.ok(queue.includes("import { normalizeKenyanPhone } from '../lib/phoneValidation';"));
+  assert.ok(queue.includes('const normalizedContactPhone = normalizeKenyanPhone(request.contact_phone)'));
+  assert.ok(queue.includes('https://wa.me/${normalizedContactPhone}?text=${encodeURIComponent(contactMessage)}'));
+  assert.ok(!queue.includes('wa.me/${request.contact_phone.replace'));
 });
