@@ -36,6 +36,8 @@ test('sponsored placements are fixed duration and restricted to administrators',
   ]);
   assert.match(migration, /ADD COLUMN IF NOT EXISTS is_sponsored boolean NOT NULL DEFAULT false/);
   assert.match(migration, /public\.is_admin\(\)/);
+  assert.match(migration, /guard_listing_sponsorship_fields/);
+  assert.match(migration, /ONLY_ADMINS_CAN_CHANGE_SPONSORED_PLACEMENT/);
   assert.match(migration, /p_duration_days > 30/);
   assert.match(manager, /admin_set_listing_sponsorship/);
   assert.match(manager, /3 days/);
