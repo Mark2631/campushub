@@ -28,6 +28,8 @@ export default function ListingCard({ listing }: { listing: Listing }) {
   const verifiedLabel = verificationLabel(listing.badgeType);
   const sellerName = listing.sellerName?.trim() || (listing.sellerType === 'business' ? 'Campus business' : 'Campus seller');
   const isService = listing.listing_type === 'SERVICE_ENQUIRY' || listing.condition === 'service';
+  const isSponsored = listing.is_sponsored === true
+    && (!listing.sponsored_until || new Date(listing.sponsored_until).getTime() > Date.now());
 
   return (
     <Link
@@ -55,6 +57,11 @@ export default function ListingCard({ listing }: { listing: Listing }) {
         <span className="absolute left-2 top-2 rounded-md bg-white/95 px-2 py-1 text-[10px] font-semibold text-slate-700 shadow-sm dark:bg-slate-950/90 dark:text-slate-200">
           {conditionLabel(listing.condition)}
         </span>
+        {isSponsored ? (
+          <span className="absolute right-2 top-2 rounded-md bg-amber-400 px-2 py-1 text-[10px] font-bold text-amber-950 shadow-sm">
+            Sponsored
+          </span>
+        ) : null}
       </div>
 
       <div className="flex flex-1 flex-col p-3">
