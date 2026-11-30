@@ -66,7 +66,7 @@ export default function AdminGuestOrders() {
       setNotes(Object.fromEntries(rows.map((row) => [row.id, row.management_note || ''])));
       setFinalTotals(Object.fromEntries(rows.map((row) => [row.id, row.confirmed_total == null ? '' : String(row.confirmed_total)])));
       setConditions(Object.fromEntries(rows.map((row) => [row.id, row.confirmed_condition || ''])));
-      setHandover(Object.fromEntries(rows.map((row) => [row.id, row.confirmed_handover_details || (row.fulfillment_method === 'campus_collection' ? 'Campus collection point to be confirmed' : 'Delivery to be confirmed')])));
+      setHandover(Object.fromEntries(rows.map((row) => [row.id, row.confirmed_handover_details || ''])));
       setDeliveryFees(Object.fromEntries(rows.map((row) => [row.id, row.delivery_fee ? String(row.delivery_fee) : ''])));
     }
     setLoading(false);
@@ -165,7 +165,7 @@ export default function AdminGuestOrders() {
                   <input inputMode="decimal" value={finalTotals[order.id] || ''} onChange={(event) => setFinalTotals((current) => ({ ...current, [order.id]: event.target.value }))} className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm font-normal text-white outline-none focus:border-blue-500" />
                 </label>
                 <label className="grid gap-1 text-xs font-semibold text-zinc-400">Delivery fee included above (KSh)
-                  <input inputMode="decimal" value={deliveryFees[order.id] || '0'} onChange={(event) => setDeliveryFees((current) => ({ ...current, [order.id]: event.target.value }))} className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm font-normal text-white outline-none focus:border-blue-500" />
+                  <input inputMode="decimal" value={deliveryFees[order.id] ?? ''} placeholder="0 if no delivery fee" onChange={(event) => setDeliveryFees((current) => ({ ...current, [order.id]: event.target.value }))} className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm font-normal text-white outline-none focus:border-blue-500" />
                 </label>
                 <label className="grid gap-1 text-xs font-semibold text-zinc-400">Condition confirmed with supplier
                   <select value={conditions[order.id] || ''} onChange={(event) => setConditions((current) => ({ ...current, [order.id]: event.target.value }))} className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white">
