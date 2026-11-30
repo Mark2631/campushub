@@ -299,7 +299,7 @@ export async function followCommunity(communityId: string, userId: string) {
   return { error: null };
 }
 
-export async function getCommunityPosts(communityId: string, viewerId?: string | null) {
+export async function getCommunityPosts(communityId: string, _viewerId?: string | null) {
   if (!isValidUuid(communityId)) {
     return { posts: [] as CommunityPost[], error: null };
   }
@@ -321,58 +321,13 @@ export async function getCommunityPosts(communityId: string, viewerId?: string |
   const posts = ((data || []) as CommunityPost[]).map((post) => ({
     ...post,
     media_urls: Array.isArray(post.media_urls) ? post.media_urls : [],
+    comments: [],
+    reactionCount: 0,
+    viewerReacted: false,
     statusLabel: 'sent' as const,
   }));
 
-  const postIds = posts.map((post) => post.id).filter(isValidUuid);
-  const authorIds = posts.map((post) => post.author_id).filter(isValidUuid);
-
-  const [commentsResponse, reactionsResponse, profilesById] = await Promise.all([
-    postIds.length
-      ? supabase
-          .from('community_comments')
-          .select('id, post_id, user_id, content, parent_id, status, created_at')
-          .in('post_id', postIds)
-          .eq('status', 'active')
-          .order('created_at', { ascending: true })
-      : Promise.resolve({ data: [], error: null }),
-    postIds.length
-      ? supabase
-          .from('community_reactions')
-          .select('post_id, user_id, reaction')
-          .in('post_id', postIds)
-      : Promise.resolve({ data: [], error: null }),
-    fetchProfiles(authorIds),
-  ]);
-
-  if (commentsResponse.error) console.error('Community comments fetch failed:', serializeError(commentsResponse.error));
-  if (reactionsResponse.error) console.error('Community reactions fetch failed:', serializeError(reactionsResponse.error));
-
-  const commentRows = ((commentsResponse.data || []) as CommunityComment[]);
-  const commentProfiles = await fetchProfiles(commentRows.map((comment) => comment.user_id));
-  const commentsByPost = new Map<string, CommunityComment[]>();
-  commentRows.forEach((comment) => {
-    const nextComment = { ...comment, user: commentProfiles.get(comment.user_id) || null };
-    commentsByPost.set(comment.post_id, [...(commentsByPost.get(comment.post_id) || []), nextComment]);
-  });
-
-  const reactionsByPost = new Map<string, number>();
-  const viewerReactions = new Set<string>();
-  (reactionsResponse.data || []).forEach((reaction) => {
-    reactionsByPost.set(reaction.post_id, (reactionsByPost.get(reaction.post_id) || 0) + 1);
-    if (viewerId && reaction.user_id === viewerId) viewerReactions.add(reaction.post_id);
-  });
-
-  return {
-    posts: posts.map((post) => ({
-      ...post,
-      author: profilesById.get(post.author_id) || null,
-      comments: commentsByPost.get(post.id) || [],
-      reactionCount: reactionsByPost.get(post.id) || 0,
-      viewerReacted: viewerReactions.has(post.id),
-    })),
-    error: null,
-  };
+  return { posts, error: null };
 }
 
 export async function createCommunityPost(args: {
