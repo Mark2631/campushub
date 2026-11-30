@@ -131,7 +131,7 @@ export default function Home() {
 
   const campusBusinessProducts = useMemo(() => availableProducts.filter((listing) => listing.sellerType === 'business').slice(0, 4), [availableProducts]);
   const sponsoredProducts = useMemo(() => availableProducts
-    .filter((listing) => listing.is_sponsored === true && (!listing.sponsored_until || new Date(listing.sponsored_until).getTime() > Date.now()))
+    .filter((listing) => listing.is_sponsored === true)
     .slice(0, 4), [availableProducts]);
   const categoryShelves = useMemo(() => productCategories.slice(1).map((category) => ({
     category,
