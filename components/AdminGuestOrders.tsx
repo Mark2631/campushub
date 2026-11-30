@@ -7,6 +7,7 @@ type GuestOrder = {
   id: string;
   order_number: string;
   listing_title_snapshot: string;
+  listing_condition_snapshot: string;
   quantity: number;
   total_amount: number;
   guest_name: string;
@@ -16,6 +17,10 @@ type GuestOrder = {
   dropoff_location: string | null;
   order_status: string;
   management_note: string | null;
+  confirmed_total: number | null;
+  confirmed_condition: string | null;
+  confirmed_handover_details: string | null;
+  delivery_fee: number;
   created_at: string;
 };
 
@@ -36,6 +41,10 @@ function label(value: string) {
 export default function AdminGuestOrders() {
   const [orders, setOrders] = useState<GuestOrder[]>([]);
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [finalTotals, setFinalTotals] = useState<Record<string, string>>({});
+  const [conditions, setConditions] = useState<Record<string, string>>({});
+  const [handover, setHandover] = useState<Record<string, string>>({});
+  const [deliveryFees, setDeliveryFees] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -45,7 +54,7 @@ export default function AdminGuestOrders() {
     setError('');
     const { data, error: queryError } = await supabase
       .from('guest_orders')
-      .select('id, order_number, listing_title_snapshot, quantity, total_amount, guest_name, guest_phone, campus, fulfillment_method, dropoff_location, order_status, management_note, created_at')
+      .select('id, order_number, listing_title_snapshot, listing_condition_snapshot, quantity, total_amount, guest_name, guest_phone, campus, fulfillment_method, dropoff_location, order_status, management_note, confirmed_total, confirmed_condition, confirmed_handover_details, delivery_fee, created_at')
       .order('created_at', { ascending: false })
       .limit(100);
     if (queryError) {
@@ -55,6 +64,10 @@ export default function AdminGuestOrders() {
       const rows = (data || []) as GuestOrder[];
       setOrders(rows);
       setNotes(Object.fromEntries(rows.map((row) => [row.id, row.management_note || ''])));
+      setFinalTotals(Object.fromEntries(rows.map((row) => [row.id, String(row.confirmed_total ?? row.total_amount)])));
+      setConditions(Object.fromEntries(rows.map((row) => [row.id, row.confirmed_condition || row.listing_condition_snapshot || ''])));
+      setHandover(Object.fromEntries(rows.map((row) => [row.id, row.confirmed_handover_details || (row.fulfillment_method === 'campus_collection' ? 'Campus collection point to be confirmed' : 'Delivery to be confirmed')])));
+      setDeliveryFees(Object.fromEntries(rows.map((row) => [row.id, String(row.delivery_fee || 0)])));
     }
     setLoading(false);
   }, []);
@@ -63,17 +76,36 @@ export default function AdminGuestOrders() {
 
   async function updateOrder(order: GuestOrder, nextStatus: string) {
     if (busyId) return;
+    const total = Number(finalTotals[order.id]);
+    const fee = Number(deliveryFees[order.id]);
+    const condition = (conditions[order.id] || '').trim();
+    const handoverDetails = (handover[order.id] || '').trim();
+
+    if (['confirmed', 'ready_for_collection', 'out_for_delivery', 'completed'].includes(nextStatus)) {
+      if (!Number.isFinite(total) || total <= 0 || !condition || handoverDetails.length < 4 || !Number.isFinite(fee) || fee < 0) {
+        setError('Before confirming or progressing this order, enter a valid final total, verified condition, handover details and delivery fee.');
+        return;
+      }
+      if (nextStatus === 'out_for_delivery' && order.fulfillment_method !== 'delivery_requested') {
+        setError('This buyer requested campus collection. Confirm the handover with them before changing the order to delivery.');
+        return;
+      }
+    }
+
     setBusyId(order.id);
     setError('');
-    const confirmedAt = nextStatus === 'confirmed' ? new Date().toISOString() : order.order_status === 'confirmed' ? undefined : null;
-    const update: Record<string, string | null> = {
+    const update = {
       order_status: nextStatus,
       management_note: (notes[order.id] || '').trim() || null,
+      confirmed_total: Number.isFinite(total) && total > 0 ? total : null,
+      confirmed_condition: condition || null,
+      confirmed_handover_details: handoverDetails || null,
+      delivery_fee: Number.isFinite(fee) && fee >= 0 ? fee : 0,
+      confirmed_at: nextStatus === 'confirmed' ? new Date().toISOString() : order.order_status === 'pending_confirmation' ? null : undefined,
       updated_at: new Date().toISOString(),
     };
-    if (confirmedAt !== undefined) update.confirmed_at = confirmedAt;
     const { error: updateError } = await supabase.from('guest_orders').update(update).eq('id', order.id);
-    if (updateError) setError('The order status could not be updated. Refresh and try again.');
+    if (updateError) setError('The order could not be updated. Refresh and try again.');
     else await load();
     setBusyId(null);
   }
@@ -84,7 +116,7 @@ export default function AdminGuestOrders() {
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-blue-300">Managed checkout</p>
           <h2 className="mt-1 text-xl font-bold text-white">Guest orders</h2>
-          <p className="mt-1 text-sm text-zinc-400">Confirm supplier availability, item condition, final price and handover before accepting.</p>
+          <p className="mt-1 text-sm text-zinc-400">Contact the buyer, verify supplier stock and condition, then confirm the final price and handover terms.</p>
         </div>
         <button type="button" onClick={() => void load()} disabled={loading} className="rounded-xl border border-zinc-700 px-3 py-2 text-sm font-semibold text-zinc-200 disabled:opacity-50">Refresh</button>
       </div>
@@ -99,24 +131,45 @@ export default function AdminGuestOrders() {
                 <div>
                   <p className="font-mono text-sm font-bold text-blue-200">{order.order_number}</p>
                   <h3 className="mt-1 font-bold text-white">{order.listing_title_snapshot}</h3>
-                  <p className="mt-1 text-xs text-zinc-400">{order.quantity} item(s) · KSh {Number(order.total_amount).toLocaleString('en-KE')} · {order.campus}</p>
+                  <p className="mt-1 text-xs text-zinc-400">{order.quantity} item(s) · Listed total KSh {Number(order.total_amount).toLocaleString('en-KE')} · {order.campus}</p>
                 </div>
                 <span className="rounded-full border border-zinc-700 px-3 py-1 text-xs font-semibold text-zinc-200">{label(order.order_status)}</span>
               </div>
               <div className="mt-3 grid gap-2 text-sm text-zinc-300 sm:grid-cols-2">
                 <p><span className="text-zinc-500">Buyer:</span> {order.guest_name} · {order.guest_phone}</p>
-                <p><span className="text-zinc-500">Handover:</span> {label(order.fulfillment_method)}{order.dropoff_location ? ` · ${order.dropoff_location}` : ''}</p>
+                <p><span className="text-zinc-500">Handover requested:</span> {label(order.fulfillment_method)}{order.dropoff_location ? ` · ${order.dropoff_location}` : ''}</p>
                 <p><span className="text-zinc-500">Payment:</span> Cash at handover</p>
                 <p><span className="text-zinc-500">Placed:</span> {new Date(order.created_at).toLocaleString('en-KE')}</p>
               </div>
-              <label className="mt-4 grid gap-1 text-xs font-semibold text-zinc-400">Management note / confirmed terms
-                <textarea rows={2} value={notes[order.id] || ''} onChange={(event) => setNotes((current) => ({ ...current, [order.id]: event.target.value }))} placeholder="Supplier confirmed stock, condition, final price, collection point or delivery fee…" className="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-normal text-white outline-none focus:border-blue-500" />
+              <a href={`https://wa.me/${order.guest_phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hello ${order.guest_name}, this is CampusTrader regarding order ${order.order_number} for ${order.listing_title_snapshot}.`)}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex rounded-lg border border-emerald-800 px-3 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-950/50">WhatsApp buyer</a>
+
+              <div className="mt-4 grid gap-3 rounded-xl border border-zinc-800 bg-zinc-900/70 p-3 sm:grid-cols-2">
+                <label className="grid gap-1 text-xs font-semibold text-zinc-400">Final total payable (KSh, including delivery)
+                  <input inputMode="decimal" value={finalTotals[order.id] || ''} onChange={(event) => setFinalTotals((current) => ({ ...current, [order.id]: event.target.value }))} className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm font-normal text-white outline-none focus:border-blue-500" />
+                </label>
+                <label className="grid gap-1 text-xs font-semibold text-zinc-400">Delivery fee included above (KSh)
+                  <input inputMode="decimal" value={deliveryFees[order.id] || '0'} onChange={(event) => setDeliveryFees((current) => ({ ...current, [order.id]: event.target.value }))} className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm font-normal text-white outline-none focus:border-blue-500" />
+                </label>
+                <label className="grid gap-1 text-xs font-semibold text-zinc-400">Condition confirmed with supplier
+                  <select value={conditions[order.id] || ''} onChange={(event) => setConditions((current) => ({ ...current, [order.id]: event.target.value }))} className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white">
+                    <option value="">Select verified condition</option>
+                    <option value="new">New</option>
+                    <option value="used">Pre-owned</option>
+                    <option value="refurbished">Refurbished</option>
+                  </select>
+                </label>
+                <label className="grid gap-1 text-xs font-semibold text-zinc-400">Confirmed collection point / delivery details
+                  <input value={handover[order.id] || ''} onChange={(event) => setHandover((current) => ({ ...current, [order.id]: event.target.value }))} placeholder="Exact meeting point or delivery arrangement" className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm font-normal text-white outline-none focus:border-blue-500" />
+                </label>
+              </div>
+              <label className="mt-3 grid gap-1 text-xs font-semibold text-zinc-400">Internal management note
+                <textarea rows={2} value={notes[order.id] || ''} onChange={(event) => setNotes((current) => ({ ...current, [order.id]: event.target.value }))} placeholder="Supplier contact, stock check, inspection or issue notes…" className="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-normal text-white outline-none focus:border-blue-500" />
               </label>
               <div className="mt-3 flex flex-wrap gap-2">
                 <select aria-label={`Status for ${order.order_number}`} value={order.order_status} onChange={(event) => void updateOrder(order, event.target.value)} disabled={busyId === order.id} className="min-w-0 flex-1 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white disabled:opacity-50">
                   {statuses.map((status) => <option key={status} value={status}>{label(status)}</option>)}
                 </select>
-                <button type="button" onClick={() => void updateOrder(order, order.order_status)} disabled={busyId === order.id} className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{busyId === order.id ? 'Saving…' : 'Save note'}</button>
+                <button type="button" onClick={() => void updateOrder(order, order.order_status)} disabled={busyId === order.id} className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{busyId === order.id ? 'Saving…' : 'Save details'}</button>
               </div>
             </article>
           ))}
