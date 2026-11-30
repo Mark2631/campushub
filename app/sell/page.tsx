@@ -388,6 +388,13 @@ function SellPageContent() {
     if (formData.price.trim() && Number.isNaN(Number(formData.price))) return 'Price must be a valid number.';
     if (formData.price.trim() && Number(formData.price) < 0) return 'Price cannot be negative.';
     if (formData.price.trim() && Number(formData.price) === 0) return 'Leave the price blank if buyers should contact you to agree on a price.';
+    const isPhysicalProduct = normalizeListingCondition(formData.condition, formData.category) !== 'service';
+    if (isPhysicalProduct && existingMediaUrls.length + images.length === 0) {
+      return 'Add at least one real photo of the product before publishing. Product listings without photos are not accepted.';
+    }
+    if (isPhysicalProduct && formData.description.trim().length < 30) {
+      return 'Add useful product specifications: brand/model, key features, defects, included accessories and what the buyer will receive.';
+    }
     return null;
   };
 
@@ -853,7 +860,7 @@ function SellPageContent() {
                 </ul>
               </div>
             ) : null}
-            <p className="text-xs text-gray-600 dark:text-zinc-400 mt-2">{existingMediaUrls.length + images.length}/10 photos attached</p>
+            <p className="text-xs text-gray-600 dark:text-zinc-400 mt-2">{existingMediaUrls.length + images.length}/10 photos attached · At least one real product photo is required for physical products.</p>
           </div>
 
           {/* Single Video Upload */}
@@ -1001,14 +1008,14 @@ function SellPageContent() {
           </div>
 
           <label className="space-y-2 text-sm">
-            <span className="font-medium text-gray-900 dark:text-white">Description</span>
+            <span className="font-medium text-gray-900 dark:text-white">Description & product specifications</span>
             <textarea
               name="description"
               value={formData.description}
               onChange={handleChange}
               rows={4}
               className="w-full resize-none rounded-2xl bg-white dark:bg-zinc-950 border border-gray-300 dark:border-zinc-800 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-              placeholder="Tell buyers what makes this item special, its condition, and any defects."
+              placeholder="For products, include brand/model, size, key specifications, what is included, defects or wear, and anything buyers should know. Be specific and honest."
             />
           </label>
 
