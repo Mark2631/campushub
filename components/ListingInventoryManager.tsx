@@ -52,6 +52,7 @@ export default function ListingInventoryManager({ listingId, sellerId, listingSt
 
   async function submitInventory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!user) return;
     const totalQuantity = Number(quantity);
     if (!Number.isInteger(totalQuantity) || totalQuantity < 0) {
       setFeedback({ type: 'error', text: 'Enter a whole-number stock count of zero or more.' });
