@@ -3,14 +3,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import Header from '../../../components/Header';
 import BottomNav from '../../../components/BottomNav';
-import MessageSellerButton from '../../../components/MessageSellerButton';
 import BuyOrderButton from '../../../components/BuyOrderButton';
-import ListingInventoryManager from '../../../components/ListingInventoryManager';
 import ReportButton from '../../../components/ReportButton';
 import SafetyBanner from '../../../components/SafetyBanner';
 import SaveListingButton from '../../../components/SaveListingButton';
 import WhatsAppButton from '../../../components/WhatsAppButton';
-import DeliveryRequestButton from '../../../components/DeliveryRequestButton';
 import { getListingById } from '../../../lib/listings';
 import HelpContactAction from '../../../components/HelpContactAction';
 import { isValidUuid } from '../../../lib/validation';
@@ -245,41 +242,23 @@ export default async function ListingPage({ params }: Props) {
                   <p className="mt-3 text-sm leading-7 text-gray-700 dark:text-zinc-300">{listing.description || 'No description provided.'}</p>
                 </div>
 
-                <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
-                  <p className="text-sm font-semibold text-gray-600 dark:text-zinc-400">Seller</p>
-                  <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
-                    <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-blue-500 to-blue-600 text-lg font-bold text-white">
-                      {listing.sellerAvatarUrl ? (
-                        <Image src={listing.sellerAvatarUrl} alt="" width={56} height={56} className="h-full w-full object-cover" unoptimized />
-                      ) : (
-                        (listing.sellerName || 'Seller').charAt(0).toUpperCase()
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-bold text-gray-900 dark:text-white">{listing.sellerName || 'CampusTrader member'}</p>
-                      <p className="text-sm text-gray-600 dark:text-zinc-400">
-                        {listing.sellerType === 'business' ? 'Campus business' : 'CampusTrader member'}
-                      </p>
-                    </div>
-                  </div>
+                <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5 dark:border-blue-900/60 dark:bg-blue-950/20">
+                  <p className="text-sm font-bold text-blue-950 dark:text-blue-100">CampusTrader managed listing</p>
+                  <p className="mt-2 text-sm leading-6 text-blue-900/80 dark:text-blue-100/80">
+                    This item is published through the CampusTrader catalogue. We confirm supplier availability, final price and condition before accepting your order.
+                  </p>
                 </div>
 
                 <div className="flex flex-col gap-3">
-                  <ListingInventoryManager listingId={listing.id} sellerId={listing.seller_id} listingStatus={listing.status} />
                   {listing.status === 'sold' ? (
                     <button className="w-full rounded-2xl bg-gray-300 px-5 py-4 text-sm font-semibold text-gray-700 dark:bg-zinc-800 dark:text-zinc-300" disabled>
                       Sold
                     </button>
                   ) : (
                     <>
-                      <BuyOrderButton listingId={listing.id} />
-                      <MessageSellerButton listingId={listing.id} listingTitle={listing.title} sellerId={listing.seller_id} />
-                      <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">Message the seller in CampusTrader. The WhatsApp option below connects you to CampusTrader management.</p>
-                      <WhatsAppButton listingId={listing.id} listingTitle={listing.title} />
-                      {listing.business_id && listing.businessDeliveryAvailable && listing.status === 'active' ? (
-                        <DeliveryRequestButton listingId={listing.id} listingTitle={listing.title} businessId={listing.business_id} sellerId={listing.seller_id} pickupLocation={listing.location || 'MUST'} />
-                      ) : null}
-                      <p className="text-xs leading-5 text-gray-500 dark:text-zinc-500">Use WhatsApp only when you are comfortable. Avoid advance payments before inspection.</p>
+                      <BuyOrderButton listingId={listing.id} listingTitle={listing.title} listingPrice={Number(listing.price || 0)} listingCampus={listing.campus || 'MUST'} />
+                      <WhatsAppButton listingId={listing.id} listingTitle={listing.title} label="Chat with me" />
+                      <p className="text-xs leading-5 text-gray-500 dark:text-zinc-500">Do not pay in advance. Payment is made in cash only after the item and handover are confirmed.</p>
                     </>
                   )}
                   <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950"><p className="text-sm font-semibold">Need help checking this item or arranging delivery?</p><HelpContactAction /></div>
