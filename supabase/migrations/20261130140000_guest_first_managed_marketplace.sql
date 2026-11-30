@@ -734,4 +734,9 @@ $function$;
 REVOKE ALL ON FUNCTION public.get_guest_marketplace_order_status(text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_guest_marketplace_order_status(text, text) TO anon, authenticated;
 
+-- The earlier sponsorship migration removed PUBLIC access but left an explicit
+-- anon grant behind. Sponsorship changes must remain authenticated-admin only.
+REVOKE ALL ON FUNCTION public.admin_set_listing_sponsorship(uuid, integer) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_set_listing_sponsorship(uuid, integer) TO authenticated;
+
 COMMIT;
