@@ -49,6 +49,8 @@ export default function OrdersPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
+  // Browser storage is only available after hydration.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setSavedOrders(readSavedOrders()); }, []);
 
   async function lookup(event?: React.FormEvent<HTMLFormElement>, selected?: SavedOrder) {
