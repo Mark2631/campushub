@@ -199,7 +199,7 @@ export default async function ListingPage({ params }: Props) {
                     <p className="mt-1 text-xs leading-5 text-amber-800 dark:text-amber-200">You can browse other products or ask management to help find a similar item.</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Link href="/" className="rounded-lg bg-amber-800 px-3 py-2 text-xs font-semibold text-white dark:bg-amber-200 dark:text-amber-950">Browse products</Link>
-                      <Link href="/sell?mode=request" className="rounded-lg border border-amber-300 px-3 py-2 text-xs font-semibold text-amber-900 dark:border-amber-700 dark:text-amber-100">Request a similar item</Link>
+                      <WhatsAppButton listingId={listing.id} listingTitle={listing.title} label="Ask management for an alternative" />
                     </div>
                   </div>
                 ) : null}
@@ -256,7 +256,11 @@ export default async function ListingPage({ params }: Props) {
                     </button>
                   ) : (
                     <>
-                      <BuyOrderButton listingId={listing.id} listingTitle={listing.title} listingPrice={Number(listing.price || 0)} listingCampus={listing.campus || 'MUST'} />
+                      {listing.price != null && Number(listing.price) > 0 ? (
+                        <BuyOrderButton listingId={listing.id} listingTitle={listing.title} listingPrice={Number(listing.price)} listingCampus={listing.campus || 'MUST'} />
+                      ) : (
+                        <WhatsAppButton listingId={listing.id} listingTitle={listing.title} label="Ask management for the current price" />
+                      )}
                       <WhatsAppButton listingId={listing.id} listingTitle={listing.title} label="Chat with me" />
                       <p className="text-xs leading-5 text-gray-500 dark:text-zinc-500">Do not pay in advance. Payment is made in cash only after the item and handover are confirmed.</p>
                     </>
