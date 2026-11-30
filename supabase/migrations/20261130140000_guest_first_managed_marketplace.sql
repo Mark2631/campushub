@@ -422,6 +422,9 @@ CREATE TABLE IF NOT EXISTS public.guest_orders (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+ALTER TABLE public.guest_orders
+  ADD COLUMN IF NOT EXISTS supplier_contact_phone text;
+
 CREATE INDEX IF NOT EXISTS guest_orders_status_created_idx
   ON public.guest_orders(order_status, created_at DESC);
 CREATE INDEX IF NOT EXISTS guest_orders_phone_created_idx
