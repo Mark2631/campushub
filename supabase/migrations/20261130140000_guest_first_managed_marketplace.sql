@@ -347,7 +347,7 @@ BEGIN
     btrim(p_guest_name), v_phone, btrim(p_campus), p_fulfillment_method,
     NULLIF(btrim(COALESCE(p_dropoff_location, '')), '')
   )
-  RETURNING public.guest_orders.order_number INTO v_order_number;
+  RETURNING guest_orders.order_number INTO v_order_number;
 
   RETURN QUERY SELECT v_order_number, p_tracking_token, 'pending_confirmation'::text;
 END;
