@@ -4,20 +4,19 @@ import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('marketplace home gives suppliers a direct WhatsApp advertising path without exposing the number', async () => {
-  const [home, advert] = await Promise.all([
+test('marketplace home routes supplier enquiries through the private management WhatsApp contact', async () => {
+  const [home, advert, contact] = await Promise.all([
     read('../app/page.tsx'),
-    read('../components/AdvertiseWithUs.tsx'),
+    read('../app/sell/page.tsx'),
+    read('../components/WhatsAppButton.tsx'),
   ]);
 
-  assert.ok(home.includes("import AdvertiseWithUs from '../components/AdvertiseWithUs';"));
-  assert.ok(home.includes('<AdvertiseWithUs />'));
-  assert.ok(advert.includes('Advertise with us'));
-  assert.ok(advert.includes('https://wa.me/254745706087?text='));
-  assert.ok(advert.includes('Chat with me'));
-  assert.ok(!advert.includes('+254 745 706 087'));
-  assert.ok(advert.includes('<MessageCircle className="h-4 w-4" aria-hidden="true" />'));
-  assert.ok(advert.includes('rounded-xl border border-zinc-200'));
+  assert.ok(home.includes("import WhatsAppButton from '../components/WhatsAppButton';"));
+  assert.ok(home.includes('listingId="supplier-enquiry"'));
+  assert.ok(home.includes('label="Chat with me"'));
+  assert.ok(advert.includes('review every submission before it appears'));
+  assert.ok(contact.includes("rpc('get_campustrader_whatsapp')"));
+  assert.ok(!contact.includes('+254745706087'));
 });
 
 test('D-Delivery admin queue prioritizes open work and supports useful search filters', async () => {
