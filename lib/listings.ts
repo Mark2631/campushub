@@ -32,6 +32,13 @@ export interface Listing {
   moderation_status?: string | null;
   reviewed_at?: string | null;
   moderation_reason?: string | null;
+  is_sponsored?: boolean;
+  sponsored_until?: string | null;
+  last_stock_confirmed_at?: string | null;
+  specifications?: string | null;
+  delivery_fee?: number | null;
+  estimated_delivery?: string | null;
+  return_policy?: string | null;
   location: string | null;
   media_urls: string[];
   video_url: string | null;
@@ -202,7 +209,7 @@ export async function getListings(limit = 20, offset = 0, institution: string = 
       const query = supabase
         .from('listings')
         .select(includeReviewTimestamp
-          ? 'id, user_id, title, description, price, category, listing_type, negotiable, condition, location, campus, media_urls, status, moderation_status, reviewed_at, created_at, seller_id, business_id'
+          ? 'id, user_id, title, description, price, category, listing_type, negotiable, condition, location, campus, media_urls, status, moderation_status, reviewed_at, is_sponsored, sponsored_until, last_stock_confirmed_at, specifications, delivery_fee, estimated_delivery, return_policy, created_at, seller_id, business_id'
           : 'id, user_id, title, description, price, category, listing_type, negotiable, condition, location, campus, media_urls, status, moderation_status, created_at, seller_id, business_id')
         .eq('status', 'active');
       if (institution) {
@@ -269,7 +276,7 @@ export async function getListingsByUser(userId: string) {
     const fetchUserListings = (includeReviewDetails: boolean) => supabase
       .from('listings')
       .select(includeReviewDetails
-        ? 'id, user_id, business_id, seller_id, title, description, category, listing_type, price, negotiable, condition, status, moderation_status, reviewed_at, moderation_reason, location, created_at, updated_at, media_urls, video_url'
+        ? 'id, user_id, business_id, seller_id, title, description, category, listing_type, price, negotiable, condition, status, moderation_status, reviewed_at, moderation_reason, is_sponsored, sponsored_until, last_stock_confirmed_at, specifications, delivery_fee, estimated_delivery, return_policy, location, created_at, updated_at, media_urls, video_url'
         : 'id, user_id, business_id, seller_id, title, description, category, listing_type, price, negotiable, condition, status, moderation_status, location, created_at, updated_at, media_urls, video_url')
       .eq('seller_id', userId)
       .order('created_at', { ascending: false });
