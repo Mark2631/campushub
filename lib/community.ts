@@ -223,51 +223,34 @@ export async function getCommunities(viewerId?: string | null, institution: stri
   const communities = (data || []) as Community[];
   const ids = communities.map((community) => community.id).filter(isValidUuid);
 
-  const [membersResponse, postsResponse, followedResponse] = await Promise.all([
-    ids.length
-      ? supabase.from('community_members').select('community_id').in('community_id', ids)
-      : Promise.resolve({ data: [], error: null }),
-    ids.length
-      ? supabase
-          .from('community_posts')
-          .select('community_id, content, created_at, status')
-          .in('community_id', ids)
-          .eq('status', 'active')
-          .order('created_at', { ascending: false })
-      : Promise.resolve({ data: [], error: null }),
-    viewerId && isValidUuid(viewerId) && ids.length
-      ? supabase.from('community_members').select('community_id').in('community_id', ids).eq('user_id', viewerId)
-      : Promise.resolve({ data: [], error: null }),
-  ]);
+  const { data: postsResponse, error: postsError } = ids.length
+    ? await supabase
+        .from('community_posts')
+        .select('community_id, content, created_at, status')
+        .in('community_id', ids)
+        .eq('status', 'active')
+        .order('created_at', { ascending: false })
+    : { data: [], error: null };
 
-  if (membersResponse.error) console.error('Community members count fetch failed:', serializeError(membersResponse.error));
-  if (postsResponse.error) console.error('Community post preview fetch failed:', serializeError(postsResponse.error));
-  if (followedResponse.error) console.error('Community followed fetch failed:', serializeError(followedResponse.error));
-
-  const memberCounts = new Map<string, number>();
-  (membersResponse.data || []).forEach((row) => {
-    memberCounts.set(row.community_id, (memberCounts.get(row.community_id) || 0) + 1);
-  });
+  if (postsError) console.error('Community post preview fetch failed:', serializeError(postsError));
 
   const postCounts = new Map<string, number>();
   const latestPostPreviews = new Map<string, string>();
-  (postsResponse.data || []).forEach((row) => {
+  (postsResponse || []).forEach((row) => {
     postCounts.set(row.community_id, (postCounts.get(row.community_id) || 0) + 1);
     if (!latestPostPreviews.has(row.community_id)) {
       latestPostPreviews.set(row.community_id, cleanText(row.content, 120));
     }
   });
 
-  const followed = new Set((followedResponse.data || []).map((row) => row.community_id));
-
   return {
     communities: communities.map((community) => ({
       ...community,
       campus: community.campus || DEFAULT_CAMPUS,
-      memberCount: memberCounts.get(community.id) || 0,
+      memberCount: 0,
       postCount: postCounts.get(community.id) || 0,
       latestPostPreview: latestPostPreviews.get(community.id) || null,
-      isFollowed: followed.has(community.id),
+      isFollowed: false,
     })),
     error: null,
   };
