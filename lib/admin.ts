@@ -42,6 +42,7 @@ export interface AdminListing {
   moderation_reason?: string | null;
   media_urls?: string[] | null;
   business_id?: string | null;
+  listing_type?: string | null;
   location: string | null;
   created_at?: string;
 }
