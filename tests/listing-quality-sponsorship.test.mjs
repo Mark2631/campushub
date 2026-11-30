@@ -7,6 +7,7 @@ const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 test('physical product listings require real photos and useful specifications', async () => {
   const sell = await read('../app/sell/page.tsx');
   assert.match(sell, /Add at least one real photo of the product before publishing/);
+  assert.match(sell, /Physical product listings must include at least one successfully uploaded real photo/);
   assert.match(sell, /Add useful product specifications/);
   assert.match(sell, /Description & product specifications/);
   assert.match(sell, /name="deliveryFee"/);
