@@ -41,6 +41,9 @@ function SellPageContent() {
     condition: conditions[0],
     description: '',
     location: '',
+    deliveryFee: '',
+    estimatedDelivery: '',
+    returnPolicy: '',
   });
   const [images, setImages] = useState<SelectedMedia[]>([]);
   const [videoPreview, setVideoPreview] = useState<SelectedMedia | null>(null);
@@ -123,6 +126,9 @@ function SellPageContent() {
         condition: normalizeListingCondition(listing.condition, listing.category),
         description: listing.description || '',
         location: listing.location || '',
+        deliveryFee: listing.delivery_fee != null ? String(listing.delivery_fee) : '',
+        estimatedDelivery: listing.estimated_delivery || '',
+        returnPolicy: listing.return_policy || '',
       });
       setCreatedListingId(listing.id);
       setExistingMediaUrls(listing.media_urls || []);
@@ -372,6 +378,9 @@ function SellPageContent() {
       condition: conditions[0],
       description: '',
       location: '',
+      deliveryFee: '',
+      estimatedDelivery: '',
+      returnPolicy: '',
     });
     images.forEach((image) => URL.revokeObjectURL(image.previewUrl));
     if (videoPreview) URL.revokeObjectURL(videoPreview.previewUrl);
@@ -451,6 +460,10 @@ function SellPageContent() {
       condition: normalizeListingCondition(formData.condition, formData.category),
       description: formData.description,
       location: formData.location,
+      deliveryFee: formData.deliveryFee,
+      estimatedDelivery: formData.estimatedDelivery,
+      returnPolicy: formData.returnPolicy,
+      specifications: formData.description,
       businessId: profileContext.mode === 'business' ? profileContext.businessId : null,
       mediaUrls,
       videoUrl,
@@ -1004,6 +1017,19 @@ function SellPageContent() {
                 placeholder="Campus area or building"
                 className="w-full rounded-2xl bg-white dark:bg-zinc-950 border border-gray-300 dark:border-zinc-800 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               />
+            </label>
+            <label className="space-y-2 text-sm">
+              <span className="font-medium text-gray-900 dark:text-white">Delivery fee (KSh, optional)</span>
+              <input type="number" min="0" step="1" name="deliveryFee" value={formData.deliveryFee} onChange={handleChange} placeholder="Leave blank if it depends on location" className="w-full rounded-2xl bg-white dark:bg-zinc-950 border border-gray-300 dark:border-zinc-800 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20" />
+              <span className="text-xs text-gray-500 dark:text-zinc-500">The team confirms the final delivery fee with the buyer before payment.</span>
+            </label>
+            <label className="space-y-2 text-sm">
+              <span className="font-medium text-gray-900 dark:text-white">Estimated delivery time (optional)</span>
+              <input type="text" maxLength={120} name="estimatedDelivery" value={formData.estimatedDelivery} onChange={handleChange} placeholder="e.g. Same day within campus, 1–2 days nearby" className="w-full rounded-2xl bg-white dark:bg-zinc-950 border border-gray-300 dark:border-zinc-800 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20" />
+            </label>
+            <label className="space-y-2 text-sm lg:col-span-2">
+              <span className="font-medium text-gray-900 dark:text-white">Inspection / return terms (optional)</span>
+              <textarea rows={2} maxLength={800} name="returnPolicy" value={formData.returnPolicy} onChange={handleChange} placeholder="Explain inspection arrangements and any return conditions. Do not promise returns you cannot honour." className="w-full resize-y rounded-2xl bg-white dark:bg-zinc-950 border border-gray-300 dark:border-zinc-800 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20" />
             </label>
           </div>
 
