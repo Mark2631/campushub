@@ -256,13 +256,27 @@ export async function getCommunities(viewerId?: string | null, institution: stri
   };
 }
 
-export async function getCommunityById(communityId: string, viewerId?: string | null, institution: string = DEFAULT_CAMPUS) {
+export async function getCommunityById(communityId: string, _viewerId?: string | null, _institution: string = DEFAULT_CAMPUS) {
   if (!isValidUuid(communityId)) {
     return { community: null as Community | null, error: null };
   }
 
-  const { communities, error } = await getCommunities(viewerId, institution);
-  return { community: communities.find((community) => community.id === communityId) || null, error };
+  const { data, error } = await supabase
+    .from('communities')
+    .select('id, campus, institution_id, name, description, category, cover_url, is_official, posting_mode, status, created_by, created_at, updated_at')
+    .eq('id', communityId)
+    .eq('status', 'active')
+    .maybeSingle();
+
+  if (error) {
+    console.error('Community detail fetch failed:', serializeError(error));
+    return { community: null as Community | null, error: GENERIC_ERROR };
+  }
+
+  return {
+    community: data ? ({ ...data, campus: data.campus || DEFAULT_CAMPUS } as Community) : null,
+    error: null,
+  };
 }
 
 export async function followCommunity(communityId: string, userId: string) {
