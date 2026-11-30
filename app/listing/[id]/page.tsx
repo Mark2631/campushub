@@ -3,20 +3,14 @@ import Image from 'next/image';
 import Link from 'next/link';
 import Header from '../../../components/Header';
 import BottomNav from '../../../components/BottomNav';
-import MessageSellerButton from '../../../components/MessageSellerButton';
 import BuyOrderButton from '../../../components/BuyOrderButton';
-import ListingInventoryManager from '../../../components/ListingInventoryManager';
 import ReportButton from '../../../components/ReportButton';
 import SafetyBanner from '../../../components/SafetyBanner';
 import SaveListingButton from '../../../components/SaveListingButton';
 import WhatsAppButton from '../../../components/WhatsAppButton';
-import SponsoredListingManager from '../../../components/SponsoredListingManager';
-import DeliveryRequestButton from '../../../components/DeliveryRequestButton';
 import { getListingById } from '../../../lib/listings';
 import HelpContactAction from '../../../components/HelpContactAction';
 import { isValidUuid } from '../../../lib/validation';
-import { getCheckoutConfig } from '../../../lib/orders';
-import { isStockConfirmationStale } from '../../../lib/listingFreshness';
 
 export const dynamic = 'force-dynamic';
 
@@ -117,10 +111,6 @@ export default async function ListingPage({ params }: Props) {
   });
   const mediaUrls = Array.isArray(listing.media_urls) ? listing.media_urls : [];
   const productImages = mediaUrls.filter((item): item is string => typeof item === 'string' && (item.startsWith('https://') || item.startsWith('http://')));
-  const { data: checkoutConfig } = await getCheckoutConfig();
-  const deliveryZones = checkoutConfig?.delivery_zones || [];
-  const stockConfirmedAt = listing.last_stock_confirmed_at || listing.updated_at || listing.created_at;
-  const stockNeedsConfirmation = isStockConfirmationStale(stockConfirmedAt);
   const conditionUrl = listing.condition === 'new'
     ? 'https://schema.org/NewCondition'
     : listing.condition === 'refurbished'
@@ -204,18 +194,29 @@ export default async function ListingPage({ params }: Props) {
 
               <div className="space-y-6">
                 {listing.status === 'sold' ? (
-                  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
-                    This listing has been marked as sold.
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+                    <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">This item has been marked as sold.</p>
+                    <p className="mt-1 text-xs leading-5 text-amber-800 dark:text-amber-200">You can browse other products or ask management to help find a similar item.</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Link href="/" className="rounded-lg bg-amber-800 px-3 py-2 text-xs font-semibold text-white dark:bg-amber-200 dark:text-amber-950">Browse products</Link>
+                      <WhatsAppButton listingId={listing.id} listingTitle={listing.title} label="Ask management for an alternative" />
+                    </div>
                   </div>
                 ) : null}
 
                 <div className="rounded-2xl border border-gray-200 bg-gradient-to-br from-blue-50 to-blue-100 p-6 dark:border-zinc-800 dark:from-blue-900/30 dark:to-blue-800/20">
                   <p className="text-sm font-semibold text-blue-700 dark:text-blue-300">Price</p>
                   <p className="mt-3 text-3xl font-bold text-blue-600 sm:text-4xl dark:text-blue-400">
-                    {listing.price != null && listing.price > 0 ? `KSh ${listing.price.toLocaleString()}` : 'Ask seller for price'}
+                    {listing.price != null && listing.price > 0 ? `KSh ${listing.price.toLocaleString()}` : 'Price on enquiry'}
                   </p>
-                  {listing.negotiable ? <p className="mt-2 text-sm font-semibold text-blue-700 dark:text-blue-200">Negotiable</p> : null}
+                  {listing.price != null && listing.price > 0 ? <p className="mt-2 text-sm font-semibold text-blue-700 dark:text-blue-200">{listing.negotiable ? 'Negotiable' : 'Fixed price'}</p> : null}
                 </div>
+
+                {listing.reviewed_at ? (
+                  <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200">
+                    Product details reviewed by CampusTrader management
+                  </p>
+                ) : null}
 
                 <div className="space-y-4 rounded-2xl border border-gray-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
                   <div>
@@ -240,102 +241,28 @@ export default async function ListingPage({ params }: Props) {
                   <p className="text-sm font-semibold text-gray-600 dark:text-zinc-400">Description</p>
                   <p className="mt-3 text-sm leading-7 text-gray-700 dark:text-zinc-300">{listing.description || 'No description provided.'}</p>
                 </div>
-                {listing.specifications ? (
-                  <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
-                    <p className="text-sm font-semibold text-gray-600 dark:text-zinc-400">Specifications</p>
-                    <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-gray-700 dark:text-zinc-300">{listing.specifications}</p>
-                  </div>
-                ) : null}
 
-                <section className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900" aria-labelledby="delivery-returns-heading">
-                  <h2 id="delivery-returns-heading" className="font-semibold text-gray-900 dark:text-white">Delivery, inspection & returns</h2>
-                  <div className="mt-3 space-y-3 text-sm leading-6 text-gray-600 dark:text-zinc-300">
-                    <div>
-                      <p className="font-semibold text-gray-900 dark:text-white">Delivery cost</p>
-                      {deliveryZones.length > 0 ? (
-                        <ul className="mt-1 space-y-1">
-                          {deliveryZones.map((zone) => <li key={zone.zone_code}>{zone.display_name}: KSh {zone.delivery_fee.toLocaleString('en-KE')}</li>)}
-                        </ul>
-                      ) : <p className="mt-1">Confirm the exact delivery fee for your location on WhatsApp before paying.</p>}
-                    </div>
-                    <div>
-                      <p className="font-semibold text-gray-900 dark:text-white">Estimated delivery</p>
-                      <p>{listing.estimated_delivery || 'CampusTrader will confirm rider availability and the estimated delivery time before payment.'}</p>
-                    </div>
-                    <div>
-                      <p className="font-semibold text-gray-900 dark:text-white">Inspection & returns</p>
-                      <p>{listing.return_policy || 'Inspect the item before paying where possible. Agree on any return conditions in writing before payment. For protected orders, use the order dispute process if the item materially differs from the listing.'}</p>
-                    </div>
-                  </div>
-                </section>
-
-                <SponsoredListingManager listingId={listing.id} isSponsored={listing.is_sponsored === true} />
-
-                <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
-                  <p className="text-sm font-semibold text-gray-600 dark:text-zinc-400">Stock confirmation</p>
-                  <p className="mt-2 text-sm leading-6 text-gray-700 dark:text-zinc-300">
-                    {stockNeedsConfirmation
-                      ? 'The seller has not reconfirmed this listing recently. Contact CampusTrader to verify availability before paying.'
-                      : `Seller stock was last updated on ${new Date(stockConfirmedAt).toLocaleDateString('en-KE')} . Availability is still confirmed with the seller before payment.`}
+                <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5 dark:border-blue-900/60 dark:bg-blue-950/20">
+                  <p className="text-sm font-bold text-blue-950 dark:text-blue-100">CampusTrader managed listing</p>
+                  <p className="mt-2 text-sm leading-6 text-blue-900/80 dark:text-blue-100/80">
+                    This item is published through the CampusTrader catalogue. We confirm supplier availability, final price and condition before accepting your order.
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
-                  <p className="text-sm font-semibold text-gray-600 dark:text-zinc-400">Seller</p>
-                  <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
-                    <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-blue-500 to-blue-600 text-lg font-bold text-white">
-                      {listing.sellerAvatarUrl ? (
-                        <Image src={listing.sellerAvatarUrl} alt="" width={56} height={56} className="h-full w-full object-cover" unoptimized />
-                      ) : (
-                        (listing.sellerName || 'Seller').charAt(0).toUpperCase()
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-bold text-gray-900 dark:text-white">{listing.sellerName || 'CampusTrader seller'}</p>
-                        {listing.badgeType === 'gold' ? (
-                          <span className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-semibold uppercase text-amber-700 dark:bg-amber-900/30 dark:text-amber-200">
-                            Gold tick
-                          </span>
-                        ) : listing.badgeType === 'admin' ? (
-                          <span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-semibold uppercase text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200">
-                            MUST
-                          </span>
-                        ) : listing.badgeType === 'blue' ? (
-                          <span className="rounded-full bg-blue-100 px-2 py-1 text-[10px] font-semibold uppercase text-blue-700 dark:bg-blue-900/30 dark:text-blue-200">
-                            Verified
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className="text-sm text-gray-600 dark:text-zinc-400">
-                        {listing.sellerType === 'business'
-                          ? 'Nearby campus business'
-                          : listing.badgeType === 'blue' || listing.badgeType === 'admin'
-                            ? 'MUST community account'
-                            : 'CampusTrader seller'}
-                      </p>
-                      {listing.sellerSince ? (
-                        <p className="mt-1 text-xs text-gray-500 dark:text-zinc-500">Member since {new Date(listing.sellerSince).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</p>
-                      ) : null}
-                    </div>
-                  </div>
-                </div>
-
                 <div className="flex flex-col gap-3">
-                  <ListingInventoryManager listingId={listing.id} sellerId={listing.seller_id} listingStatus={listing.status} />
                   {listing.status === 'sold' ? (
                     <button className="w-full rounded-2xl bg-gray-300 px-5 py-4 text-sm font-semibold text-gray-700 dark:bg-zinc-800 dark:text-zinc-300" disabled>
                       Sold
                     </button>
                   ) : (
                     <>
-                      <BuyOrderButton listingId={listing.id} />
-                      <MessageSellerButton listingId={listing.id} sellerId={listing.seller_id} />
-                      <WhatsAppButton listingId={listing.id} listingTitle={listing.title} price={listing.price} category={listing.category} condition={listing.condition} location={listing.location} />
-                      {listing.business_id && listing.businessDeliveryAvailable && listing.status === 'active' ? (
-                        <DeliveryRequestButton listingId={listing.id} listingTitle={listing.title} businessId={listing.business_id} sellerId={listing.seller_id} pickupLocation={listing.location || 'MUST'} />
-                      ) : null}
-                      <p className="text-xs leading-5 text-gray-500 dark:text-zinc-500">Use WhatsApp only when you are comfortable. Avoid advance payments before inspection.</p>
+                      {listing.condition !== 'service' && listing.listing_type !== 'SERVICE_ENQUIRY' && listing.price != null && Number(listing.price) > 0 ? (
+                        <BuyOrderButton listingId={listing.id} listingTitle={listing.title} listingPrice={Number(listing.price)} listingCampus={listing.campus || 'MUST'} deliveryAvailable={listing.businessDeliveryAvailable === true} />
+                      ) : (
+                        <WhatsAppButton listingId={listing.id} listingTitle={listing.title} label={listing.condition === 'service' || listing.listing_type === 'SERVICE_ENQUIRY' ? 'Enquire about this service' : 'Ask management for the current price'} />
+                      )}
+                      <WhatsAppButton listingId={listing.id} listingTitle={listing.title} label="Chat with me" />
+                      <p className="text-xs leading-5 text-gray-500 dark:text-zinc-500">Do not pay in advance. Payment is made in cash only after the item and handover are confirmed.</p>
                     </>
                   )}
                   <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950"><p className="text-sm font-semibold">Need help checking this item or arranging delivery?</p><HelpContactAction /></div>

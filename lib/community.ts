@@ -2,6 +2,8 @@ import { supabase } from './supabase';
 import { safeFileName, storageBuckets, uploadPublicFile, validateUploadFile } from './storage';
 import {
   DEFAULT_CAMPUS,
+  SUPPORTED_INSTITUTIONS,
+  Institution,
   GENERIC_ERROR,
   PERMISSION_ERROR,
   UPLOAD_ERROR,
@@ -94,7 +96,7 @@ export const officialCommunitySeeds: Community[] = [
     category: 'Deals',
     cover_url: null,
     is_official: true,
-    posting_mode: 'everyone',
+    posting_mode: 'admin_only',
     status: 'active',
     created_by: null,
   },
@@ -107,7 +109,7 @@ export const officialCommunitySeeds: Community[] = [
     category: 'Safety',
     cover_url: null,
     is_official: true,
-    posting_mode: 'everyone',
+    posting_mode: 'admin_only',
     status: 'active',
     created_by: null,
   },
@@ -120,7 +122,7 @@ export const officialCommunitySeeds: Community[] = [
     category: 'Services',
     cover_url: null,
     is_official: true,
-    posting_mode: 'everyone',
+    posting_mode: 'admin_only',
     status: 'active',
     created_by: null,
   },
@@ -221,63 +223,60 @@ export async function getCommunities(viewerId?: string | null, institution: stri
   const communities = (data || []) as Community[];
   const ids = communities.map((community) => community.id).filter(isValidUuid);
 
-  const [membersResponse, postsResponse, followedResponse] = await Promise.all([
-    ids.length
-      ? supabase.from('community_members').select('community_id').in('community_id', ids)
-      : Promise.resolve({ data: [], error: null }),
-    ids.length
-      ? supabase
-          .from('community_posts')
-          .select('community_id, content, created_at, status')
-          .in('community_id', ids)
-          .eq('status', 'active')
-          .order('created_at', { ascending: false })
-      : Promise.resolve({ data: [], error: null }),
-    viewerId && isValidUuid(viewerId) && ids.length
-      ? supabase.from('community_members').select('community_id').in('community_id', ids).eq('user_id', viewerId)
-      : Promise.resolve({ data: [], error: null }),
-  ]);
+  const { data: postsResponse, error: postsError } = ids.length
+    ? await supabase
+        .from('community_posts')
+        .select('community_id, content, created_at, status')
+        .in('community_id', ids)
+        .eq('status', 'active')
+        .order('created_at', { ascending: false })
+    : { data: [], error: null };
 
-  if (membersResponse.error) console.error('Community members count fetch failed:', serializeError(membersResponse.error));
-  if (postsResponse.error) console.error('Community post preview fetch failed:', serializeError(postsResponse.error));
-  if (followedResponse.error) console.error('Community followed fetch failed:', serializeError(followedResponse.error));
-
-  const memberCounts = new Map<string, number>();
-  (membersResponse.data || []).forEach((row) => {
-    memberCounts.set(row.community_id, (memberCounts.get(row.community_id) || 0) + 1);
-  });
+  if (postsError) console.error('Community post preview fetch failed:', serializeError(postsError));
 
   const postCounts = new Map<string, number>();
   const latestPostPreviews = new Map<string, string>();
-  (postsResponse.data || []).forEach((row) => {
+  (postsResponse || []).forEach((row) => {
     postCounts.set(row.community_id, (postCounts.get(row.community_id) || 0) + 1);
     if (!latestPostPreviews.has(row.community_id)) {
       latestPostPreviews.set(row.community_id, cleanText(row.content, 120));
     }
   });
 
-  const followed = new Set((followedResponse.data || []).map((row) => row.community_id));
-
   return {
     communities: communities.map((community) => ({
       ...community,
       campus: community.campus || DEFAULT_CAMPUS,
-      memberCount: memberCounts.get(community.id) || 0,
+      memberCount: 0,
       postCount: postCounts.get(community.id) || 0,
       latestPostPreview: latestPostPreviews.get(community.id) || null,
-      isFollowed: followed.has(community.id),
+      isFollowed: false,
     })),
     error: null,
   };
 }
 
-export async function getCommunityById(communityId: string, viewerId?: string | null, institution: string = DEFAULT_CAMPUS) {
+export async function getCommunityById(communityId: string, _viewerId?: string | null, _institution: string = DEFAULT_CAMPUS) {
   if (!isValidUuid(communityId)) {
     return { community: null as Community | null, error: null };
   }
 
-  const { communities, error } = await getCommunities(viewerId, institution);
-  return { community: communities.find((community) => community.id === communityId) || null, error };
+  const { data, error } = await supabase
+    .from('communities')
+    .select('id, campus, institution_id, name, description, category, cover_url, is_official, posting_mode, status, created_by, created_at, updated_at')
+    .eq('id', communityId)
+    .eq('status', 'active')
+    .maybeSingle();
+
+  if (error) {
+    console.error('Community detail fetch failed:', serializeError(error));
+    return { community: null as Community | null, error: GENERIC_ERROR };
+  }
+
+  return {
+    community: data ? ({ ...data, campus: data.campus || DEFAULT_CAMPUS } as Community) : null,
+    error: null,
+  };
 }
 
 export async function followCommunity(communityId: string, userId: string) {
@@ -297,7 +296,7 @@ export async function followCommunity(communityId: string, userId: string) {
   return { error: null };
 }
 
-export async function getCommunityPosts(communityId: string, viewerId?: string | null) {
+export async function getCommunityPosts(communityId: string, _viewerId?: string | null) {
   if (!isValidUuid(communityId)) {
     return { posts: [] as CommunityPost[], error: null };
   }
@@ -319,58 +318,13 @@ export async function getCommunityPosts(communityId: string, viewerId?: string |
   const posts = ((data || []) as CommunityPost[]).map((post) => ({
     ...post,
     media_urls: Array.isArray(post.media_urls) ? post.media_urls : [],
+    comments: [],
+    reactionCount: 0,
+    viewerReacted: false,
     statusLabel: 'sent' as const,
   }));
 
-  const postIds = posts.map((post) => post.id).filter(isValidUuid);
-  const authorIds = posts.map((post) => post.author_id).filter(isValidUuid);
-
-  const [commentsResponse, reactionsResponse, profilesById] = await Promise.all([
-    postIds.length
-      ? supabase
-          .from('community_comments')
-          .select('id, post_id, user_id, content, parent_id, status, created_at')
-          .in('post_id', postIds)
-          .eq('status', 'active')
-          .order('created_at', { ascending: true })
-      : Promise.resolve({ data: [], error: null }),
-    postIds.length
-      ? supabase
-          .from('community_reactions')
-          .select('post_id, user_id, reaction')
-          .in('post_id', postIds)
-      : Promise.resolve({ data: [], error: null }),
-    fetchProfiles(authorIds),
-  ]);
-
-  if (commentsResponse.error) console.error('Community comments fetch failed:', serializeError(commentsResponse.error));
-  if (reactionsResponse.error) console.error('Community reactions fetch failed:', serializeError(reactionsResponse.error));
-
-  const commentRows = ((commentsResponse.data || []) as CommunityComment[]);
-  const commentProfiles = await fetchProfiles(commentRows.map((comment) => comment.user_id));
-  const commentsByPost = new Map<string, CommunityComment[]>();
-  commentRows.forEach((comment) => {
-    const nextComment = { ...comment, user: commentProfiles.get(comment.user_id) || null };
-    commentsByPost.set(comment.post_id, [...(commentsByPost.get(comment.post_id) || []), nextComment]);
-  });
-
-  const reactionsByPost = new Map<string, number>();
-  const viewerReactions = new Set<string>();
-  (reactionsResponse.data || []).forEach((reaction) => {
-    reactionsByPost.set(reaction.post_id, (reactionsByPost.get(reaction.post_id) || 0) + 1);
-    if (viewerId && reaction.user_id === viewerId) viewerReactions.add(reaction.post_id);
-  });
-
-  return {
-    posts: posts.map((post) => ({
-      ...post,
-      author: profilesById.get(post.author_id) || null,
-      comments: commentsByPost.get(post.id) || [],
-      reactionCount: reactionsByPost.get(post.id) || 0,
-      viewerReacted: viewerReactions.has(post.id),
-    })),
-    error: null,
-  };
+  return { posts, error: null };
 }
 
 export async function createCommunityPost(args: {
@@ -397,7 +351,7 @@ export async function createCommunityPost(args: {
     return { post: null as CommunityPost | null, error: GENERIC_ERROR };
   }
 
-  if (!isAdmin && community.posting_mode !== 'everyone') {
+  if (!isAdmin) {
     return { post: null as CommunityPost | null, error: PERMISSION_ERROR };
   }
 
@@ -536,7 +490,7 @@ export async function createCommunityRequest(args: {
       description,
       category,
       is_official: false,
-      posting_mode: 'everyone',
+      posting_mode: 'admin_only',
       status: 'pending',
       created_by: args.userId,
       approved_by: null,
@@ -561,7 +515,8 @@ export async function createCommunity(args: {
   name: string;
   description: string;
   category: string;
-  postingMode?: 'everyone' | 'admin_only';
+  campus?: Institution;
+  postingMode?: 'admin_only';
 }) {
   if (!isValidUuid(args.adminId)) return { community: null as Community | null, error: GENERIC_ERROR };
   if (!(await assertAdmin(args.adminId, args.adminEmail))) return { community: null as Community | null, error: PERMISSION_ERROR };
@@ -569,6 +524,10 @@ export async function createCommunity(args: {
   const name = cleanText(args.name, 120);
   const description = cleanMultilineText(args.description, 700);
   const category = cleanText(args.category, 80) || 'General';
+  const campus = SUPPORTED_INSTITUTIONS.includes(args.campus || DEFAULT_CAMPUS)
+    ? (args.campus || DEFAULT_CAMPUS)
+    : DEFAULT_CAMPUS;
+  const institutionId = await getInstitutionIdForCode(normalizeInstitution(campus));
 
   if (!name || !description) {
     return { community: null as Community | null, error: 'Name and description are required.' };
@@ -577,20 +536,13 @@ export async function createCommunity(args: {
   const { data, error } = await supabase
     .from('communities')
     .insert({
-      campus: DEFAULT_CAMPUS,
-      ...(await (async () => {
-        try {
-          const id = await getInstitutionIdForCode(normalizeInstitution(DEFAULT_CAMPUS));
-          return id ? { institution_id: id } : {};
-        } catch {
-          return {};
-        }
-      })()),
+      campus,
+      institution_id: institutionId,
       name,
       description,
       category,
         is_official: true,
-      posting_mode: args.postingMode || 'everyone',
+      posting_mode: 'admin_only',
       status: 'active',
       created_by: args.adminId,
       approved_by: args.adminId,
@@ -607,7 +559,7 @@ export async function createCommunity(args: {
   return { community: data as Community, error: null };
 }
 
-export async function updateCommunityStatus(communityId: string, adminId: string, adminEmail: string | null | undefined, status: 'active' | 'archived' | 'hidden') {
+export async function updateCommunityStatus(communityId: string, adminId: string, adminEmail: string | null | undefined, status: 'pending' | 'active' | 'rejected' | 'archived') {
   if (!isValidUuid(communityId) || !isValidUuid(adminId) || !isAllowedValue(status, allowedCommunityStatuses)) {
     return { error: GENERIC_ERROR };
   }
@@ -657,9 +609,9 @@ export async function updateCommunityPostingMode(
   communityId: string,
   adminId: string,
   adminEmail: string | null | undefined,
-  postingMode: 'everyone' | 'admin_only'
+  postingMode: 'admin_only'
 ) {
-  if (!isValidUuid(communityId) || !isValidUuid(adminId) || !isAllowedValue(postingMode, ['everyone', 'admin_only'] as const)) {
+  if (!isValidUuid(communityId) || !isValidUuid(adminId)) {
     return { error: GENERIC_ERROR };
   }
 

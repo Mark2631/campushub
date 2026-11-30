@@ -1,56 +1,67 @@
 'use client';
 
+import { useState } from 'react';
+import useUser from '../hooks/useUser';
 import { normalizeKenyanPhone } from '../lib/phoneValidation';
-
-const CAMPUS_TRADER_WHATSAPP = '254745706087';
+import { supabase } from '../lib/supabase';
 
 export default function WhatsAppButton({
   listingId,
-  label = 'Check availability on WhatsApp',
   listingTitle,
-  phoneNumber,
-  price,
-  category,
-  condition,
-  location,
+  label = 'Continue on WhatsApp',
 }: {
-  listingId?: string;
-  userId?: string;
+  listingId: string;
+  listingTitle: string;
   label?: string;
-  phoneNumber?: string | null;
-  listingTitle?: string;
-  price?: number | null;
-  category?: string;
-  condition?: string;
-  location?: string | null;
 }) {
-  const openWhatsApp = () => {
-    if (phoneNumber && !listingTitle) {
-      const directNumber = normalizeKenyanPhone(phoneNumber);
-      if (directNumber) window.location.assign(`https://wa.me/${directNumber}`);
-      return;
-    }
-    const details = [
-      'Hi CampusTrader, I am interested in this listing.',
-      listingTitle ? `Product: ${listingTitle}` : '',
-      price != null && price > 0 ? `Listed price: KSh ${price.toLocaleString('en-KE')}` : 'Listed price: Please confirm',
-      category ? `Category: ${category}` : '',
-      condition ? `Condition: ${condition}` : '',
-      location ? `Location: ${location}` : '',
-      listingId ? `Listing reference: ${listingId}` : '',
-      'Please confirm current stock, final price, delivery fee, estimated delivery time and the applicable inspection/return terms before I pay.',
-    ].filter(Boolean).join('\n');
+  const { showToast } = useUser();
+  const [busy, setBusy] = useState(false);
 
-    window.location.assign(`https://wa.me/${CAMPUS_TRADER_WHATSAPP}?text=${encodeURIComponent(details)}`);
+  const openWhatsApp = async () => {
+    if (busy) return;
+    setBusy(true);
+
+    try {
+      // The customer enquiry always goes to the configured CampusTrader
+      // management contact. It must never fall back to a seller's private number.
+      const { data, error } = await supabase.rpc('get_campustrader_whatsapp');
+      if (error) {
+        console.error('CampusTrader WhatsApp lookup failed:', error);
+        showToast({ type: 'error', message: 'CampusTrader WhatsApp is unavailable right now. Please use the help form.' });
+        return;
+      }
+
+      const number = normalizeKenyanPhone(typeof data === 'string' ? data : '');
+      if (!number) {
+        showToast({ type: 'info', message: 'CampusTrader has not configured its WhatsApp contact yet. Please use the help form.' });
+        return;
+      }
+
+      const itemName = listingTitle.trim() || 'a product on CampusTrader';
+      const message = [
+        'Hello CampusTrader, I would like to enquire about: ' + itemName + '.',
+        'Listing reference: ' + listingId,
+        'Is this item available, and what are the next steps?',
+        'Listing: ' + window.location.href,
+      ].join('\n');
+      const url = 'https://wa.me/' + number.replace(/[^0-9]/g, '') + '?text=' + encodeURIComponent(message);
+      window.location.assign(url);
+    } catch (error) {
+      console.error('Could not open CampusTrader WhatsApp:', error);
+      showToast({ type: 'error', message: 'Could not open WhatsApp. Please try again or use the help form.' });
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <button
       type="button"
       onClick={openWhatsApp}
-      className="w-full rounded-2xl border border-emerald-300 bg-emerald-50 px-5 py-4 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
+      disabled={busy}
+      className="w-full rounded-xl border border-emerald-300 bg-emerald-50 px-5 py-4 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200"
     >
-      {label}
+      {busy ? 'Opening WhatsApp…' : label}
     </button>
   );
 }

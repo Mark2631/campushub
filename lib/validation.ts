@@ -30,7 +30,7 @@ export const allowedListingConditions = ['new', 'used', 'refurbished', 'service'
 export const allowedVerificationStatuses = ['unverified', 'pending', 'verified', 'rejected'] as const;
 export const allowedRequestStatuses = ['open', 'closed', 'hidden'] as const;
 export const allowedBusinessStatuses = ['active', 'suspended', 'terminated'] as const;
-export const allowedCommunityStatuses = ['active', 'archived', 'hidden'] as const;
+export const allowedCommunityStatuses = ['pending', 'active', 'rejected', 'archived'] as const;
 export const allowedCommunityMediaTypes = ['none', 'image', 'video', 'mixed'] as const;
 
 type EnumValues<T extends readonly string[]> = T[number];
@@ -79,7 +79,11 @@ export function cleanErrorForUser(error?: unknown, fallback = GENERIC_ERROR) {
 export function isMissingColumnError(error: unknown, table: string, column: string) {
   if (!error || typeof error !== 'object' || !('message' in error)) return false;
   const message = String((error as { message?: unknown }).message || '');
-  return new RegExp(`column\\s+${table}\\.${column}\\s+does not exist`, 'i').test(message);
+  const postgresMissingColumn = new RegExp(`column\\s+${table}\\.${column}\\s+does not exist`, 'i').test(message);
+  const postgrestMissingColumn = /could not find|schema cache/i.test(message)
+    && message.toLowerCase().includes(column.toLowerCase())
+    && message.toLowerCase().includes(table.toLowerCase());
+  return postgresMissingColumn || postgrestMissingColumn;
 }
 
 /**
