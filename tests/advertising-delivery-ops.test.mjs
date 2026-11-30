@@ -15,8 +15,8 @@ test('marketplace home gives suppliers a direct WhatsApp advertising path', asyn
   assert.ok(advert.includes("const publicWhatsAppNumber = '07457066087';"));
   assert.ok(advert.includes('WhatsApp link pending number confirmation'));
   assert.ok(!advert.includes('wa.me/254745706087'));
-  assert.ok(advert.includes('Product / service name:'));
-  assert.ok(advert.includes('I will share product photos or a short video in this chat.'));
+  assert.ok(advert.includes('Send us the details and photos.'));
+  assert.ok(advert.includes('const advertisingWhatsAppUrl: string | null = null;'));
   assert.ok(advert.includes('publish selected listings'));
 });
 
