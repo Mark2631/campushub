@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Bell, Settings, X } from 'lucide-react';
+import { Bell, Heart, Settings, X } from 'lucide-react';
 import useUser from '../hooks/useUser';
 import Logo from './Logo';
 import SettingsPanel from './SettingsPanel';
@@ -59,6 +59,9 @@ export default function Header() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            <Link href="/wishlist" aria-label="Wishlist" title="Wishlist" className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-700 transition hover:border-blue-300 hover:text-blue-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-blue-600">
+              <Heart className="h-5 w-5" aria-hidden="true" />
+            </Link>
             {user ? (
               <div className="relative">
                 <button
