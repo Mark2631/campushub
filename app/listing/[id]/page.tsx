@@ -16,6 +16,7 @@ import { getListingById } from '../../../lib/listings';
 import HelpContactAction from '../../../components/HelpContactAction';
 import { isValidUuid } from '../../../lib/validation';
 import { getCheckoutConfig } from '../../../lib/orders';
+import { isStockConfirmationStale } from '../../../lib/listingFreshness';
 
 export const dynamic = 'force-dynamic';
 
@@ -119,8 +120,7 @@ export default async function ListingPage({ params }: Props) {
   const { data: checkoutConfig } = await getCheckoutConfig();
   const deliveryZones = checkoutConfig?.delivery_zones || [];
   const stockConfirmedAt = listing.last_stock_confirmed_at || listing.updated_at || listing.created_at;
-  const stockConfirmationAge = Date.now() - new Date(stockConfirmedAt).getTime();
-  const stockNeedsConfirmation = !Number.isFinite(stockConfirmationAge) || stockConfirmationAge > 7 * 24 * 60 * 60 * 1000;
+  const stockNeedsConfirmation = isStockConfirmationStale(stockConfirmedAt);
   const conditionUrl = listing.condition === 'new'
     ? 'https://schema.org/NewCondition'
     : listing.condition === 'refurbished'
