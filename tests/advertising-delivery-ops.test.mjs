@@ -12,8 +12,9 @@ test('marketplace home gives suppliers a direct WhatsApp advertising path', asyn
 
   assert.ok(home.includes("import AdvertiseWithUs from '../components/AdvertiseWithUs';"));
   assert.ok(home.includes('<AdvertiseWithUs />'));
-  assert.ok(advert.includes('+254 745 706 087'));
-  assert.ok(advert.includes('https://wa.me/254745706087?text='));
+  assert.ok(advert.includes("const publicWhatsAppNumber = '07457066087';"));
+  assert.ok(advert.includes('WhatsApp link pending number confirmation'));
+  assert.ok(!advert.includes('wa.me/254745706087'));
   assert.ok(advert.includes('Product / service name:'));
   assert.ok(advert.includes('I will share product photos or a short video in this chat.'));
   assert.ok(advert.includes('publish selected listings'));
