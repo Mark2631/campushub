@@ -10,9 +10,11 @@ test('seller WhatsApp lookup is scoped to active listings, not public profiles',
   assert.match(sql, /l\.status = 'active'/);
   assert.match(sql, /l\.deleted_at IS NULL/);
   assert.match(sql, /REVOKE ALL ON FUNCTION .* FROM PUBLIC/);
-  assert.match(button, /rpc\('get_listing_seller_whatsapp'/);
+  assert.match(button, /CAMPUS_TRADER_WHATSAPP = '254745706087'/);
+  assert.match(button, /Please confirm current stock, final price, delivery fee/);
+  assert.doesNotMatch(button, /get_listing_seller_whatsapp/);
   assert.match(button, /window\.location\.assign/);
-  assert.match(listing, /<WhatsAppButton listingId=\{listing\.id\}/);
+  assert.match(listing, /<WhatsAppButton listingId=\{listing\.id\} listingTitle=\{listing\.title\}/);
 });
 
 test('ordering is disabled, listing cards give explicit view guidance', async () => {
