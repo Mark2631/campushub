@@ -385,6 +385,10 @@ export async function insertListing(
     businessId?: string | null;
     mediaUrls?: string[];
     videoUrl?: string | null;
+    specifications?: string | null;
+    deliveryFee?: string | number | null;
+    estimatedDelivery?: string | null;
+    returnPolicy?: string | null;
     status?: 'active' | 'pending_payment';
     campus?: string;
   }
@@ -474,6 +478,18 @@ export async function insertListing(
         };
       }
       return { listing: null, error: 'We could not publish this listing. Check your details and connection, then try again.' };
+    }
+
+    const listingMetadata = {
+      specifications: cleanMultilineText(data.specifications || '', 1400) || null,
+      delivery_fee: parseOptionalNumber(data.deliveryFee),
+      estimated_delivery: cleanText(data.estimatedDelivery || '', 120) || null,
+      return_policy: cleanMultilineText(data.returnPolicy || '', 800) || null,
+      last_stock_confirmed_at: new Date().toISOString(),
+    };
+    const metadataUpdate = await supabase.from('listings').update(listingMetadata).eq('id', newListing.id).eq('seller_id', userId);
+    if (metadataUpdate.error && !['PGRST204', '42703'].includes(metadataUpdate.error.code || '')) {
+      logSupabaseError('Optional listing quality metadata could not be saved:', metadataUpdate.error);
     }
 
     const [listing] = await enrichListingsWithDeadline([newListing as ListingRow]);
@@ -638,6 +654,17 @@ export async function updateListing(
   if (error) {
     logSupabaseError('Error updating listing:', error, payload);
     return { listing: null, error: GENERIC_ERROR };
+  }
+
+  const listingMetadata = {
+    specifications: cleanMultilineText(data.specifications || '', 1400) || null,
+    delivery_fee: parseOptionalNumber(data.deliveryFee),
+    estimated_delivery: cleanText(data.estimatedDelivery || '', 120) || null,
+    return_policy: cleanMultilineText(data.returnPolicy || '', 800) || null,
+  };
+  const metadataUpdate = await supabase.from('listings').update(listingMetadata).eq('id', listingId).eq('seller_id', sellerId);
+  if (metadataUpdate.error && !['PGRST204', '42703'].includes(metadataUpdate.error.code || '')) {
+    logSupabaseError('Optional listing quality metadata could not be updated:', metadataUpdate.error);
   }
 
   const [listing] = await enrichListings([updated as ListingRow]);
