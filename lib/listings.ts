@@ -466,8 +466,8 @@ export async function getListingById(id: string) {
     const fetchListing = (includeReviewTimestamp: boolean) => supabase
       .from('listings')
       .select(includeReviewTimestamp
-        ? 'id, user_id, business_id, seller_id, title, description, category, listing_type, price, negotiable, condition, status, moderation_status, reviewed_at, location, campus, created_at, updated_at, media_urls, video_url'
-        : 'id, user_id, business_id, seller_id, title, description, category, listing_type, price, negotiable, condition, status, moderation_status, location, campus, created_at, updated_at, media_urls, video_url')
+        ? 'id, user_id, business_id, seller_id, title, description, category, listing_type, price, negotiable, condition, status, moderation_status, reviewed_at, is_sponsored, sponsored_until, last_stock_confirmed_at, specifications, delivery_fee, estimated_delivery, return_policy, location, campus, created_at, updated_at, media_urls, video_url'
+        : 'id, user_id, business_id, seller_id, title, description, category, listing_type, price, negotiable, condition, status, moderation_status, is_sponsored, sponsored_until, last_stock_confirmed_at, specifications, delivery_fee, estimated_delivery, return_policy, location, campus, created_at, updated_at, media_urls, video_url')
       .eq('id', id)
       .maybeSingle();
     let response = await fetchListing(true);
