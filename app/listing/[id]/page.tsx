@@ -111,7 +111,7 @@ export default async function ListingPage({ params }: Props) {
   });
   const mediaUrls = Array.isArray(listing.media_urls) ? listing.media_urls : [];
   const lastStockConfirmedAt = listing.last_stock_confirmed_at ? new Date(listing.last_stock_confirmed_at) : null;
-  const stockNeedsConfirmation = !lastStockConfirmedAt || !Number.isFinite(lastStockConfirmedAt.getTime()) || Date.now() - lastStockConfirmedAt.getTime() > 48 * 60 * 60 * 1000;
+  const stockNeedsConfirmation = !lastStockConfirmedAt || !Number.isFinite(lastStockConfirmedAt.getTime());
   const productImages = mediaUrls.filter((item): item is string => typeof item === 'string' && (item.startsWith('https://') || item.startsWith('http://')));
   const conditionUrl = listing.condition === 'new'
     ? 'https://schema.org/NewCondition'
