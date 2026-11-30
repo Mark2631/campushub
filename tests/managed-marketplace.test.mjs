@@ -4,127 +4,103 @@ import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('homepage uses product departments, a business shelf and a clear request path', async () => {
+test('public catalogue navigation is buyer-first and has no seller entry point', async () => {
   const home = await read('../app/page.tsx');
   const card = await read('../components/ListingCard.tsx');
-  const bottomNav = await read('../components/BottomNav.tsx');
-  assert.match(bottomNav, /label: 'Submit'/);
+  const nav = await read('../components/BottomNav.tsx');
   assert.match(home, /Shop by category/);
   assert.match(home, /categoryShelves/);
   assert.match(home, /Campus businesses/);
-  assert.match(home, /All campuses/);
-  assert.match(home, /browseScope === 'all' \? '' : isSignedIn \? institution : 'MUST'/);
-  assert.match(home, /feedInstitution === 'ALL' \? '' : feedInstitution/);
-  assert.match(home, /Browse all campuses/);
-  assert.doesNotMatch(home, /getListings\(pageSize, 0, 'MUST'\)/);
-  assert.match(home, /Promote a business/);
-  assert.match(home, /\/sell\?mode=request/);
-  assert.match(card, /listing\.category/);
   assert.match(card, /listing\.condition/);
   assert.match(card, /listing\.description/);
-  assert.match(card, /listing\.negotiable \? 'Negotiable' : 'Fixed price'/);
-  assert.match(card, /Price on enquiry/);
-  assert.match(card, /Reviewed/);
-  assert.match(card, /showCampus/);
-  const listingCardQuery = await read('../lib/listings.ts');
-  assert.match(listingCardQuery, /location, campus, media_urls/);
-  const listings = await read('../lib/listings.ts');
-  assert.doesNotMatch(listings, /select\('id, full_name, avatar_url, badge_type, verification_status, phone_number, created_at'\)/);
-  assert.doesNotMatch(listings, /sellerPhoneNumber:/);
+  assert.match(card, /Sponsored/);
+  assert.doesNotMatch(nav, /href: '\/sell'/);
+  assert.doesNotMatch(nav, /href: '\/messages'/);
+  assert.doesNotMatch(nav, /href: '\/profile'/);
+  assert.match(nav, /label: 'Browse'/);
+  assert.match(nav, /label: 'Orders'/);
+  assert.match(nav, /label: 'Community'/);
 });
 
-test('new and edited seller listings remain private until management review', async () => {
-  const listings = await read('../lib/listings.ts');
-  const migration = await read('../supabase/migrations/20261115103000_managed_marketplace_and_conversations.sql');
-  const insertStart = listings.indexOf('export async function insertListing(');
-  const insertEnd = listings.indexOf('export async function getListingById(', insertStart);
-  const insertFn = listings.slice(insertStart, insertEnd);
-  assert.match(insertFn, /status: 'hidden'/);
-  assert.match(insertFn, /moderation_status: 'pending_review'/);
-
-  const updateStart = listings.indexOf('export async function updateListing(');
-  const updateEnd = listings.indexOf('export async function uploadListingMedia(', updateStart);
-  const updateFn = listings.slice(updateStart, updateEnd);
-  assert.match(updateFn, /status: 'hidden' as const/);
-  assert.match(updateFn, /moderation_status: 'pending_review'/);
-
-  assert.match(migration, /CREATE TRIGGER listings_force_management_review/i);
-  assert.match(migration, /CREATE POLICY ct_managed_submissions_insert_guard[\s\S]*?status = 'hidden'[\s\S]*?moderation_status = 'pending_review'/i);
-  assert.match(migration, /CREATE POLICY ct_managed_submissions_update_guard/i);
-  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.guard_listing_tenant_fields[\s\S]*?auth\.uid\(\) = OLD\.user_id[\s\S]*?NEW\.status = 'hidden'[\s\S]*?NEW\.moderation_status = 'pending_review'/i);
-  assert.match(migration, /UPDATE public\.listings[\s\S]*?moderation_status = 'pending_review'[\s\S]*?WHERE status = 'active'/i);
+test('management alone controls catalogue records and seller accounts are suspended without deletion', async () => {
+  const managed = await read('../supabase/migrations/20261115103000_managed_marketplace_and_conversations.sql');
+  const guest = await read('../supabase/migrations/20261130140000_guest_first_managed_marketplace.sql');
+  assert.match(managed, /CREATE TRIGGER listings_force_management_review/i);
+  assert.match(managed, /SET posting_mode = 'admin_only'/);
+  assert.match(guest, /UPDATE public\.profiles AS profile[\s\S]*?account_status = 'suspended'/i);
+  assert.match(guest, /SELECT listing\.seller_id FROM public\.listings/i);
+  assert.match(guest, /CREATE POLICY ct_admin_only_listings_insert[\s\S]*?public\.is_admin\(\)/i);
+  assert.match(guest, /CREATE POLICY ct_admin_only_listings_update[\s\S]*?public\.is_admin\(\)/i);
+  assert.match(guest, /CREATE POLICY ct_admin_only_businesses_insert[\s\S]*?public\.is_admin\(\)/i);
+  assert.match(guest, /CREATE POLICY ct_admin_only_community_posts_insert/i);
+  assert.doesNotMatch(guest, /DELETE FROM public\.profiles/i);
+  assert.doesNotMatch(guest, /DELETE FROM public\.listings/i);
 });
 
-test('management sets the final price and can reject with a reason', async () => {
-  const admin = await read('../lib/admin.ts');
-  const page = await read('../app/admin/page.tsx');
-  assert.match(admin, /export async function approveListingSubmission/);
-  assert.match(admin, /price: finalPrice/);
-  assert.match(admin, /status: 'active'/);
-  assert.match(admin, /moderation_status: 'safe'/);
-  assert.match(admin, /export async function rejectListingSubmission/);
-  assert.match(admin, /moderation_status: 'rejected'/);
-  assert.match(page, /Final public price \(KSh\)/);
-  assert.match(page, /Approve & publish/);
-  assert.match(page, /price: ''/);
-  assert.match(page, /Reject submission/);
-  assert.match(page, /Seller&apos;s suggested price/);
+test('guest checkout creates a pending cash-on-delivery order and protects tracking with a secret token', async () => {
+  const button = await read('../components/BuyOrderButton.tsx');
+  const lookup = await read('../app/orders/page.tsx');
+  const admin = await read('../components/AdminGuestOrders.tsx');
+  const migration = await read('../supabase/migrations/20261130140000_guest_first_managed_marketplace.sql');
+  assert.match(button, /rpc\('create_guest_marketplace_order'/);
+  assert.match(button, /p_tracking_token/);
+  assert.match(button, /campus_collection/);
+  assert.match(button, /delivery_requested/);
+  assert.match(button, /Cash on delivery \/ collection/);
+  assert.match(button, /No account required/);
+  assert.match(lookup, /get_guest_marketplace_order_status/);
+  assert.match(lookup, /Private tracking token/);
+  assert.match(migration, /tracking_token_hash/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.get_guest_marketplace_order_status/i);
+  assert.match(migration, /'pending_confirmation'/);
+  assert.match(admin, /from\('guest_orders'\)/);
+  assert.match(admin, /order_status/);
 });
 
-test('seller account is an ordinary member and review status is visible', async () => {
+test('supplier onboarding is management-led and buyers do not need profiles or seller dashboards', async () => {
+  const supplier = await read('../app/sell/page.tsx');
   const profile = await read('../app/profile/page.tsx');
-  const card = await read('../components/ListingCard.tsx');
-  const detail = await read('../app/listing/[id]/page.tsx');
-  assert.match(profile, /CampusTrader member/);
-  assert.match(profile, /Awaiting management review/);
-  assert.match(profile, /Changes requested/);
-  assert.match(profile, /Management note: \{listing\.moderation_reason\}/);
-  assert.match(profile, /Suggested: KSh/);
-  assert.match(profile, /listing\.status === 'active'/);
-  assert.doesNotMatch(profile, /Verified seller/);
-  assert.match(card, /CampusTrader member/);
-  assert.match(detail, /Product details reviewed by CampusTrader management/);
-  assert.match(detail, /Request a similar item/);
+  const messages = await read('../app/messages/page.tsx');
+  const header = await read('../components/Header.tsx');
+  const nav = await read('../components/BottomNav.tsx');
+  assert.match(supplier, /Supplier and service provider/);
+  assert.match(supplier, /WhatsAppButton/);
+  assert.match(profile, /redirect\('\/orders'\)/);
+  assert.match(messages, /redirect\('\/help'\)/);
+  assert.match(header, /href="\/wishlist"/);
+  assert.match(header, /Admin sign in/);
+  assert.doesNotMatch(nav, /Profile|Sell|Messages/);
 });
 
-test('one direct conversation is reused per buyer-seller pair across products', async () => {
-  const conversations = await read('../lib/conversations.ts');
-  const messageButton = await read('../components/MessageSellerButton.tsx');
-  const migration = await read('../supabase/migrations/20261115103000_managed_marketplace_and_conversations.sql');
-  assert.match(conversations, /and\(buyer_id\.eq\.\$\{buyerId\},seller_id\.eq\.\$\{sellerId\}\),and\(buyer_id\.eq\.\$\{sellerId\},seller_id\.eq\.\$\{buyerId\}\)/);
-  assert.match(conversations, /\.limit\(1\)[\s\S]*?\.maybeSingle\(\)/);
-  assert.equal((conversations.match(/filter\(\(id: string\) => id !== buyerId && id !== sellerId\)/g) || []).length, 2);
-  assert.match(messageButton, /\?item=\$\{encodeURIComponent\(listingTitle\)\}&listing=\$\{encodeURIComponent\(listingId\)\}/);
-  assert.match(migration, /UPDATE public\.messages AS message[\s\S]*?SET conversation_id = merge\.keep_id/i);
-  assert.match(migration, /DROP CONSTRAINT IF EXISTS conversations_listing_id_buyer_id_seller_id_key/i);
-  assert.match(migration, /CREATE UNIQUE INDEX IF NOT EXISTS conversations_participant_pair_unique_idx/i);
-});
-
-test('only management can publish to campus communities', async () => {
-  const communities = await read('../lib/community.ts');
-  const detail = await read('../app/community/[groupId]/page.tsx');
+test('public community reading remains available while all community publishing is admin-only', async () => {
+  const migration = await read('../supabase/migrations/20261130140000_guest_first_managed_marketplace.sql');
+  const original = await read('../supabase/migrations/20261115103000_managed_marketplace_and_conversations.sql');
   const directory = await read('../app/community/page.tsx');
-  const admin = await read('../app/admin/page.tsx');
-  const migration = await read('../supabase/migrations/20261115103000_managed_marketplace_and_conversations.sql');
-  assert.doesNotMatch(communities, /posting_mode: 'everyone'/);
-  assert.match(communities, /if \(!isAdmin\)/);
-  assert.match(detail, /user && isAdmin \?/);
-  assert.match(detail, /if \(!isAdmin\)/);
-  assert.doesNotMatch(directory, /createCommunityRequest|Request a community/);
-  assert.match(admin, /Management-only posting/);
-  assert.match(migration, /UPDATE public\.communities[\s\S]*?SET posting_mode = 'admin_only'/);
-  assert.match(migration, /DROP POLICY IF EXISTS users_can_request_communities/);
-  assert.match(migration, /DROP POLICY IF EXISTS hardening_community_posts_insert_institution[\s\S]*?COALESCE\(public\.is_admin\(\), false\)/i);
-  assert.match(admin, /SUPPORTED_INSTITUTIONS/);
-  assert.match(admin, /campus: communityForm\.campus/);
+  assert.match(original, /SET posting_mode = 'admin_only'/);
+  assert.match(migration, /ct_admin_only_community_posts_insert/);
+  assert.match(migration, /ct_admin_only_community_comments_insert/);
+  assert.match(directory, /getCommunities/);
+  assert.doesNotMatch(directory, /Request a community|createCommunityRequest/);
+  assert.match(original, /REVOKE ALL ON FUNCTION public\.get_listing_seller_whatsapp/);
+  assert.match(original, /GRANT EXECUTE ON FUNCTION public\.get_campustrader_whatsapp\(\) TO anon, authenticated/);
 });
 
-test('messaging and product enquiry channels remain distinct', async () => {
-  const chat = await read('../app/messages/[id]/page.tsx');
+test('product pages do not expose seller identities or direct seller conversations', async () => {
   const listing = await read('../app/listing/[id]/page.tsx');
-  assert.doesNotMatch(chat, /WhatsAppButton/);
-  assert.match(chat, /This is your ongoing chat/);
-  assert.match(chat, /interestTitle/);
-  assert.match(listing, /MessageSellerButton listingId=\{listing\.id\} listingTitle=\{listing\.title\}/);
-  assert.match(listing, /WhatsAppButton listingId=\{listing\.id\} listingTitle=\{listing\.title\}/);
+  const messageRoute = await read('../app/messages/[id]/page.tsx');
+  assert.match(listing, /BuyOrderButton listingId=\{listing\.id\} listingTitle=\{listing\.title\}/);
+  assert.match(listing, /WhatsAppButton listingId=\{listing\.id\} listingTitle=\{listing\.title\} label="Chat with me"/);
+  assert.match(listing, /CampusTrader managed listing/);
+  assert.doesNotMatch(listing, /MessageSellerButton/);
+  assert.doesNotMatch(listing, /listing\.sellerName/);
+  assert.match(messageRoute, /redirect\('\/help'\)/);
+});
+
+test('wishlist works without an authenticated account', async () => {
+  const save = await read('../components/SaveListingButton.tsx');
+  const page = await read('../app/wishlist/page.tsx');
+  assert.match(save, /campustrader_guest_wishlist/);
+  assert.doesNotMatch(save, /useUser|AuthPromptModal|supabase/);
+  assert.match(page, /No account is required/);
+  assert.match(page, /campustrader_guest_wishlist/);
 });
