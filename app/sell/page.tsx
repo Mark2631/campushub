@@ -1043,7 +1043,7 @@ function SellPageContent() {
               <span className="text-xs text-gray-500 dark:text-zinc-500">The team confirms the final delivery fee with the buyer before payment.</span>
             </label>
             <label className="space-y-2 text-sm">
-              <span className="font-medium text-gray-900 dark:text-white">Estimated delivery time (optional)</span>
+              <span className="font-medium text-gray-900 dark:text-white">Estimated delivery time</span>
               <input type="text" maxLength={120} name="estimatedDelivery" value={formData.estimatedDelivery} onChange={handleChange} placeholder="e.g. Same day within campus, 1–2 days nearby" className="w-full rounded-2xl bg-white dark:bg-zinc-950 border border-gray-300 dark:border-zinc-800 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20" />
             </label>
             <label className="space-y-2 text-sm lg:col-span-2">
@@ -1072,7 +1072,7 @@ function SellPageContent() {
             </label>
             <label className="flex items-start gap-3 text-sm leading-6 text-gray-700 dark:text-zinc-300">
               <input type="checkbox" checked={priceConfirmed} onChange={(event) => setPriceConfirmed(event.target.checked)} className="mt-1 size-4 accent-blue-600" />
-              <span>I confirm the displayed price is current. If it changes, I will update the listing before accepting a buyer.</span>
+              <span>I confirm the price shown is accurate. If no price is shown, I will confirm the final price with CampusTrader before the buyer pays.</span>
             </label>
           </div>
 
