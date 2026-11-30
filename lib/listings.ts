@@ -669,6 +669,7 @@ export async function updateListing(
     delivery_fee: parseOptionalNumber(data.deliveryFee),
     estimated_delivery: cleanText(data.estimatedDelivery || '', 120) || null,
     return_policy: cleanMultilineText(data.returnPolicy || '', 800) || null,
+    ...(data.condition !== 'service' ? { last_stock_confirmed_at: new Date().toISOString() } : {}),
   };
   const metadataUpdate = await supabase.from('listings').update(listingMetadata).eq('id', listingId).eq('seller_id', sellerId);
   if (metadataUpdate.error && !['PGRST204', '42703'].includes(metadataUpdate.error.code || '')) {
