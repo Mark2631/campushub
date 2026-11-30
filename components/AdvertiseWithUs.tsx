@@ -2,23 +2,8 @@
 
 import { MessageCircle, PackagePlus } from 'lucide-react';
 
-const advertisingWhatsAppUrl = 'https://wa.me/254745706087?text=' + encodeURIComponent(
-  [
-    'Hi CampusTrader, I would like to advertise a product or service.',
-    '',
-    'Product / service name:',
-    'Category:',
-    'Price (KSh):',
-    'Condition / key details:',
-    'Location:',
-    'Availability:',
-    'Delivery or collection options:',
-    'My name:',
-    'My contact number:',
-    '',
-    'I will share product photos or a short video in this chat.',
-  ].join('\n'),
-);
+const publicWhatsAppNumber = '07457066087';
+const advertisingWhatsAppUrl: string | null = null;
 
 export default function AdvertiseWithUs() {
   return (
@@ -37,19 +22,25 @@ export default function AdvertiseWithUs() {
             <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-300">
               Have a product or service students should know about? Send us the details and photos. We review suitable offers and publish selected listings on CampusTrader.
             </p>
-            <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">WhatsApp: +254 745 706 087</p>
+            <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">WhatsApp: {publicWhatsAppNumber} · confirm number to activate chat</p>
           </div>
         </div>
-        <a
-          href={advertisingWhatsAppUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Advertise with CampusTrader on WhatsApp"
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
-        >
-          <MessageCircle className="h-4 w-4" aria-hidden="true" />
-          Advertise on WhatsApp
-        </a>
+        {advertisingWhatsAppUrl ? (
+          <a
+            href={advertisingWhatsAppUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Advertise with CampusTrader on WhatsApp"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
+          >
+            <MessageCircle className="h-4 w-4" aria-hidden="true" />
+            Advertise on WhatsApp
+          </a>
+        ) : (
+          <span aria-disabled="true" className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-50 px-5 py-3 text-sm font-bold text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+            WhatsApp link pending number confirmation
+          </span>
+        )}
       </div>
     </section>
   );
