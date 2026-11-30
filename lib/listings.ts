@@ -480,6 +480,10 @@ export async function insertListing(
       return { listing: null, error: 'We could not publish this listing. Check your details and connection, then try again.' };
     }
 
+    if (!newListing) {
+      return { listing: null, error: 'We could not confirm that the listing was created. Refresh your listings before retrying.' };
+    }
+
     const listingMetadata = {
       specifications: cleanMultilineText(data.specifications || '', 1400) || null,
       delivery_fee: parseOptionalNumber(data.deliveryFee),
@@ -587,6 +591,10 @@ export async function updateListing(
     businessId?: string | null;
     mediaUrls?: string[];
     videoUrl?: string | null;
+    specifications?: string | null;
+    deliveryFee?: string | number | null;
+    estimatedDelivery?: string | null;
+    returnPolicy?: string | null;
     status?: 'active' | 'pending_payment';
     campus?: string;
   }
