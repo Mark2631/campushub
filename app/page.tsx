@@ -180,7 +180,7 @@ export default function Home() {
             Good finds, closer to campus.
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base dark:text-slate-300">
-            Find products from students and campus businesses across participating campuses.
+            Browse a managed catalogue of campus products. We confirm supplier availability, item condition and handover before accepting an order.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <span className="mr-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">Browse</span>
@@ -352,7 +352,7 @@ export default function Home() {
                         <h3 className="text-base font-bold text-slate-950 dark:text-white">Campus businesses</h3>
                         <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Products from local campus shops</p>
                       </div>
-                      <Link href="/profile?setup=business" className="shrink-0 text-xs font-semibold text-blue-700 underline underline-offset-2 dark:text-blue-300">Promote a business</Link>
+                      <Link href="/sell" className="shrink-0 text-xs font-semibold text-blue-700 underline underline-offset-2 dark:text-blue-300">Partner with CampusTrader</Link>
                     </div>
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
                       {campusBusinessProducts.map((listing) => <ListingCard key={listing.id} listing={listing} showCampus={browseScope === 'all'} />)}
@@ -411,8 +411,8 @@ export default function Home() {
                     Clear search and filters
                   </button>
                 ) : null}
-                <Link href="/sell?mode=request" className="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white">
-                  Request a product
+                <Link href="/help" className="rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white">
+                  Ask management to source it
                 </Link>
               </div>
             </div>
