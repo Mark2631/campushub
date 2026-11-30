@@ -28,8 +28,8 @@ export default function ManagementSignInPage() {
   const [notice, setNotice] = useState('');
 
   // Browser storage is only available after hydration.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setEmail(readRememberedEmail());
   }, []);
 
