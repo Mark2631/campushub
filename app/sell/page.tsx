@@ -397,12 +397,16 @@ function SellPageContent() {
     if (formData.price.trim() && Number.isNaN(Number(formData.price))) return 'Price must be a valid number.';
     if (formData.price.trim() && Number(formData.price) < 0) return 'Price cannot be negative.';
     if (formData.price.trim() && Number(formData.price) === 0) return 'Leave the price blank if buyers should contact you to agree on a price.';
+    if (formData.deliveryFee.trim() && (!Number.isFinite(Number(formData.deliveryFee)) || Number(formData.deliveryFee) < 0)) return 'Delivery fee must be a valid amount of zero or more.';
     const isPhysicalProduct = normalizeListingCondition(formData.condition, formData.category) !== 'service';
     if (isPhysicalProduct && existingMediaUrls.length + images.length === 0) {
       return 'Add at least one real photo of the product before publishing. Product listings without photos are not accepted.';
     }
     if (isPhysicalProduct && formData.description.trim().length < 30) {
       return 'Add useful product specifications: brand/model, key features, defects, included accessories and what the buyer will receive.';
+    }
+    if (isPhysicalProduct && !formData.estimatedDelivery.trim()) {
+      return "Add an estimated delivery time, or write 'To be confirmed before payment' if timing depends on the buyer's location.";
     }
     return null;
   };
