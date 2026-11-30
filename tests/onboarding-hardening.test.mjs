@@ -33,6 +33,7 @@ test('authentication is restricted to CampusTrader management and public signup 
 
 test('manual delivery WhatsApp contact link normalizes phone numbers before opening WhatsApp', async () => {
   const queue = await read('../components/ManualDeliveryRequests.tsx');
-  assert.ok(queue.includes('wa.me/'));
-  assert.ok(queue.includes("replace(/[^0-9]/g, '')"));
+  assert.ok(queue.includes("import { normalizeKenyanPhone } from '../lib/phoneValidation'"));
+  assert.ok(queue.includes('normalizeKenyanPhone(request.contact_phone)'));
+  assert.ok(queue.includes('https://wa.me/${normalizedContactPhone}?text=${encodeURIComponent(contactMessage)}'));
 });
