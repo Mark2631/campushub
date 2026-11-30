@@ -492,6 +492,14 @@ function SellPageContent() {
       return;
     }
 
+    const isPhysicalProduct = normalizeListingCondition(formData.condition, formData.category) !== 'service';
+    if (options?.skipMedia && isPhysicalProduct && existingMediaUrls.length === 0) {
+      const text = 'Physical product listings must include at least one successfully uploaded real photo. Retry the upload before publishing.';
+      setMessage({ type: 'error', text });
+      showToast({ type: 'error', message: text });
+      return;
+    }
+
     const validationError = validateListingForm();
     if (validationError) {
       setMessage({ type: 'error', text: validationError });
