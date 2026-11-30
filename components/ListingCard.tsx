@@ -14,9 +14,8 @@ export default function ListingCard({ listing, showCampus = false }: { listing: 
   const priceLabel = listing.price != null && listing.price > 0
     ? 'KSh ' + listing.price.toLocaleString('en-KE')
     : 'Price on enquiry';
-  const sellerLabel = listing.sellerType === 'business'
-    ? listing.sellerName || 'Campus business'
-    : listing.sellerName || 'CampusTrader member';
+  const sponsored = listing.is_sponsored === true
+    && (!listing.sponsored_until || new Date(listing.sponsored_until).getTime() > Date.now());
 
   return (
     <Link
@@ -43,8 +42,13 @@ export default function ListingCard({ listing, showCampus = false }: { listing: 
         )}
         <div className="absolute left-2 top-2 flex flex-wrap gap-1.5">
           <span className="rounded-md bg-white/95 px-2 py-1 text-[10px] font-semibold text-slate-700 shadow-sm dark:bg-slate-950/90 dark:text-slate-200">
-            {listing.condition === 'new' ? 'New' : listing.condition === 'refurbished' ? 'Refurbished' : 'Used'}
+            {listing.condition === 'service' ? 'Service' : listing.condition === 'new' ? 'New' : listing.condition === 'refurbished' ? 'Refurbished' : 'Pre-owned'}
           </span>
+          {sponsored ? (
+            <span className="rounded-md bg-blue-700/95 px-2 py-1 text-[10px] font-semibold text-white shadow-sm">
+              Sponsored
+            </span>
+          ) : null}
           {listing.reviewed_at ? (
             <span className="rounded-md bg-emerald-700/95 px-2 py-1 text-[10px] font-semibold text-white shadow-sm">
               Reviewed
@@ -73,7 +77,7 @@ export default function ListingCard({ listing, showCampus = false }: { listing: 
         </p>
         <div className="mt-auto pt-3">
           <div className="flex min-w-0 items-center justify-between gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800">
-            <span className="min-w-0 truncate text-[10px] font-medium text-slate-500 dark:text-slate-400">{sellerLabel}</span>
+            <span className="min-w-0 truncate text-[10px] font-medium text-slate-500 dark:text-slate-400">CampusTrader catalogue</span>
             <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold text-blue-700 dark:text-blue-300">
               View details
               <span aria-hidden="true">→</span>
