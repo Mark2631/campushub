@@ -404,8 +404,8 @@ CREATE TABLE IF NOT EXISTS public.guest_orders (
   campus text NOT NULL,
   fulfillment_method text NOT NULL CHECK (fulfillment_method IN ('campus_collection', 'delivery_requested')),
   dropoff_location text,
-  payment_method text NOT NULL DEFAULT 'cash_on_delivery'
-    CHECK (payment_method = 'cash_on_delivery'),
+  payment_method text NOT NULL DEFAULT 'cash_at_handover'
+    CHECK (payment_method = 'cash_at_handover'),
   order_status text NOT NULL DEFAULT 'pending_confirmation'
     CHECK (order_status IN (
       'pending_confirmation', 'confirmed', 'declined',
