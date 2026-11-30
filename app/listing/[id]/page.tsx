@@ -10,6 +10,7 @@ import ReportButton from '../../../components/ReportButton';
 import SafetyBanner from '../../../components/SafetyBanner';
 import SaveListingButton from '../../../components/SaveListingButton';
 import WhatsAppButton from '../../../components/WhatsAppButton';
+import SponsoredListingManager from '../../../components/SponsoredListingManager';
 import DeliveryRequestButton from '../../../components/DeliveryRequestButton';
 import { getListingById } from '../../../lib/listings';
 import HelpContactAction from '../../../components/HelpContactAction';
@@ -267,6 +268,8 @@ export default async function ListingPage({ params }: Props) {
                     </div>
                   </div>
                 </section>
+
+                <SponsoredListingManager listingId={listing.id} isSponsored={listing.is_sponsored === true} />
 
                 <div className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
                   <p className="text-sm font-semibold text-gray-600 dark:text-zinc-400">Stock confirmation</p>
