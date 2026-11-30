@@ -12,7 +12,12 @@ ALTER TABLE public.listings
   ADD COLUMN IF NOT EXISTS moderation_reason text;
 
 -- Existing accounts that have participated as sellers are suspended, not deleted.
--- Admin accounts are explicitly excluded.
+-- Admin accounts are explicitly excluded. The profile guard normally allows
+-- these privileged changes only in an authenticated admin session; this
+-- migration runs as the database owner, so disable only that guard briefly
+-- while applying this one controlled backfill inside the migration transaction.
+ALTER TABLE public.profiles DISABLE TRIGGER profiles_guard_privileged_fields;
+
 UPDATE public.profiles AS profile
 SET account_status = 'suspended',
     updated_at = now()
@@ -23,6 +28,8 @@ WHERE profile.role IS DISTINCT FROM 'admin'
     UNION
     SELECT COALESCE(business.owner_id, business.user_id) FROM public.businesses AS business
   );
+
+ALTER TABLE public.profiles ENABLE TRIGGER profiles_guard_privileged_fields;
 
 -- Existing seller listings leave the public catalogue for management review.
 UPDATE public.listings AS listing
