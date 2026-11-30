@@ -26,6 +26,8 @@ export default function ManagementSignInPage() {
   const [resetBusy, setResetBusy] = useState(false);
   const [notice, setNotice] = useState('');
 
+  // Browser storage is only available after hydration.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => {
     setEmail(readRememberedEmail());
   }, []);
