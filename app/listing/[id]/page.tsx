@@ -256,10 +256,10 @@ export default async function ListingPage({ params }: Props) {
                     </button>
                   ) : (
                     <>
-                      {listing.price != null && Number(listing.price) > 0 ? (
+                      {listing.condition !== 'service' && listing.listing_type !== 'SERVICE_ENQUIRY' && listing.price != null && Number(listing.price) > 0 ? (
                         <BuyOrderButton listingId={listing.id} listingTitle={listing.title} listingPrice={Number(listing.price)} listingCampus={listing.campus || 'MUST'} />
                       ) : (
-                        <WhatsAppButton listingId={listing.id} listingTitle={listing.title} label="Ask management for the current price" />
+                        <WhatsAppButton listingId={listing.id} listingTitle={listing.title} label={listing.condition === 'service' || listing.listing_type === 'SERVICE_ENQUIRY' ? 'Enquire about this service' : 'Ask management for the current price'} />
                       )}
                       <WhatsAppButton listingId={listing.id} listingTitle={listing.title} label="Chat with me" />
                       <p className="text-xs leading-5 text-gray-500 dark:text-zinc-500">Do not pay in advance. Payment is made in cash only after the item and handover are confirmed.</p>
