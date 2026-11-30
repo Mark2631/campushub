@@ -5,6 +5,9 @@ import { supabase } from '../lib/supabase';
 
 type GuestOrder = {
   id: string;
+  seller_id: string;
+  supplier_name?: string;
+  supplier_phone?: string;
   order_number: string;
   listing_title_snapshot: string;
   listing_condition_snapshot: string;
@@ -54,7 +57,7 @@ export default function AdminGuestOrders() {
     setError('');
     const { data, error: queryError } = await supabase
       .from('guest_orders')
-      .select('id, order_number, listing_title_snapshot, listing_condition_snapshot, quantity, total_amount, guest_name, guest_phone, campus, fulfillment_method, dropoff_location, order_status, management_note, confirmed_total, confirmed_condition, confirmed_handover_details, delivery_fee, created_at')
+      .select('id, seller_id, order_number, listing_title_snapshot, listing_condition_snapshot, quantity, total_amount, guest_name, guest_phone, campus, fulfillment_method, dropoff_location, order_status, management_note, confirmed_total, confirmed_condition, confirmed_handover_details, delivery_fee, created_at')
       .order('created_at', { ascending: false })
       .limit(100);
     if (queryError) {
@@ -62,12 +65,25 @@ export default function AdminGuestOrders() {
       setOrders([]);
     } else {
       const rows = (data || []) as GuestOrder[];
-      setOrders(rows);
-      setNotes(Object.fromEntries(rows.map((row) => [row.id, row.management_note || ''])));
-      setFinalTotals(Object.fromEntries(rows.map((row) => [row.id, row.confirmed_total == null ? '' : String(row.confirmed_total)])));
-      setConditions(Object.fromEntries(rows.map((row) => [row.id, row.confirmed_condition || ''])));
-      setHandover(Object.fromEntries(rows.map((row) => [row.id, row.confirmed_handover_details || ''])));
-      setDeliveryFees(Object.fromEntries(rows.map((row) => [row.id, row.delivery_fee ? String(row.delivery_fee) : ''])));
+      const supplierIds = Array.from(new Set(rows.map((row) => row.seller_id).filter(Boolean)));
+      const supplierResponse = supplierIds.length
+        ? await supabase.from('profiles').select('id, full_name, phone_number').in('id', supplierIds)
+        : { data: [], error: null };
+      const supplierMap = new Map((supplierResponse.data || []).map((profile) => [
+        profile.id,
+        { name: profile.full_name || 'Supplier contact', phone: profile.phone_number || '' },
+      ]));
+      const enrichedRows = rows.map((row) => ({
+        ...row,
+        supplier_name: supplierMap.get(row.seller_id)?.name || 'Supplier contact',
+        supplier_phone: supplierMap.get(row.seller_id)?.phone || '',
+      }));
+      setOrders(enrichedRows);
+      setNotes(Object.fromEntries(enrichedRows.map((row) => [row.id, row.management_note || ''])));
+      setFinalTotals(Object.fromEntries(enrichedRows.map((row) => [row.id, row.confirmed_total == null ? '' : String(row.confirmed_total)])));
+      setConditions(Object.fromEntries(enrichedRows.map((row) => [row.id, row.confirmed_condition || ''])));
+      setHandover(Object.fromEntries(enrichedRows.map((row) => [row.id, row.confirmed_handover_details || ''])));
+      setDeliveryFees(Object.fromEntries(enrichedRows.map((row) => [row.id, row.delivery_fee ? String(row.delivery_fee) : ''])));
     }
     setLoading(false);
   }, []);
@@ -159,6 +175,10 @@ export default function AdminGuestOrders() {
                 <p><span className="text-zinc-500">Placed:</span> {new Date(order.created_at).toLocaleString('en-KE')}</p>
               </div>
               <a href={`https://wa.me/${order.guest_phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hello ${order.guest_name}, this is CampusTrader regarding order ${order.order_number} for ${order.listing_title_snapshot}.`)}`} target="_blank" rel="noreferrer" className="mt-3 inline-flex rounded-lg border border-emerald-800 px-3 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-950/50">WhatsApp buyer</a>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+                <span>Supplier: {order.supplier_name}{order.supplier_phone ? ` · ${order.supplier_phone}` : ' · No phone saved'}</span>
+                {order.supplier_phone ? <a href={`https://wa.me/${order.supplier_phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hello, this is CampusTrader. Please confirm current stock, condition and price for order ${order.order_number} — ${order.listing_title_snapshot}.`)}`} target="_blank" rel="noreferrer" className="rounded-lg border border-blue-800 px-3 py-2 font-bold text-blue-300 hover:bg-blue-950/50">WhatsApp supplier</a> : null}
+              </div>
 
               <div className="mt-4 grid gap-3 rounded-xl border border-zinc-800 bg-zinc-900/70 p-3 sm:grid-cols-2">
                 <label className="grid gap-1 text-xs font-semibold text-zinc-400">Final total payable (KSh, including delivery)
