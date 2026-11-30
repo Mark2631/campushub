@@ -101,6 +101,95 @@ BEGIN
 END;
 $block$;
 
+-- Disable the legacy authenticated seller checkout RPC. New buyers use the
+-- guest order workflow above, which has no seller payment or stock-reservation path.
+DO $block$
+DECLARE
+  function_signature text;
+BEGIN
+  FOR function_signature IN
+    SELECT p.oid::regprocedure::text
+    FROM pg_catalog.pg_proc AS p
+    JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.proname = 'create_marketplace_order'
+  LOOP
+    EXECUTE format(
+      'REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated',
+      function_signature
+    );
+  END LOOP;
+END;
+$block$;
+
+-- Inventory adjustments are now management-only. Supplier stock is verified
+-- by staff before a guest order is confirmed.
+CREATE OR REPLACE FUNCTION public.set_listing_inventory(
+  p_listing_id uuid,
+  p_total_quantity integer
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_seller uuid;
+  v_reserved integer;
+  v_sold integer;
+BEGIN
+  IF auth.uid() IS NULL OR NOT COALESCE(public.is_admin(), false) THEN
+    RAISE EXCEPTION 'ADMIN_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+  IF p_total_quantity IS NULL OR p_total_quantity < 0 THEN
+    RAISE EXCEPTION 'INVALID_QUANTITY' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT COALESCE(listing.seller_id, listing.user_id)
+  INTO v_seller
+  FROM public.listings AS listing
+  WHERE listing.id = p_listing_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'LISTING_NOT_FOUND' USING ERRCODE = 'P0002';
+  END IF;
+
+  SELECT inventory.reserved_quantity, inventory.sold_quantity
+  INTO v_reserved, v_sold
+  FROM private.listing_inventory AS inventory
+  WHERE inventory.listing_id = p_listing_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    v_reserved := 0;
+    v_sold := 0;
+  END IF;
+
+  IF p_total_quantity < COALESCE(v_reserved, 0) + COALESCE(v_sold, 0) THEN
+    RAISE EXCEPTION 'QUANTITY_BELOW_COMMITTED_STOCK' USING ERRCODE = '23514';
+  END IF;
+
+  INSERT INTO private.listing_inventory (
+    listing_id, seller_id, total_quantity, reserved_quantity, sold_quantity, updated_at
+  )
+  VALUES (
+    p_listing_id, v_seller, p_total_quantity,
+    COALESCE(v_reserved, 0), COALESCE(v_sold, 0), now()
+  )
+  ON CONFLICT (listing_id) DO UPDATE
+  SET total_quantity = EXCLUDED.total_quantity, updated_at = now();
+
+  RETURN jsonb_build_object(
+    'listing_id', p_listing_id,
+    'total_quantity', p_total_quantity,
+    'reserved_quantity', COALESCE(v_reserved, 0),
+    'sold_quantity', COALESCE(v_sold, 0)
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.set_listing_inventory(uuid, integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.set_listing_inventory(uuid, integer) TO authenticated;
+
 -- Guest orders are isolated from the authenticated seller-order workflow.
 -- Buyers receive a random tracking token once; only its MD5 digest is stored.
 -- The token itself has 256 bits of entropy and cannot be guessed from an order number.
