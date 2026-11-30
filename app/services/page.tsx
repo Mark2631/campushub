@@ -24,7 +24,7 @@ export default function ServicesPage() {
     let mounted = true;
     const load = async () => {
       setLoading(true);
-      const campus = user?.id ? institution : 'MUST';
+      const campus = institution || 'MUST';
       const result = await getListings(60, 0, campus);
       if (!mounted) return;
       setListings(result.listings.filter((listing) => isService(listing) && listing.status === 'active'));
