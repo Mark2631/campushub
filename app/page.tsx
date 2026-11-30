@@ -268,6 +268,15 @@ export default function Home() {
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
       .slice(0, 12);
 
+    const sponsored = filteredListings
+      .filter((listing) => listing.is_sponsored === true && (!listing.sponsored_until || new Date(listing.sponsored_until).getTime() > currentTime))
+      .sort((a, b) => {
+        const aEnd = a.sponsored_until ? new Date(a.sponsored_until).getTime() : Number.MAX_SAFE_INTEGER;
+        const bEnd = b.sponsored_until ? new Date(b.sponsored_until).getTime() : Number.MAX_SAFE_INTEGER;
+        return aEnd - bEnd;
+      })
+      .slice(0, 12);
+
     const services = filteredListings
       .filter((listing) => listingBelongsToCategory(listing, 'Services'))
       .slice(0, 8);
@@ -276,7 +285,7 @@ export default function Home() {
       .filter((listing) => listingBelongsToCategory(listing, 'Refurbished'))
       .slice(0, 8);
 
-    return { recent, services, refurbished };
+    return { recent, sponsored, services, refurbished };
   }, [currentTime, filteredListings]);
 
   const greetingName = profileName || user?.email?.split('@')[0];
@@ -500,6 +509,9 @@ export default function Home() {
                     </div>
                   </section>
                 ))}
+                {!hasActiveBrowseFilter && sectionBuckets.sponsored.length > 0 ? (
+                  <ListingSection title="Featured / Sponsored" listings={sectionBuckets.sponsored} />
+                ) : null}
                 {hasActiveBrowseFilter ? (
                   <ListingSection title={activeBrowseTab !== 'All' ? activeBrowseTab : activeCategory} listings={filteredListings} />
                 ) : (
