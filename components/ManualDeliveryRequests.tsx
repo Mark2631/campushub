@@ -91,6 +91,12 @@ export default function ManualDeliveryRequests() {
       || request.status === statusFilter;
     const searchable = [request.item_description, request.contact_name, request.contact_phone, request.pickup_location, request.dropoff_location, request.notes, request.id].join(' ').toLowerCase();
     return matchesStatus && (!searchQuery.trim() || searchable.includes(searchQuery.trim().toLowerCase()));
+  }).sort((a, b) => {
+    const aOpen = !['completed', 'cancelled'].includes(a.status);
+    const bOpen = !['completed', 'cancelled'].includes(b.status);
+    if (aOpen !== bOpen) return aOpen ? -1 : 1;
+    const difference = new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+    return aOpen ? difference : -difference;
   });
 
   const updateDraft = (id: string, patch: Partial<Draft>) => {
@@ -193,8 +199,8 @@ export default function ManualDeliveryRequests() {
                 <div className="rounded-xl bg-black/50 p-3">
                   <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Contact</p>
                   <p className="mt-1 font-semibold text-white">{request.contact_name}</p>
-                  <a href={`tel:${request.contact_phone}`} className="mt-1 block text-sm text-zinc-200 underline underline-offset-2">{request.contact_phone}</a>
-                                    <div className="mt-2 flex flex-wrap gap-3">
+                  <p className="mt-1 text-sm text-zinc-200">{request.contact_phone}</p>
+                  <div className="mt-2 flex flex-wrap gap-3">
                     {normalizedContactPhone ? (
                       <>
                         <a href={`tel:+${normalizedContactPhone}`} className="text-xs font-semibold text-zinc-200 underline underline-offset-2">Call contact</a>
