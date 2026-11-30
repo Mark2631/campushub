@@ -274,6 +274,12 @@ export default function Home() {
             );
           })}
         </nav>
+        <div className="mt-3">
+          <Link href="/services" className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-800 transition hover:border-blue-400 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200">
+            <span>Explore campus services</span>
+            <span aria-hidden="true">→</span>
+          </Link>
+        </div>
 
         {(query.trim() || activeCategory !== 'All' || minPrice.trim() || maxPrice.trim() || condition !== 'all') ? (
           <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Applied filters">
