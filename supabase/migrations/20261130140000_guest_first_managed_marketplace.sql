@@ -412,6 +412,7 @@ CREATE TABLE IF NOT EXISTS public.guest_orders (
       'ready_for_collection', 'out_for_delivery', 'completed', 'cancelled'
     )),
   management_note text,
+  supplier_contact_phone text,
   confirmed_total numeric(12,2) CHECK (confirmed_total IS NULL OR confirmed_total > 0),
   confirmed_condition text,
   confirmed_handover_details text,
@@ -432,7 +433,7 @@ ALTER TABLE public.guest_orders ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.guest_orders FROM anon, authenticated;
 GRANT SELECT ON public.guest_orders TO authenticated;
 GRANT UPDATE (
-  order_status, management_note, confirmed_total, confirmed_condition,
+  order_status, management_note, supplier_contact_phone, confirmed_total, confirmed_condition,
   confirmed_handover_details, delivery_fee, confirmed_at, updated_at
 ) ON public.guest_orders TO authenticated;
 
