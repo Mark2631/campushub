@@ -140,7 +140,7 @@ export default function Home() {
       .filter((listing) => !sponsoredProducts.some((sponsoredListing) => sponsoredListing.id === listing.id))
       .filter((listing) => listingBelongsToCategory(listing, category))
       .slice(0, 4),
-  })).filter((section) => section.listings.length > 0), [availableProducts, campusBusinessProducts]);
+  })).filter((section) => section.listings.length > 0), [availableProducts, campusBusinessProducts, sponsoredProducts]);
   const showCategoryShelves = activeFilterCount === 0;
 
   const clearFilters = () => {
