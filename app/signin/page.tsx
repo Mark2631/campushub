@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Eye, EyeOff } from 'lucide-react';
 import Header from '../../components/Header';
 import useUser from '../../hooks/useUser';
@@ -115,7 +116,7 @@ export default function ManagementSignInPage() {
 
           <div className="mt-4 flex items-center justify-between gap-3 text-xs">
             <button type="button" onClick={() => setResetOpen((current) => !current)} className="font-semibold text-blue-700 hover:underline dark:text-blue-300">Forgot password?</button>
-            <a href="/" className="font-semibold text-slate-500 hover:underline dark:text-slate-400">Back to browsing</a>
+            <Link href="/" className="font-semibold text-slate-500 hover:underline dark:text-slate-400">Back to browsing</Link>
           </div>
 
           {resetOpen ? (
