@@ -22,6 +22,11 @@ export default function WhatsAppButton({
   location?: string | null;
 }) {
   const openWhatsApp = () => {
+    if (phoneNumber && !listingTitle) {
+      const directNumber = phoneNumber.replace(/[^0-9]/g, '');
+      if (directNumber.length >= 10) window.location.assign(`https://wa.me/${directNumber}`);
+      return;
+    }
     const details = [
       'Hi CampusTrader, I am interested in this listing.',
       listingTitle ? `Product: ${listingTitle}` : '',
