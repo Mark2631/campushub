@@ -19,9 +19,9 @@ SET account_status = 'suspended',
 WHERE profile.role IS DISTINCT FROM 'admin'
   AND profile.account_status IS DISTINCT FROM 'suspended'
   AND profile.id IN (
-    SELECT listing.seller_id FROM public.listings AS listing
+    SELECT COALESCE(listing.seller_id, listing.user_id) FROM public.listings AS listing
     UNION
-    SELECT business.owner_id FROM public.businesses AS business
+    SELECT COALESCE(business.owner_id, business.user_id) FROM public.businesses AS business
   );
 
 -- Existing seller listings leave the public catalogue for management review.
@@ -32,11 +32,54 @@ SET status = 'hidden'::public.listing_status,
     reviewed_at = NULL,
     moderation_reason = 'Moved to the CampusTrader managed catalogue for review',
     updated_at = now()
-WHERE listing.seller_id IN (
+WHERE COALESCE(listing.seller_id, listing.user_id) IN (
   SELECT profile.id FROM public.profiles AS profile
   WHERE profile.role IS DISTINCT FROM 'admin'
     AND profile.account_status = 'suspended'
 );
+
+-- Allow admins to manage listings across all participating campuses while
+-- keeping the existing tenant boundary for any remaining authenticated flow.
+DROP POLICY IF EXISTS hardening_listings_insert_institution ON public.listings;
+CREATE POLICY hardening_listings_insert_institution
+  ON public.listings AS RESTRICTIVE FOR INSERT TO authenticated
+  WITH CHECK (
+    COALESCE((SELECT public.is_admin()), false)
+    OR (
+      institution_id IS NOT NULL
+      AND institution_id = (SELECT private.current_active_institution_id())
+    )
+  );
+
+DROP POLICY IF EXISTS hardening_businesses_insert_institution ON public.businesses;
+CREATE POLICY hardening_businesses_insert_institution
+  ON public.businesses AS RESTRICTIVE FOR INSERT TO authenticated
+  WITH CHECK (
+    COALESCE((SELECT public.is_admin()), false)
+    OR (
+      owner_id = (SELECT auth.uid())
+      AND user_id = (SELECT auth.uid())
+      AND institution_id IS NOT NULL
+      AND institution_id = (SELECT private.current_active_institution_id())
+    )
+  );
+
+DROP POLICY IF EXISTS hardening_businesses_select_institution ON public.businesses;
+CREATE POLICY hardening_businesses_select_institution
+  ON public.businesses AS RESTRICTIVE FOR SELECT TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR (
+      institution_id IS NOT NULL
+      AND institution_id = (SELECT private.current_active_institution_id())
+      AND status = 'active'
+    )
+  );
+
+DROP POLICY IF EXISTS ct_admin_select_all_businesses ON public.businesses;
+CREATE POLICY ct_admin_select_all_businesses
+  ON public.businesses FOR SELECT TO authenticated
+  USING (COALESCE((SELECT public.is_admin()), false));
 
 -- Only administrators can create, edit or delete catalogue records.
 DROP POLICY IF EXISTS ct_admin_only_listings_insert ON public.listings;
@@ -69,6 +112,79 @@ CREATE POLICY ct_admin_only_businesses_update
 DROP POLICY IF EXISTS ct_admin_only_businesses_delete ON public.businesses;
 CREATE POLICY ct_admin_only_businesses_delete
   ON public.businesses AS RESTRICTIVE FOR DELETE TO authenticated
+  USING (COALESCE((SELECT public.is_admin()), false));
+
+-- Allow management to publish and moderate official channels across campuses.
+DROP POLICY IF EXISTS hardening_community_posts_insert_institution ON public.community_posts;
+CREATE POLICY hardening_community_posts_insert_institution
+  ON public.community_posts AS RESTRICTIVE FOR INSERT TO authenticated
+  WITH CHECK (
+    author_id = (SELECT auth.uid())
+    AND (
+      COALESCE((SELECT public.is_admin()), false)
+      OR EXISTS (
+        SELECT 1 FROM public.communities AS community
+        WHERE community.id = community_posts.community_id
+          AND community.status = 'active'
+          AND community.institution_id = (SELECT private.current_active_institution_id())
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS hardening_community_messages_insert_institution ON public.community_messages;
+CREATE POLICY hardening_community_messages_insert_institution
+  ON public.community_messages AS RESTRICTIVE FOR INSERT TO authenticated
+  WITH CHECK (
+    sender_id = (SELECT auth.uid())
+    AND (
+      COALESCE((SELECT public.is_admin()), false)
+      OR EXISTS (
+        SELECT 1 FROM public.communities AS community
+        WHERE community.id = community_messages.community_id
+          AND community.status = 'active'
+          AND community.institution_id = (SELECT private.current_active_institution_id())
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS hardening_community_messages_select_institution ON public.community_messages;
+CREATE POLICY hardening_community_messages_select_institution
+  ON public.community_messages AS RESTRICTIVE FOR SELECT TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR EXISTS (
+      SELECT 1 FROM public.communities AS community
+      WHERE community.id = community_messages.community_id
+        AND community.status = 'active'
+        AND community.institution_id = (SELECT private.current_active_institution_id())
+    )
+  );
+
+DROP POLICY IF EXISTS ct_admin_manage_community_posts_update ON public.community_posts;
+CREATE POLICY ct_admin_manage_community_posts_update
+  ON public.community_posts FOR UPDATE TO authenticated
+  USING (COALESCE((SELECT public.is_admin()), false))
+  WITH CHECK (COALESCE((SELECT public.is_admin()), false));
+
+DROP POLICY IF EXISTS ct_admin_manage_community_posts_delete ON public.community_posts;
+CREATE POLICY ct_admin_manage_community_posts_delete
+  ON public.community_posts FOR DELETE TO authenticated
+  USING (COALESCE((SELECT public.is_admin()), false));
+
+DROP POLICY IF EXISTS ct_admin_manage_community_comments_update ON public.community_comments;
+CREATE POLICY ct_admin_manage_community_comments_update
+  ON public.community_comments FOR UPDATE TO authenticated
+  USING (COALESCE((SELECT public.is_admin()), false))
+  WITH CHECK (COALESCE((SELECT public.is_admin()), false));
+
+DROP POLICY IF EXISTS ct_admin_manage_community_comments_delete ON public.community_comments;
+CREATE POLICY ct_admin_manage_community_comments_delete
+  ON public.community_comments FOR DELETE TO authenticated
+  USING (COALESCE((SELECT public.is_admin()), false));
+
+DROP POLICY IF EXISTS ct_admin_manage_community_reactions_delete ON public.community_reactions;
+CREATE POLICY ct_admin_manage_community_reactions_delete
+  ON public.community_reactions FOR DELETE TO authenticated
   USING (COALESCE((SELECT public.is_admin()), false));
 
 -- Community content remains publicly readable under existing SELECT policies,
@@ -212,12 +328,12 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.set_listing_inventory(uuid, integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.set_listing_inventory(uuid, integer) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.set_listing_inventory(uuid, integer) TO authenticated;
 
 -- Guest orders are isolated from the authenticated seller-order workflow.
--- Buyers receive a random tracking token once; only its MD5 digest is stored.
--- The token itself has 256 bits of entropy and cannot be guessed from an order number.
+-- Buyers receive a random UUID tracking token once; only its MD5 digest is stored.
+-- The token has 122 bits of randomness and cannot be guessed from an order number.
 CREATE SEQUENCE IF NOT EXISTS public.ct_guest_order_number_seq;
 
 CREATE TABLE IF NOT EXISTS public.guest_orders (
@@ -337,6 +453,9 @@ BEGIN
     RETURN;
   END IF;
 
+  -- Serialize per-phone requests before checking the basic order throttle.
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_phone, 0));
+
   IF (
     SELECT count(*)
     FROM public.guest_orders
@@ -345,10 +464,6 @@ BEGIN
   ) >= 4 THEN
     RAISE EXCEPTION 'ORDER_RATE_LIMITED' USING ERRCODE = 'P0001';
   END IF;
-
-  -- Serialize per-phone requests so simultaneous retries cannot bypass the
-  -- basic abuse throttle through concurrent transactions.
-  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_phone, 0));
 
   SELECT * INTO v_listing
   FROM public.listings AS listing
@@ -377,7 +492,7 @@ BEGIN
     quantity, item_unit_price, item_subtotal, total_amount,
     guest_name, guest_phone, campus, fulfillment_method, dropoff_location
   ) VALUES (
-    p_idempotency_key, v_token_hash, v_listing.id, v_listing.seller_id,
+    p_idempotency_key, v_token_hash, v_listing.id, COALESCE(v_listing.seller_id, v_listing.user_id),
     v_listing.title, v_listing.condition::text, v_listing.category,
     p_quantity, v_listing.price, v_listing.price * p_quantity, v_listing.price * p_quantity,
     btrim(p_guest_name), v_phone, btrim(p_campus), p_fulfillment_method,
