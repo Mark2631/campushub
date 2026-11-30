@@ -32,7 +32,7 @@ test('management alone controls catalogue records and seller accounts are suspen
   assert.match(guest, /CREATE POLICY ct_admin_only_listings_insert[\s\S]*?public\.is_admin\(\)/i);
   assert.match(guest, /CREATE POLICY ct_admin_only_listings_update[\s\S]*?public\.is_admin\(\)/i);
   assert.match(guest, /CREATE POLICY ct_admin_only_businesses_insert[\s\S]*?public\.is_admin\(\)/i);
-  assert.match(guest, /ct_admin_only_.*community_posts.*insert/i);
+  assert.match(guest, /'community_posts'[\s\S]*?'community_comments'[\s\S]*?'community_reactions'[\s\S]*?'community_messages'/i);
   assert.doesNotMatch(guest, /DELETE FROM public\.profiles/i);
   assert.doesNotMatch(guest, /DELETE FROM public\.listings/i);
 });
@@ -55,6 +55,9 @@ test('guest checkout creates a pending cash-on-delivery order and protects track
   assert.match(migration, /'pending_confirmation'/);
   assert.match(admin, /from\('guest_orders'\)/);
   assert.match(admin, /order_status/);
+  assert.match(admin, /confirmed_total/);
+  assert.match(admin, /WhatsApp buyer/);
+  assert.match(admin, /Condition confirmed with supplier/);
 });
 
 test('supplier onboarding is management-led and buyers do not need profiles or seller dashboards', async () => {
@@ -77,9 +80,14 @@ test('public community reading remains available while all community publishing 
   const original = await read('../supabase/migrations/20261115103000_managed_marketplace_and_conversations.sql');
   const directory = await read('../app/community/page.tsx');
   assert.match(original, /SET posting_mode = 'admin_only'/);
-  assert.match(migration, /ct_admin_only_.*community_posts.*insert/);
-  assert.match(migration, /ct_admin_only_.*community_comments.*insert/);
+  assert.match(migration, /CREATE POLICY %I ON public\.%I AS RESTRICTIVE FOR INSERT TO authenticated/i);
+  assert.match(migration, /CREATE POLICY %I ON public\.%I AS RESTRICTIVE FOR UPDATE TO authenticated/i);
   assert.match(directory, /getCommunities/);
+  assert.doesNotMatch(directory, /AuthPromptModal|handleFollow|Follow official/);
+  const group = await read('../app/community/[groupId]/page.tsx');
+  assert.match(group, /createCommunityPost/);
+  assert.match(group, /isAdmin \?/);
+  assert.doesNotMatch(group, /addCommunityComment|reactToCommunityPost|handleFollow/);
   assert.doesNotMatch(directory, /Request a community|createCommunityRequest/);
   assert.match(original, /REVOKE ALL ON FUNCTION public\.get_listing_seller_whatsapp/);
   assert.match(original, /GRANT EXECUTE ON FUNCTION public\.get_campustrader_whatsapp\(\) TO anon, authenticated/);
