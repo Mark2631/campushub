@@ -259,11 +259,13 @@ export default function Home() {
 
   const sectionBuckets = useMemo(() => {
     const twoDaysAgo = currentTime - 2 * 24 * 60 * 60 * 1000;
+    const isCurrentlySponsored = (listing: Listing) => listing.is_sponsored === true
+      && (!listing.sponsored_until || new Date(listing.sponsored_until).getTime() > currentTime);
 
     const recent = [...filteredListings]
       .filter((listing) => {
         const createdAt = new Date(listing.created_at).getTime();
-        return Number.isFinite(createdAt) && createdAt >= twoDaysAgo;
+        return !isCurrentlySponsored(listing) && Number.isFinite(createdAt) && createdAt >= twoDaysAgo;
       })
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
       .slice(0, 12);
@@ -278,11 +280,11 @@ export default function Home() {
       .slice(0, 12);
 
     const services = filteredListings
-      .filter((listing) => listingBelongsToCategory(listing, 'Services'))
+      .filter((listing) => !isCurrentlySponsored(listing) && listingBelongsToCategory(listing, 'Services'))
       .slice(0, 8);
 
     const refurbished = filteredListings
-      .filter((listing) => listingBelongsToCategory(listing, 'Refurbished'))
+      .filter((listing) => !isCurrentlySponsored(listing) && listingBelongsToCategory(listing, 'Refurbished'))
       .slice(0, 8);
 
     return { recent, sponsored, services, refurbished };
@@ -346,7 +348,7 @@ export default function Home() {
   const listingsForCategorySection = (category: string) => {
     if (category === 'Services') return sectionBuckets.services;
     if (category === 'Refurbished') return sectionBuckets.refurbished;
-    return filteredListings.filter((listing) => listingBelongsToCategory(listing, category)).slice(0, 8);
+    return filteredListings.filter((listing) => listing.is_sponsored !== true || (listing.sponsored_until && new Date(listing.sponsored_until).getTime() <= currentTime)).filter((listing) => listingBelongsToCategory(listing, category)).slice(0, 8);
   };
 
   return (
