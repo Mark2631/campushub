@@ -42,6 +42,13 @@ export interface Listing {
   sellerAvatarUrl?: string | null;
   sellerPhoneNumber?: string | null;
   businessDeliveryAvailable?: boolean;
+  specifications?: string | null;
+  delivery_fee?: number | null;
+  estimated_delivery?: string | null;
+  return_policy?: string | null;
+  last_stock_confirmed_at?: string | null;
+  is_sponsored?: boolean;
+  sponsored_until?: string | null;
 }
 
 type ListingRow = Omit<Listing, 'sellerName' | 'sellerType' | 'badgeType' | 'sellerSince'>;
@@ -201,16 +208,55 @@ function normalizeListingRow(row: Partial<ListingRow>): ListingRow {
     campus: row.campus || DEFAULT_CAMPUS,
     created_at: row.created_at || new Date().toISOString(),
     updated_at: row.updated_at || row.created_at || new Date().toISOString(),
+    specifications: row.specifications ?? null,
+    delivery_fee: row.delivery_fee == null ? null : Number(row.delivery_fee),
+    estimated_delivery: row.estimated_delivery ?? null,
+    return_policy: row.return_policy ?? null,
+    last_stock_confirmed_at: row.last_stock_confirmed_at ?? null,
+    is_sponsored: Boolean(row.is_sponsored),
+    sponsored_until: row.sponsored_until ?? null,
   };
 }
 
 async function enrichListingsWithDeadline(rows: ListingRow[]): Promise<Listing[]> {
   if (!rows.length) return [];
   // Listing cards must not disappear when seller profile enrichment is slow.
-  return Promise.race([
+  const enriched = await Promise.race([
     enrichListings(rows),
     new Promise<Listing[]>((resolve) => setTimeout(() => resolve(rows as Listing[]), 2500)),
   ]);
+
+  // Optional merchandising and trust fields are loaded separately so older
+  // Supabase projects keep serving the marketplace until the migration lands.
+  try {
+    const ids = rows.map((row) => row.id).filter(Boolean);
+    const metadataRequest = supabase
+      .from('listings')
+      .select('id, specifications, delivery_fee, estimated_delivery, return_policy, last_stock_confirmed_at, is_sponsored, sponsored_until')
+      .in('id', ids);
+    const { data, error } = await Promise.race([
+      metadataRequest,
+      new Promise<{ data: null; error: Error }>((resolve) => setTimeout(() => resolve({ data: null, error: new Error('Listing metadata timed out') }), 1800)),
+    ]);
+    if (error || !data) return enriched;
+    const metadataById = new Map(data.map((item: Record<string, unknown>) => [String(item.id), item]));
+    return enriched.map((listing) => {
+      const metadata = metadataById.get(listing.id);
+      if (!metadata) return listing;
+      return {
+        ...listing,
+        specifications: typeof metadata.specifications === 'string' ? metadata.specifications : null,
+        delivery_fee: metadata.delivery_fee == null ? null : Number(metadata.delivery_fee),
+        estimated_delivery: typeof metadata.estimated_delivery === 'string' ? metadata.estimated_delivery : null,
+        return_policy: typeof metadata.return_policy === 'string' ? metadata.return_policy : null,
+        last_stock_confirmed_at: typeof metadata.last_stock_confirmed_at === 'string' ? metadata.last_stock_confirmed_at : null,
+        is_sponsored: metadata.is_sponsored === true,
+        sponsored_until: typeof metadata.sponsored_until === 'string' ? metadata.sponsored_until : null,
+      };
+    });
+  } catch {
+    return enriched;
+  }
 }
 
 export async function getListings(limit = 20, offset = 0, institution: string = DEFAULT_CAMPUS) {
