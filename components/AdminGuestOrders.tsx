@@ -83,7 +83,7 @@ export default function AdminGuestOrders() {
       setFinalTotals(Object.fromEntries(enrichedRows.map((row) => [row.id, row.confirmed_total == null ? '' : String(row.confirmed_total)])));
       setConditions(Object.fromEntries(enrichedRows.map((row) => [row.id, row.confirmed_condition || ''])));
       setHandover(Object.fromEntries(enrichedRows.map((row) => [row.id, row.confirmed_handover_details || ''])));
-      setDeliveryFees(Object.fromEntries(enrichedRows.map((row) => [row.id, row.delivery_fee ? String(row.delivery_fee) : ''])));
+      setDeliveryFees(Object.fromEntries(enrichedRows.map((row) => [row.id, row.confirmed_total == null ? '' : String(row.delivery_fee)])));
     }
     setLoading(false);
   }, []);
