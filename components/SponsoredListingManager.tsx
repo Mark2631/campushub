@@ -12,10 +12,7 @@ export default function SponsoredListingManager({ listingId, isSponsored }: { li
   const [status, setStatus] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!user) {
-      setIsAdmin(false);
-      return;
-    }
+    if (!user) return;
     let active = true;
     void supabase.rpc('is_admin').then(({ data, error }) => {
       if (active) setIsAdmin(!error && data === true);
@@ -23,7 +20,7 @@ export default function SponsoredListingManager({ listingId, isSponsored }: { li
     return () => { active = false; };
   }, [user]);
 
-  if (!isAdmin) return null;
+  if (!user || !isAdmin) return null;
 
   const updatePlacement = async (days: number) => {
     if (busy) return;
