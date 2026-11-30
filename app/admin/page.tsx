@@ -465,7 +465,7 @@ export default function AdminPage() {
     }
     const isPhysicalProduct = listing.listing_type === 'PHYSICAL_PRODUCT';
     const hasRealPhoto = Array.isArray(listing.media_urls)
-      && listing.media_urls.some((url) => typeof url === 'string' && /^https?:\\/\\//i.test(url));
+      && listing.media_urls.some((url) => typeof url === 'string' && (url.startsWith('https://') || url.startsWith('http://')));
     if (isPhysicalProduct && !hasRealPhoto) {
       const text = 'A physical product needs at least one real product photo before management can publish it.';
       setMessage({ type: 'error', text });
