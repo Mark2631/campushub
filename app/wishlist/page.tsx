@@ -57,6 +57,8 @@ export default function WishlistPage() {
     setLoading(false);
   }, []);
 
+  // Load guest wishlist details after the browser has mounted.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void load(); }, [load]);
 
   function remove(id: string) {
