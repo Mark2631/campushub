@@ -110,6 +110,8 @@ export default async function ListingPage({ params }: Props) {
     day: 'numeric',
   });
   const mediaUrls = Array.isArray(listing.media_urls) ? listing.media_urls : [];
+  const lastStockConfirmedAt = listing.last_stock_confirmed_at ? new Date(listing.last_stock_confirmed_at) : null;
+  const stockNeedsConfirmation = !lastStockConfirmedAt || !Number.isFinite(lastStockConfirmedAt.getTime()) || Date.now() - lastStockConfirmedAt.getTime() > 48 * 60 * 60 * 1000;
   const productImages = mediaUrls.filter((item): item is string => typeof item === 'string' && (item.startsWith('https://') || item.startsWith('http://')));
   const conditionUrl = listing.condition === 'new'
     ? 'https://schema.org/NewCondition'
@@ -248,6 +250,46 @@ export default async function ListingPage({ params }: Props) {
                     This item is published through the CampusTrader catalogue. We confirm supplier availability, final price and condition before accepting your order.
                   </p>
                 </div>
+
+                <section className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+                  <h2 className="text-base font-bold text-gray-900 dark:text-white">Delivery, inspection & returns</h2>
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400">Fulfilment</p>
+                    <p className="mt-1 text-sm leading-6 text-gray-700 dark:text-zinc-300">
+                      Campus collection is the standard option. {listing.businessDeliveryAvailable
+                        ? 'Delivery is available for this supplier; management will confirm the fee, location and timing before confirming your order.'
+                        : 'Delivery has not been confirmed for this product. Ask management before relying on delivery.'}
+                    </p>
+                  </div>
+                  <div className="border-t border-gray-100 pt-3 dark:border-zinc-800">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400">Stock status</p>
+                    <p className="mt-1 text-sm leading-6 text-gray-700 dark:text-zinc-300">
+                      {lastStockConfirmedAt && Number.isFinite(lastStockConfirmedAt.getTime())
+                        ? stockNeedsConfirmation
+                          ? `Last supplier stock confirmation: ${lastStockConfirmedAt.toLocaleString('en-KE')}. Management will reconfirm availability before accepting your order.`
+                          : `Supplier stock last confirmed: ${lastStockConfirmedAt.toLocaleString('en-KE')}.`
+                        : 'Live stock has not yet been reconfirmed. Management checks availability before confirming your order.'}
+                    </p>
+                  </div>
+                  {listing.specifications ? (
+                    <div className="border-t border-gray-100 pt-3 dark:border-zinc-800">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400">Product specifications</p>
+                      <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-gray-700 dark:text-zinc-300">{listing.specifications}</p>
+                    </div>
+                  ) : null}
+                  <div className="border-t border-gray-100 pt-3 dark:border-zinc-800">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-400">Returns & inspection</p>
+                    <p className="mt-1 text-sm leading-6 text-gray-700 dark:text-zinc-300">
+                      {listing.return_policy || 'Inspect the item at collection or handover. Ask management to confirm the applicable return terms before the order is confirmed.'}
+                    </p>
+                  </div>
+                  {listing.delivery_fee != null && listing.delivery_fee > 0 ? (
+                    <p className="text-xs text-gray-500 dark:text-zinc-400">Indicative delivery fee: KSh {listing.delivery_fee.toLocaleString('en-KE')}. The final fee is confirmed by management.</p>
+                  ) : null}
+                  {listing.estimated_delivery ? (
+                    <p className="text-xs text-gray-500 dark:text-zinc-400">Estimated delivery: {listing.estimated_delivery}. Timing is confirmed with management.</p>
+                  ) : null}
+                </section>
 
                 <div className="flex flex-col gap-3">
                   {listing.status === 'sold' ? (
