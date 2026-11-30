@@ -10,6 +10,7 @@ export const dynamic = 'force-dynamic';
 const staticPages: MetadataRoute.Sitemap = [
   { url: `${siteUrl}/` },
   { url: `${siteUrl}/community` },
+  { url: `${siteUrl}/services` },
   { url: `${siteUrl}/help` },
   { url: `${siteUrl}/sell` },
 ];
