@@ -219,7 +219,8 @@ BEGIN
     'community_posts',
     'community_comments',
     'community_reactions',
-    'community_messages'
+    'community_messages',
+    'community_members'
   ] LOOP
     FOREACH policy_name IN ARRAY ARRAY['insert', 'update', 'delete'] LOOP
       EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I',
@@ -330,6 +331,46 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.set_listing_inventory(uuid, integer) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.set_listing_inventory(uuid, integer) TO authenticated;
+
+-- Legacy seller inventory reads are no longer available to suspended sellers.
+CREATE OR REPLACE FUNCTION public.get_listing_inventory(p_listing_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_total integer;
+  v_reserved integer;
+  v_sold integer;
+BEGIN
+  IF auth.uid() IS NULL OR NOT COALESCE(public.is_admin(), false) THEN
+    RAISE EXCEPTION 'ADMIN_REQUIRED' USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.listings AS listing WHERE listing.id = p_listing_id
+  ) THEN
+    RAISE EXCEPTION 'LISTING_NOT_FOUND' USING ERRCODE = 'P0002';
+  END IF;
+
+  SELECT inventory.total_quantity, inventory.reserved_quantity, inventory.sold_quantity
+  INTO v_total, v_reserved, v_sold
+  FROM private.listing_inventory AS inventory
+  WHERE inventory.listing_id = p_listing_id;
+
+  RETURN jsonb_build_object(
+    'listing_id', p_listing_id,
+    'total_quantity', COALESCE(v_total, 0),
+    'reserved_quantity', COALESCE(v_reserved, 0),
+    'sold_quantity', COALESCE(v_sold, 0)
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.get_listing_inventory(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_listing_inventory(uuid) TO authenticated;
 
 -- Guest orders are isolated from the authenticated seller-order workflow.
 -- Buyers receive a random UUID tracking token once; only its MD5 digest is stored.
