@@ -2,65 +2,32 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, MessageCircle, PlusCircle, User, Users } from 'lucide-react';
-import { useState } from 'react';
+import { Home, PackageSearch, Users, Shield } from 'lucide-react';
 import useUser from '../hooks/useUser';
-import AuthPromptModal from './AuthPromptModal';
-
-const navItems = [
-  { href: '/', label: 'Home', Icon: Home },
-  { href: '/sell', label: 'Submit', Icon: PlusCircle },
-  { href: '/messages', label: 'Messages', Icon: MessageCircle },
-  { href: '/community', label: 'Community', Icon: Users },
-  { href: '/profile', label: 'Profile', Icon: User },
-];
 
 export default function BottomNav() {
   const pathname = usePathname();
-  const { user, loading } = useUser();
-  const [authPrompt, setAuthPrompt] = useState<string | null>(null);
+  const { isAdmin } = useUser();
+  const items = [
+    { href: '/', label: 'Browse', Icon: Home },
+    { href: '/orders', label: 'Orders', Icon: PackageSearch },
+    { href: '/community', label: 'Community', Icon: Users },
+    ...(isAdmin ? [{ href: '/admin', label: 'Manage', Icon: Shield }] : []),
+  ];
 
   return (
-    <>
-      <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 shadow-lg backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 dark:shadow-black/50">
-        <div className="mx-auto max-w-6xl px-2 sm:px-4">
-          <div className="flex items-center justify-around">
-            {navItems.map((item) => {
-              const isActive = item.href === pathname || (item.href !== '/' && pathname.startsWith(item.href));
-              const Icon = item.Icon;
-              const isProtected = item.href === '/sell' || item.href === '/messages' || item.href === '/profile';
-              const className = `flex-1 px-1 py-3 text-center transition-colors sm:py-4 ${
-                isActive
-                  ? 'text-blue-600 dark:text-blue-400 border-t-2 border-blue-600 dark:border-blue-400'
-                  : 'text-slate-600 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400'
-              }`;
-              const content = (
-                <>
-                  <span className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-700 sm:h-10 sm:w-10 dark:bg-slate-900 dark:text-slate-200">
-                    <Icon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
-                  </span>
-                  <p className="mt-1 text-xs font-semibold sm:text-sm">{item.label}</p>
-                </>
-              );
-
-              if (isProtected && !loading && !user) {
-                return (
-                  <button key={item.href} type="button" onClick={() => setAuthPrompt(item.href)} className={className}>
-                    {content}
-                  </button>
-                );
-              }
-
-              return (
-                <Link key={item.href} href={item.href} className={className}>
-                  {content}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      </nav>
-      <AuthPromptModal open={Boolean(authPrompt)} next={authPrompt || '/'} onClose={() => setAuthPrompt(null)} />
-    </>
+    <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 shadow-lg backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
+      <div className="mx-auto flex max-w-3xl items-center justify-around px-2 pb-[env(safe-area-inset-bottom)]">
+        {items.map(({ href, label, Icon }) => {
+          const active = href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+          return (
+            <Link key={href} href={href} aria-current={active ? 'page' : undefined} className={`flex min-w-0 flex-1 flex-col items-center gap-1 px-2 py-3 text-xs font-semibold transition-colors ${active ? 'text-blue-600 dark:text-blue-300' : 'text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-300'}`}>
+              <Icon className="h-5 w-5" aria-hidden="true" />
+              <span>{label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
   );
 }
