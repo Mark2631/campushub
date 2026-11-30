@@ -9,6 +9,7 @@ type Props = {
   listingTitle: string;
   listingPrice: number;
   listingCampus: string;
+  deliveryAvailable?: boolean;
 };
 
 type CreatedGuestOrder = {
@@ -21,7 +22,7 @@ function money(value: number) {
   return `KSh ${value.toLocaleString('en-KE', { maximumFractionDigits: 2 })}`;
 }
 
-export default function BuyOrderButton({ listingId, listingTitle, listingPrice, listingCampus }: Props) {
+export default function BuyOrderButton({ listingId, listingTitle, listingPrice, listingCampus, deliveryAvailable = false }: Props) {
   const [open, setOpen] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [name, setName] = useState('');
@@ -152,10 +153,14 @@ export default function BuyOrderButton({ listingId, listingTitle, listingPrice, 
                   <input type="radio" checked={fulfillment === 'campus_collection'} onChange={() => setFulfillment('campus_collection')} className="mt-1" />
                   <span><strong className="block">Campus collection</strong><span className="text-xs text-slate-500 dark:text-slate-400">Management will confirm the collection point and time.</span></span>
                 </label>
-                <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700">
-                  <input type="radio" checked={fulfillment === 'delivery_requested'} onChange={() => setFulfillment('delivery_requested')} className="mt-1" />
-                  <span><strong className="block">Request delivery</strong><span className="text-xs text-slate-500 dark:text-slate-400">Delivery is subject to availability and a confirmed fee.</span></span>
-                </label>
+                {deliveryAvailable ? (
+                  <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700">
+                    <input type="radio" checked={fulfillment === 'delivery_requested'} onChange={() => setFulfillment('delivery_requested')} className="mt-1" />
+                    <span><strong className="block">Request delivery</strong><span className="text-xs text-slate-500 dark:text-slate-400">This supplier lists delivery. Management confirms the route and fee.</span></span>
+                  </label>
+                ) : (
+                  <p className="rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-500 dark:bg-slate-800 dark:text-slate-400">Campus collection is the available handover option shown for this item. Contact management if you need to discuss another arrangement.</p>
+                )}
               </fieldset>
               {fulfillment === 'delivery_requested' ? (
                 <label className="grid gap-1 text-sm font-semibold">Delivery landmark
