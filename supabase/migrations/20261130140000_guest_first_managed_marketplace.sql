@@ -77,6 +77,23 @@ ALTER TABLE public.communities
   ALTER COLUMN posting_mode SET DEFAULT 'admin_only';
 UPDATE public.communities SET posting_mode = 'admin_only';
 
+-- Preserve historic community content but remove student-authored material
+-- from the public channels until management has reviewed it.
+UPDATE public.community_posts AS post
+SET status = 'hidden',
+    updated_at = now()
+WHERE post.status = 'active'
+  AND NOT EXISTS (
+    SELECT 1
+    FROM public.profiles AS profile
+    JOIN public.admins AS admin ON lower(admin.email) = lower(profile.email)
+    WHERE profile.id = post.author_id
+  );
+
+UPDATE public.community_comments
+SET status = 'hidden'
+WHERE status = 'active';
+
 DO $block$
 DECLARE
   target_table text;
@@ -329,6 +346,10 @@ BEGIN
     RAISE EXCEPTION 'ORDER_RATE_LIMITED' USING ERRCODE = 'P0001';
   END IF;
 
+  -- Serialize per-phone requests so simultaneous retries cannot bypass the
+  -- basic abuse throttle through concurrent transactions.
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_phone, 0));
+
   SELECT * INTO v_listing
   FROM public.listings AS listing
   WHERE listing.id = p_listing_id
@@ -336,6 +357,7 @@ BEGIN
     AND listing.moderation_status = 'safe'
     AND listing.deleted_at IS NULL
     AND listing.listing_type = 'PHYSICAL_PRODUCT'
+    AND listing.condition IS NOT NULL
     AND listing.price IS NOT NULL
     AND listing.price > 0;
 
