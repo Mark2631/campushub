@@ -91,6 +91,8 @@ export default function AdminGuestOrders() {
     setLoading(false);
   }, []);
 
+  // Load the management order queue after authorization and mount.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void load(); }, [load]);
 
   async function updateOrder(order: GuestOrder, nextStatus: string) {
