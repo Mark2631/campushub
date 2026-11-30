@@ -81,6 +81,23 @@ export default function AdminGuestOrders() {
     const condition = (conditions[order.id] || '').trim();
     const handoverDetails = (handover[order.id] || '').trim();
 
+    if (['ready_for_collection', 'out_for_delivery'].includes(nextStatus) && order.order_status !== 'confirmed') {
+      setError('Confirm the supplier, condition, price and handover terms before preparing the order.');
+      return;
+    }
+    if (nextStatus === 'completed' && !['ready_for_collection', 'out_for_delivery'].includes(order.order_status)) {
+      setError('Mark the order ready for collection or out for delivery before completing it.');
+      return;
+    }
+    if (nextStatus === 'ready_for_collection' && order.fulfillment_method !== 'campus_collection') {
+      setError('This buyer requested delivery. Use Out for delivery after confirming the delivery details.');
+      return;
+    }
+    if (nextStatus === 'out_for_delivery' && order.fulfillment_method !== 'delivery_requested') {
+      setError('This buyer requested campus collection. Use Ready for collection.');
+      return;
+    }
+
     if (['confirmed', 'ready_for_collection', 'out_for_delivery', 'completed'].includes(nextStatus)) {
       if (!finalTotals[order.id]?.trim() || !Number.isFinite(total) || total <= 0 || !condition || handoverDetails.length < 4 || !deliveryFees[order.id]?.trim() || !Number.isFinite(fee) || fee < 0) {
         setError('Before confirming or progressing this order, enter a valid final total, verified condition, handover details and delivery fee.');
