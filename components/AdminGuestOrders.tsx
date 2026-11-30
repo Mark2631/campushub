@@ -64,10 +64,10 @@ export default function AdminGuestOrders() {
       const rows = (data || []) as GuestOrder[];
       setOrders(rows);
       setNotes(Object.fromEntries(rows.map((row) => [row.id, row.management_note || ''])));
-      setFinalTotals(Object.fromEntries(rows.map((row) => [row.id, String(row.confirmed_total ?? row.total_amount)])));
-      setConditions(Object.fromEntries(rows.map((row) => [row.id, row.confirmed_condition || row.listing_condition_snapshot || ''])));
+      setFinalTotals(Object.fromEntries(rows.map((row) => [row.id, row.confirmed_total == null ? '' : String(row.confirmed_total)])));
+      setConditions(Object.fromEntries(rows.map((row) => [row.id, row.confirmed_condition || ''])));
       setHandover(Object.fromEntries(rows.map((row) => [row.id, row.confirmed_handover_details || (row.fulfillment_method === 'campus_collection' ? 'Campus collection point to be confirmed' : 'Delivery to be confirmed')])));
-      setDeliveryFees(Object.fromEntries(rows.map((row) => [row.id, String(row.delivery_fee || 0)])));
+      setDeliveryFees(Object.fromEntries(rows.map((row) => [row.id, row.delivery_fee ? String(row.delivery_fee) : ''])));
     }
     setLoading(false);
   }, []);
@@ -82,7 +82,7 @@ export default function AdminGuestOrders() {
     const handoverDetails = (handover[order.id] || '').trim();
 
     if (['confirmed', 'ready_for_collection', 'out_for_delivery', 'completed'].includes(nextStatus)) {
-      if (!Number.isFinite(total) || total <= 0 || !condition || handoverDetails.length < 4 || !Number.isFinite(fee) || fee < 0) {
+      if (!finalTotals[order.id]?.trim() || !Number.isFinite(total) || total <= 0 || !condition || handoverDetails.length < 4 || !deliveryFees[order.id]?.trim() || !Number.isFinite(fee) || fee < 0) {
         setError('Before confirming or progressing this order, enter a valid final total, verified condition, handover details and delivery fee.');
         return;
       }
@@ -159,7 +159,7 @@ export default function AdminGuestOrders() {
                   </select>
                 </label>
                 <label className="grid gap-1 text-xs font-semibold text-zinc-400">Confirmed collection point / delivery details
-                  <input value={handover[order.id] || ''} onChange={(event) => setHandover((current) => ({ ...current, [order.id]: event.target.value }))} placeholder="Exact meeting point or delivery arrangement" className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm font-normal text-white outline-none focus:border-blue-500" />
+                  <input value={handover[order.id] || ''} onChange={(event) => setHandover((current) => ({ ...current, [order.id]: event.target.value }))} placeholder="Enter the agreed collection point or delivery arrangement" className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm font-normal text-white outline-none focus:border-blue-500" />
                 </label>
               </div>
               <label className="mt-3 grid gap-1 text-xs font-semibold text-zinc-400">Internal management note
