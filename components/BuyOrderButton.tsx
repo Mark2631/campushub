@@ -68,6 +68,7 @@ export default function BuyOrderButton({ listingId, listingTitle, listingPrice, 
         const message = rpcError.message || '';
         if (message.includes('LISTING_NOT_AVAILABLE')) setError('This item is no longer available. Contact CampusTrader to confirm alternatives.');
         else if (message.includes('ORDER_RATE_LIMITED')) setError('Too many order attempts from this number. Please try again later.');
+        else if (message.includes('DELIVERY_NOT_AVAILABLE')) setError('Delivery is not currently available for this item. Choose campus collection instead.');
         else if (message.includes('INVALID_KENYAN_PHONE_NUMBER')) setError('Enter a valid Kenyan phone number.');
         else setError('We could not place the order. Please check your details and try again.');
         return;
