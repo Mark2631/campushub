@@ -88,6 +88,32 @@ CREATE POLICY ct_admin_select_all_businesses
   ON public.businesses FOR SELECT TO authenticated
   USING (COALESCE((SELECT public.is_admin()), false));
 
+-- Existing authenticated sessions receive the same public catalogue as guests.
+-- Keep private business contact data protected by the existing anonymous deny
+-- policy and expose only active business records to signed-in readers.
+DROP POLICY IF EXISTS hardening_businesses_select_scoped ON public.businesses;
+CREATE POLICY hardening_businesses_select_scoped
+  ON public.businesses FOR SELECT TO authenticated
+  USING (COALESCE((SELECT public.is_admin()), false) OR status = 'active');
+
+DROP POLICY IF EXISTS hardening_businesses_select_institution ON public.businesses;
+CREATE POLICY hardening_businesses_select_institution
+  ON public.businesses AS RESTRICTIVE FOR SELECT TO authenticated
+  USING (COALESCE((SELECT public.is_admin()), false) OR status = 'active');
+
+DROP POLICY IF EXISTS hardening_listings_select_scoped ON public.listings;
+CREATE POLICY hardening_listings_select_scoped
+  ON public.listings AS RESTRICTIVE FOR SELECT TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR (
+      status = 'active'::public.listing_status
+      AND deleted_at IS NULL
+      AND hidden_at IS NULL
+      AND moderation_status = 'safe'
+    )
+  );
+
 -- Only administrators can create, edit or delete catalogue records.
 DROP POLICY IF EXISTS ct_admin_only_listings_insert ON public.listings;
 CREATE POLICY ct_admin_only_listings_insert
@@ -194,7 +220,94 @@ CREATE POLICY ct_admin_manage_community_reactions_delete
   ON public.community_reactions FOR DELETE TO authenticated
   USING (COALESCE((SELECT public.is_admin()), false));
 
--- Community content remains publicly readable under existing SELECT policies,
+-- Public community reading must work identically for guests and existing
+-- authenticated accounts, regardless of the campus selected in an old session.
+DROP POLICY IF EXISTS hardening_communities_select_scoped ON public.communities;
+CREATE POLICY hardening_communities_select_scoped
+  ON public.communities FOR SELECT TO authenticated
+  USING (COALESCE((SELECT public.is_admin()), false) OR status = 'active');
+
+DROP POLICY IF EXISTS hardening_communities_select_institution ON public.communities;
+CREATE POLICY hardening_communities_select_institution
+  ON public.communities AS RESTRICTIVE FOR SELECT TO authenticated
+  USING (COALESCE((SELECT public.is_admin()), false) OR status = 'active');
+
+DROP POLICY IF EXISTS community_posts_public_active_read_authenticated ON public.community_posts;
+CREATE POLICY community_posts_public_active_read_authenticated
+  ON public.community_posts FOR SELECT TO authenticated
+  USING (
+    status = 'active'
+    AND EXISTS (
+      SELECT 1 FROM public.communities AS community
+      WHERE community.id = community_posts.community_id
+        AND community.status = 'active'
+    )
+  );
+
+DROP POLICY IF EXISTS hardening_community_posts_select_institution ON public.community_posts;
+CREATE POLICY hardening_community_posts_select_institution
+  ON public.community_posts AS RESTRICTIVE FOR SELECT TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR (
+      status = 'active'
+      AND EXISTS (
+        SELECT 1 FROM public.communities AS community
+        WHERE community.id = community_posts.community_id
+          AND community.status = 'active'
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS community_comments_public_active_read ON public.community_comments;
+CREATE POLICY community_comments_public_active_read
+  ON public.community_comments FOR SELECT TO anon
+  USING (
+    status = 'active'
+    AND EXISTS (
+      SELECT 1
+      FROM public.community_posts AS post
+      JOIN public.communities AS community ON community.id = post.community_id
+      WHERE post.id = community_comments.post_id
+        AND post.status = 'active'
+        AND community.status = 'active'
+    )
+  );
+
+DROP POLICY IF EXISTS community_comments_public_active_read_authenticated ON public.community_comments;
+CREATE POLICY community_comments_public_active_read_authenticated
+  ON public.community_comments FOR SELECT TO authenticated
+  USING (
+    status = 'active'
+    AND EXISTS (
+      SELECT 1
+      FROM public.community_posts AS post
+      JOIN public.communities AS community ON community.id = post.community_id
+      WHERE post.id = community_comments.post_id
+        AND post.status = 'active'
+        AND community.status = 'active'
+    )
+  );
+
+DROP POLICY IF EXISTS hardening_community_comments_select_institution ON public.community_comments;
+CREATE POLICY hardening_community_comments_select_institution
+  ON public.community_comments AS RESTRICTIVE FOR SELECT TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR (
+      status = 'active'
+      AND EXISTS (
+        SELECT 1
+        FROM public.community_posts AS post
+        JOIN public.communities AS community ON community.id = post.community_id
+        WHERE post.id = community_comments.post_id
+          AND post.status = 'active'
+          AND community.status = 'active'
+      )
+    )
+  );
+
+-- Community content remains publicly readable under active-status policies,
 -- while publishing, comments, reactions and chat are management-controlled.
 ALTER TABLE public.communities
   ALTER COLUMN posting_mode SET DEFAULT 'admin_only';
