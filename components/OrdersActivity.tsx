@@ -44,13 +44,19 @@ const prettyOrderMilestone = (value?: string | null) => {
   const state = normalizeState(value);
   const milestones: Record<string, string> = {
     SELLER_ACCEPTED: 'Order accepted',
+    ORDER_ACCEPTED: 'Order accepted',
     ACCEPTED: 'Order accepted',
     RIDER_ASSIGNED: 'Rider assigned',
+    RIDER_ASSIGNMENT: 'Rider assigned',
+    MANUAL_DELIVERY_ASSIGNED: 'Rider assigned',
     DISPATCH_CONFIRMED: 'Rider assigned',
     DISPATCHED: 'Rider dispatched',
     PICKED_UP: 'Item picked up',
+    PICKUP_CONFIRMED: 'Item picked up',
     IN_TRANSIT: 'On the way',
     DELIVERED: 'Delivered',
+    DELIVERY_COMPLETED: 'Delivered',
+    ORDER_DELIVERED: 'Delivered',
     BUYER_CONFIRMED: 'Received by buyer',
     RECEIPT_CONFIRMED: 'Receipt confirmed',
   };
