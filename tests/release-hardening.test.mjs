@@ -25,7 +25,7 @@ test('guest wishlist uses local storage and does not require customer authentica
   ]);
   assert.ok(save.includes('campustrader_guest_wishlist'));
   assert.ok(!save.includes('useUser'));
-  assert.ok(!save.includes("from ''));
+  assert.ok(!save.includes('supabase'));
   assert.ok(page.includes('No account is required'));
 });
 
