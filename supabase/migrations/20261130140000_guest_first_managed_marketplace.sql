@@ -202,8 +202,14 @@ WHERE post.status = 'active'
   AND NOT EXISTS (
     SELECT 1
     FROM public.profiles AS profile
-    JOIN public.admins AS admin ON lower(admin.email) = lower(profile.email)
     WHERE profile.id = post.author_id
+      AND (
+        profile.role = 'admin'
+        OR EXISTS (
+          SELECT 1 FROM public.admins AS admin
+          WHERE lower(admin.email) = lower(profile.email)
+        )
+      )
   );
 
 UPDATE public.community_comments
