@@ -124,6 +124,13 @@ export default function AdminGuestOrders() {
       return;
     }
 
+    if (nextStatus === 'confirmed') {
+      if (!supplierPhone || (notes[order.id] || '').trim().length < 10) {
+        setError('Record the supplier contact number and a note confirming that management checked stock and the current price before confirming this order.');
+        return;
+      }
+    }
+
     if (['confirmed', 'ready_for_collection', 'out_for_delivery', 'completed'].includes(nextStatus)) {
       if (!finalTotals[order.id]?.trim() || !Number.isFinite(total) || total <= 0 || !condition || handoverDetails.length < 4 || !deliveryFees[order.id]?.trim() || !Number.isFinite(fee) || fee < 0) {
         setError('Before confirming or progressing this order, enter a valid final total, verified condition, handover details and delivery fee.');
