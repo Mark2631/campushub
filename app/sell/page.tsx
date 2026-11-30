@@ -47,6 +47,8 @@ function SellPageContent() {
   });
   const [images, setImages] = useState<SelectedMedia[]>([]);
   const [videoPreview, setVideoPreview] = useState<SelectedMedia | null>(null);
+  const [stockConfirmed, setStockConfirmed] = useState(false);
+  const [priceConfirmed, setPriceConfirmed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadStatus, setUploadStatus] = useState('');
   const [createdListingId, setCreatedListingId] = useState<string | null>(null);
@@ -130,6 +132,8 @@ function SellPageContent() {
         estimatedDelivery: listing.estimated_delivery || '',
         returnPolicy: listing.return_policy || '',
       });
+      setStockConfirmed(false);
+      setPriceConfirmed(false);
       setCreatedListingId(listing.id);
       setExistingMediaUrls(listing.media_urls || []);
       setExistingVideoUrl(listing.video_url || null);
@@ -386,6 +390,8 @@ function SellPageContent() {
     if (videoPreview) URL.revokeObjectURL(videoPreview.previewUrl);
     setImages([]);
     setVideoPreview(null);
+    setStockConfirmed(false);
+    setPriceConfirmed(false);
     setPostWithoutMediaReady(false);
     setExistingMediaUrls([]);
     setExistingVideoUrl(null);
@@ -408,6 +414,8 @@ function SellPageContent() {
     if (isPhysicalProduct && !formData.estimatedDelivery.trim()) {
       return "Add an estimated delivery time, or write 'To be confirmed before payment' if timing depends on the buyer's location.";
     }
+    if (isPhysicalProduct && !stockConfirmed) return 'Confirm that the product is currently available before publishing.';
+    if (isPhysicalProduct && !priceConfirmed) return 'Confirm that the listed price is current before publishing.';
     return null;
   };
 
@@ -1055,6 +1063,18 @@ function SellPageContent() {
               placeholder="For products, include brand/model, size, key specifications, what is included, defects or wear, and anything buyers should know. Be specific and honest."
             />
           </label>
+
+          <div className="grid gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-900/50 dark:bg-blue-950/20">
+            <p className="text-sm font-semibold text-gray-900 dark:text-white">Supplier confirmation</p>
+            <label className="flex items-start gap-3 text-sm leading-6 text-gray-700 dark:text-zinc-300">
+              <input type="checkbox" checked={stockConfirmed} onChange={(event) => setStockConfirmed(event.target.checked)} className="mt-1 size-4 accent-blue-600" />
+              <span>I confirm this product is currently available. I will keep its stock updated and respond promptly when CampusTrader checks availability.</span>
+            </label>
+            <label className="flex items-start gap-3 text-sm leading-6 text-gray-700 dark:text-zinc-300">
+              <input type="checkbox" checked={priceConfirmed} onChange={(event) => setPriceConfirmed(event.target.checked)} className="mt-1 size-4 accent-blue-600" />
+              <span>I confirm the displayed price is current. If it changes, I will update the listing before accepting a buyer.</span>
+            </label>
+          </div>
 
           <div className="mt-8 flex flex-col items-start gap-3 rounded-2xl bg-gray-50 p-4 sm:flex-row sm:items-center dark:bg-zinc-800">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white font-semibold text-sm">3</div>
