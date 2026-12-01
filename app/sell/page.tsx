@@ -393,7 +393,7 @@ function SellPageContent() {
     if (editListingId && !user) return 'Sign in to edit an existing listing.';
     if (!editListingId) {
       if (!sellerContactName.trim()) return 'Your name is required.';
-      const contactPhone = sellerContactPhone.replace(/[^0-9+]/g, '').replace(/^0/, '254').replace(/^\\+/, '');
+      const contactPhone = sellerContactPhone.replace(/[^0-9+]/g, '').replace(/^0/, '254').replace(/^\+/, '');
       if (!/^254[17][0-9]{8}$/.test(contactPhone)) return 'Enter a valid Kenyan WhatsApp number, for example 0712345678.';
     }
     if (!formData.title.trim()) return 'Title is required.';
@@ -563,7 +563,7 @@ function SellPageContent() {
         videoUrl = await uploadOne(videoPreview.file, 'video');
       }
 
-      const phone = sellerContactPhone.replace(/[^0-9+]/g, '').replace(/^0/, '254').replace(/^\\+/, '');
+      const phone = sellerContactPhone.replace(/[^0-9+]/g, '').replace(/^0/, '254').replace(/^\+/, '');
       const submissionText = [
         'CAMPUS TRADER — NEW SELLER LISTING SUBMISSION',
         `Submission ID: ${submissionId}`,
