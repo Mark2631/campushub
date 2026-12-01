@@ -161,7 +161,8 @@ function SellPageContent() {
         console.error('Seller details load failed:', error);
       }
       setSellerProfile(profile);
-      if (profile?.full_name) setSellerContactName((current) => current || profile.full_name || '');
+      const profileName = profile?.full_name || user.user_metadata?.full_name || user.email?.split('@')[0] || '';
+      if (profileName) setSellerContactName((current) => current || profileName);
       if (profile?.phone_number) setSellerContactPhone((current) => current || profile.phone_number || '');
       setSellerDetailsLoading(false);
     };
@@ -390,9 +391,11 @@ function SellPageContent() {
 
   const validateListingForm = () => {
     if (editListingId && !user) return 'Sign in to edit an existing listing.';
-    if (!sellerContactName.trim()) return 'Your name is required.';
-    const contactPhone = sellerContactPhone.replace(/[^0-9+]/g, '').replace(/^0/, '254').replace(/^\\+/, '');
-    if (!/^254[17][0-9]{8}$/.test(contactPhone)) return 'Enter a valid Kenyan WhatsApp number, for example 0712345678.';
+    if (!editListingId) {
+      if (!sellerContactName.trim()) return 'Your name is required.';
+      const contactPhone = sellerContactPhone.replace(/[^0-9+]/g, '').replace(/^0/, '254').replace(/^\\+/, '');
+      if (!/^254[17][0-9]{8}$/.test(contactPhone)) return 'Enter a valid Kenyan WhatsApp number, for example 0712345678.';
+    }
     if (!formData.title.trim()) return 'Title is required.';
     if (formData.price.trim() && Number.isNaN(Number(formData.price))) return 'Price must be a valid number.';
     if (formData.price.trim() && Number(formData.price) < 0) return 'Price cannot be negative.';
@@ -400,7 +403,7 @@ function SellPageContent() {
     if (formData.deliveryFee.trim() && (!Number.isFinite(Number(formData.deliveryFee)) || Number(formData.deliveryFee) < 0)) return 'Delivery fee must be a valid amount of zero or more.';
     const isPhysicalProduct = normalizeListingCondition(formData.condition, formData.category) !== 'service';
     if (isPhysicalProduct && existingMediaUrls.length + images.length === 0) {
-      return 'Add at least one real photo of the product before publishing. Product listings without photos are not accepted.';
+      return 'Add at least one real photo of the product before submitting. Product listings without photos are not accepted.';
     }
     if (isPhysicalProduct && formData.description.trim().length < 30) {
       return 'Add useful product specifications: brand/model, key features, defects, included accessories and what the buyer will receive.';
@@ -706,8 +709,8 @@ function SellPageContent() {
                 <ClipboardList className="h-6 w-6" aria-hidden="true" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-gray-900 dark:text-white">Post request</h2>
-                <p className="mt-1 text-sm text-gray-600 dark:text-zinc-400">Tell campus sellers what you are looking for.</p>
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white">Send a request</h2>
+                <p className="mt-1 text-sm text-gray-600 dark:text-zinc-400">Tell CampusTrader what you are looking for. Your request will be sent directly to WhatsApp.</p>
               </div>
             </div>
 
@@ -755,7 +758,7 @@ function SellPageContent() {
               <label className="space-y-2 text-sm"><span className="font-medium text-gray-900 dark:text-white">Your WhatsApp number</span><input value={sellerContactPhone} onChange={(event) => setSellerContactPhone(event.target.value)} required maxLength={20} inputMode="tel" className="w-full rounded-2xl border border-gray-300 bg-white px-4 py-3 text-gray-900 dark:border-zinc-800 dark:bg-zinc-950 dark:text-white" placeholder="0712 345 678" /></label>
             </div>
             <button type="submit" disabled={requestSubmitting} className="w-full rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
-              {requestSubmitting ? 'Posting request...' : 'Post request'}
+              {requestSubmitting ? 'Preparing request...' : 'Send request to WhatsApp'}
             </button>
           </form>
         ) : null}
@@ -1091,7 +1094,7 @@ function SellPageContent() {
           <div className="mt-8 flex flex-col items-start gap-3 rounded-2xl bg-gray-50 p-4 sm:flex-row sm:items-center dark:bg-zinc-800">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white font-semibold text-sm">3</div>
             <div>
-              <h2 className="font-semibold text-gray-900 dark:text-white">Step 3: Review & Post</h2>
+              <h2 className="font-semibold text-gray-900 dark:text-white">Step 3: Review & Submit</h2>
               <p className="text-sm text-gray-600 dark:text-zinc-400">Review your details before sending them to CampusTrader on WhatsApp.</p>
             </div>
           </div>
