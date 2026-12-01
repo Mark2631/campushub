@@ -5,14 +5,14 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ClipboardList, ImagePlus, UserRound, Video } from 'lucide-react';
 import Image from 'next/image';
-import AuthPromptModal from '../../components/AuthPromptModal';
 import BottomNav from '../../components/BottomNav';
 import Header from '../../components/Header';
 import useUser from '../../hooks/useUser';
-import { createItemRequest, getItemRequestById } from '../../lib/itemRequests';
+import { getItemRequestById } from '../../lib/itemRequests';
 import { getListingById, insertListing, normalizeCategory, normalizeListingCondition, updateListing, uploadListingMedia } from '../../lib/listings';
 import { getProfileById, type ProfileRecord } from '../../lib/profiles';
-import { compressImageFile, validateUploadFile } from '../../lib/storage';
+import { compressImageFile, safeFileName, validateUploadFile } from '../../lib/storage';
+import { supabase } from '../../lib/supabase';
 import { isValidUuid } from '../../lib/validation';
 
 const categories = ['Electronics', 'Fashion', 'Furniture', 'Books', 'Food', 'Services', 'Business', 'Refurbished', 'Other'];
@@ -59,6 +59,9 @@ function SellPageContent() {
   const [existingMediaUrls, setExistingMediaUrls] = useState<string[]>([]);
   const [existingVideoUrl, setExistingVideoUrl] = useState<string | null>(null);
   const [sellerProfile, setSellerProfile] = useState<ProfileRecord | null>(null);
+  const [sellerContactName, setSellerContactName] = useState('');
+  const [sellerContactPhone, setSellerContactPhone] = useState('');
+  const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null);
   const [sellerDetailsLoading, setSellerDetailsLoading] = useState(false);
   const [requestForm, setRequestForm] = useState({
     title: '',
@@ -158,6 +161,8 @@ function SellPageContent() {
         console.error('Seller details load failed:', error);
       }
       setSellerProfile(profile);
+      if (profile?.full_name) setSellerContactName((current) => current || profile.full_name || '');
+      if (profile?.phone_number) setSellerContactPhone((current) => current || profile.phone_number || '');
       setSellerDetailsLoading(false);
     };
 
@@ -237,57 +242,43 @@ function SellPageContent() {
     }));
   };
 
-  const handleRequestSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleRequestSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-
-    if (!user) {
-      const text = 'Sign in to request an item.';
+    if (requestSubmitting) return;
+    if (!sellerContactName.trim() || !sellerContactPhone.trim()) {
+      const text = 'Add your name and WhatsApp number so we can respond to your request.';
       setRequestMessage({ type: 'error', text });
       showToast({ type: 'error', message: text });
       return;
     }
-
-    if (requestSubmitting) return;
-
-    try {
-      setRequestSubmitting(true);
-      setRequestMessage(null);
-      showToast({ type: 'info', message: 'Posting your request...' });
-      const { request, error } = await createItemRequest(user.id, requestForm, institution);
-
-      if (error || !request) {
-        const text = error || 'Something went wrong. Try again.';
-        setRequestMessage({ type: 'error', text });
-        showToast({ type: 'error', message: text });
-        return;
-      }
-
-      setRequestMessage({ type: 'success', text: 'Request posted. Sellers can now reply fast.' });
-      showToast({ type: 'success', message: 'Request posted.' });
-      void Promise.resolve(pushNotification({
-        type: 'item request',
-        title: 'Request posted',
-        body: `${request.title} is now visible in Requests.`,
-      })).catch((notificationError) => {
-        console.warn('Request notification delivery failed:', notificationError);
-      });
-      setRequestForm({
-        title: '',
-        category: categories[0],
-        minPrice: '',
-        maxPrice: '',
-        location: '',
-        description: '',
-      });
-      window.dispatchEvent(new Event('campustrader:requests-refresh'));
-    } catch (error) {
-      console.error('Item request submit failed:', error);
-      const text = 'Something went wrong. Try again.';
+    const phone = sellerContactPhone.replace(/[^0-9+]/g, '').replace(/^0/, '254').replace(/^\+/, '');
+    if (!/^254[17][0-9]{8}$/.test(phone)) {
+      const text = 'Enter a valid Kenyan phone number, for example 0712345678.';
       setRequestMessage({ type: 'error', text });
       showToast({ type: 'error', message: text });
-    } finally {
-      setRequestSubmitting(false);
+      return;
     }
+    const requestText = [
+      'CAMPUS TRADER — NEW BUYER REQUEST',
+      '',
+      `Name: ${sellerContactName.trim()}`,
+      `WhatsApp: +${phone}`,
+      `Request: ${requestForm.title.trim()}`,
+      `Category: ${requestForm.category}`,
+      `Budget: ${requestForm.minPrice ? `KSh ${requestForm.minPrice}` : 'Not specified'} – ${requestForm.maxPrice ? `KSh ${requestForm.maxPrice}` : 'Not specified'}`,
+      `Location: ${requestForm.location || 'Not specified'}`,
+      '',
+      'Details:',
+      requestForm.description || 'No additional details',
+    ].join('\n');
+    const url = `https://wa.me/254745706087?text=${encodeURIComponent(requestText)}`;
+    setRequestSubmitting(true);
+    setRequestMessage({ type: 'success', text: 'Your request is ready. Continue in WhatsApp to send it.' });
+    showToast({ type: 'success', message: 'Opening WhatsApp with your request.' });
+    window.open(url, '_blank', 'noopener,noreferrer');
+    setRequestForm({ title: '', category: categories[0], minPrice: '', maxPrice: '', location: '', description: '' });
+    window.dispatchEvent(new Event('campustrader:requests-refresh'));
+    setRequestSubmitting(false);
   };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -398,7 +389,10 @@ function SellPageContent() {
     };
 
   const validateListingForm = () => {
-    if (!user) return 'Sign in to post a listing.';
+    if (editListingId && !user) return 'Sign in to edit an existing listing.';
+    if (!sellerContactName.trim()) return 'Your name is required.';
+    const contactPhone = sellerContactPhone.replace(/[^0-9+]/g, '').replace(/^0/, '254').replace(/^\\+/, '');
+    if (!/^254[17][0-9]{8}$/.test(contactPhone)) return 'Enter a valid Kenyan WhatsApp number, for example 0712345678.';
     if (!formData.title.trim()) return 'Title is required.';
     if (formData.price.trim() && Number.isNaN(Number(formData.price))) return 'Price must be a valid number.';
     if (formData.price.trim() && Number(formData.price) < 0) return 'Price cannot be negative.';
@@ -414,8 +408,8 @@ function SellPageContent() {
     if (isPhysicalProduct && !formData.estimatedDelivery.trim()) {
       return "Add an estimated delivery time, or write 'To be confirmed before payment' if timing depends on the buyer's location.";
     }
-    if (isPhysicalProduct && !stockConfirmed) return 'Confirm that the product is currently available before publishing.';
-    if (isPhysicalProduct && !priceConfirmed) return 'Confirm that the listed price is current before publishing.';
+    if (isPhysicalProduct && !stockConfirmed) return 'Confirm that the product is currently available before submitting.';
+    if (isPhysicalProduct && !priceConfirmed) return 'Confirm that the listed price is current before submitting.';
     return null;
   };
 
@@ -490,19 +484,9 @@ function SellPageContent() {
   };
 
   const submitListing = async (options?: { skipMedia?: boolean }) => {
-    if (isSubmitting) {
-      return;
-    }
+    if (isSubmitting) return;
     if (editListingId && (loadingEdit || editDataLoadedId !== editListingId)) {
       const text = 'Listing details are still loading. Wait a moment, then try again.';
-      setMessage({ type: 'error', text });
-      showToast({ type: 'error', message: text });
-      return;
-    }
-
-    const isPhysicalProduct = normalizeListingCondition(formData.condition, formData.category) !== 'service';
-    if (options?.skipMedia && isPhysicalProduct && existingMediaUrls.length === 0) {
-      const text = 'Physical product listings must include at least one successfully uploaded real photo. Retry the upload before publishing.';
       setMessage({ type: 'error', text });
       showToast({ type: 'error', message: text });
       return;
@@ -515,63 +499,108 @@ function SellPageContent() {
       return;
     }
 
+    let whatsappWindow: Window | null = null;
+    if (!editListingId) whatsappWindow = window.open('about:blank', '_blank');
     let slowSubmitTimer: number | undefined;
 
     try {
       setIsSubmitting(true);
       setMessage(null);
+      setWhatsappUrl(null);
       setCreatedListingId(null);
       setPostWithoutMediaReady(false);
-      showToast({ type: 'info', message: editListingId ? 'Saving your listing...' : 'Posting your listing...' });
+      showToast({ type: 'info', message: editListingId ? 'Saving your listing...' : 'Preparing your WhatsApp submission...' });
       slowSubmitTimer = window.setTimeout(() => {
         showToast({ type: 'warning', message: 'Upload is taking longer than expected. Keep this page open.' });
       }, 15000);
 
-      const { listing, error } = await createListing(options);
-
-      if (error) {
-        console.error('Listing save failed:', error);
-        const text = typeof error === 'string' && error.trim()
-          ? error
-          : 'We could not save this listing. Check your details and try again.';
-        setMessage({ type: 'error', text });
-        showToast({ type: 'error', message: text });
+      if (editListingId) {
+        const { listing, error } = await createListing(options);
+        if (error) throw new Error(typeof error === 'string' ? error : 'We could not update this listing.');
+        setCreatedListingId(listing?.id || null);
+        const successText = 'Listing updated successfully.';
+        setMessage({ type: 'success', text: successText });
+        showToast({ type: 'success', message: successText });
+        void Promise.resolve(pushNotification({
+          type: 'listing updated',
+          title: 'Listing updated',
+          body: `${listing?.title || 'Your listing'} has been updated.`,
+        })).catch((notificationError) => console.warn('Listing notification delivery failed:', notificationError));
+        resetForm();
+        window.dispatchEvent(new CustomEvent('campustrader:listing-created', { detail: { listing: listing ?? null, institution } }));
+        window.dispatchEvent(new Event('campustrader:listings-refresh'));
+        router.refresh();
+        router.replace('/profile#my-listings');
         return;
       }
 
-      setCreatedListingId(listing?.id || null);
-      const successText = editListingId ? 'Listing updated successfully.' : 'Listing posted successfully.';
+      const submissionId = crypto.randomUUID();
+      const mediaUrls: string[] = [];
+      let videoUrl: string | null = null;
+      const uploadOne = async (file: File, kind: 'image' | 'video') => {
+        const prepared = kind === 'image' ? await compressImageFile(file, 1600) : file;
+        const path = `${submissionId}/${Date.now()}-${safeFileName(prepared.name)}`;
+        const { error } = await supabase.storage.from('seller-submissions').upload(path, prepared, {
+          cacheControl: '3600',
+          upsert: false,
+          contentType: prepared.type,
+        });
+        if (error) throw new Error(`Media upload failed: ${error.message}`);
+        const { data } = supabase.storage.from('seller-submissions').getPublicUrl(path);
+        if (!data.publicUrl) throw new Error('Could not prepare a media link for WhatsApp.');
+        return data.publicUrl;
+      };
+
+      for (let i = 0; i < images.length; i += 1) {
+        setUploadStatus(`Uploading photo ${i + 1} of ${images.length}...`);
+        mediaUrls.push(await uploadOne(images[i].file, 'image'));
+      }
+      if (videoPreview) {
+        setUploadStatus('Uploading video...');
+        videoUrl = await uploadOne(videoPreview.file, 'video');
+      }
+
+      const phone = sellerContactPhone.replace(/[^0-9+]/g, '').replace(/^0/, '254').replace(/^\\+/, '');
+      const submissionText = [
+        'CAMPUS TRADER — NEW SELLER LISTING SUBMISSION',
+        `Submission ID: ${submissionId}`,
+        '',
+        `Seller: ${sellerContactName.trim()}`,
+        `Seller WhatsApp: +${phone}`,
+        `Listing type: ${normalizeListingCondition(formData.condition, formData.category) === 'service' ? 'Service' : 'Product'}`,
+        `Title: ${formData.title.trim()}`,
+        `Category: ${formData.category}`,
+        `Condition: ${normalizeListingCondition(formData.condition, formData.category)}`,
+        `Price: ${formData.price.trim() ? `KSh ${Number(formData.price).toLocaleString()}` : 'Ask seller / to be agreed'}`,
+        `Negotiable: ${formData.negotiable ? 'Yes' : 'No'}`,
+        `Location: ${formData.location || 'Not specified'}`,
+        `Delivery fee: ${formData.deliveryFee ? `KSh ${formData.deliveryFee}` : 'To be confirmed'}`,
+        `Estimated delivery: ${formData.estimatedDelivery || 'To be confirmed'}`,
+        `Inspection / return terms: ${formData.returnPolicy || 'Not specified'}`,
+        '',
+        'Description:',
+        formData.description || 'No description supplied',
+        '',
+        `Photos (${mediaUrls.length}):`,
+        ...(mediaUrls.length ? mediaUrls.map((url, index) => `${index + 1}. ${url}`) : ['No photos attached']),
+        `Video: ${videoUrl || 'No video attached'}`,
+        '',
+        'Please review this listing for approval. It has NOT been published to the marketplace.',
+      ].join('\n');
+      const url = `https://wa.me/254745706087?text=${encodeURIComponent(submissionText)}`;
+      setWhatsappUrl(url);
+      if (whatsappWindow) whatsappWindow.location.href = url;
+      else window.open(url, '_blank', 'noopener,noreferrer');
+      const successText = 'Submission prepared. Continue in WhatsApp to send your listing for review. It will not appear on the marketplace until approved.';
       setMessage({ type: 'success', text: successText });
-      showToast({ type: 'success', message: successText });
-      void Promise.resolve(pushNotification({
-        type: editListingId ? 'listing updated' : 'listing posted',
-        title: editListingId ? 'Listing updated' : 'Listing posted successfully',
-        body: editListingId ? `${listing?.title || 'Your listing'} has been updated.` : `${listing?.title || 'Your listing'} is now live.`,
-      })).catch((notificationError) => {
-        console.warn('Listing notification delivery failed:', notificationError);
-      });
+      showToast({ type: 'success', message: 'Listing details and media are ready for WhatsApp.' });
       resetForm();
-      window.dispatchEvent(new CustomEvent('campustrader:listing-created', {
-        detail: { listing: listing ?? null, institution },
-      }));
-      window.dispatchEvent(new Event('campustrader:listings-refresh'));
-      router.refresh();
-      if (editListingId) {
-        router.replace('/profile#my-listings');
-      }
     } catch (error) {
-      console.error('Listing post failed:', JSON.stringify(error, null, 2));
-      const text = error instanceof Error ? error.message : String(error);
-      if ((images.length > 0 || videoPreview) && /media upload failed|upload|policy|row-level|timed out|storage/i.test(text)) {
-        const userText = 'Media upload failed. You can retry or post without media.';
-        setMessage({ type: 'error', text: userText });
-        showToast({ type: 'error', message: userText });
-        setPostWithoutMediaReady(true);
-      } else {
-        const userText = 'Something went wrong. Try again.';
-        setMessage({ type: 'error', text: userText });
-        showToast({ type: 'error', message: userText });
-      }
+      if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
+      console.error('Seller submission failed:', error);
+      const text = error instanceof Error ? error.message : 'Something went wrong. Try again.';
+      setMessage({ type: 'error', text });
+      showToast({ type: 'error', message: text });
     } finally {
       if (slowSubmitTimer) window.clearTimeout(slowSubmitTimer);
       setIsSubmitting(false);
@@ -594,32 +623,6 @@ function SellPageContent() {
             <div className="h-12 w-12 rounded-full border-2 border-gray-300 dark:border-zinc-700 border-t-blue-500 animate-spin mx-auto mb-4" />
             <p>Loading...</p>
           </div>
-        </main>
-        <BottomNav />
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="flex flex-col min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:bg-gradient-to-br dark:from-black dark:to-zinc-950 text-gray-900 dark:text-white pb-24">
-        <Header />
-        <main className="max-w-6xl mx-auto px-4 py-8 flex-1">
-          <div className="rounded-2xl border-2 border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-8 text-center">
-            <h2 className="text-2xl font-bold mb-3 text-gray-900 dark:text-white">Ready to sell?</h2>
-            <p className="mx-auto max-w-md text-gray-600 dark:text-zinc-400">
-              Create a free account to list an item, offer a service, or post a request for sellers.
-            </p>
-            <div className="mx-auto mt-6 grid max-w-sm grid-cols-2 gap-3">
-              <Link href="/signin?next=/sell" className="rounded-2xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700">
-                Create account
-              </Link>
-              <Link href="/signin?next=/sell&mode=signin" className="rounded-2xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-gray-700 transition hover:border-blue-300 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200">
-                Sign in
-              </Link>
-            </div>
-          </div>
-          <AuthPromptModal open next="/sell" onClose={() => router.push('/')} />
         </main>
         <BottomNav />
       </div>
@@ -677,16 +680,20 @@ function SellPageContent() {
                   <span className="rounded-full bg-gray-100 px-2.5 py-1 text-[10px] font-semibold uppercase text-gray-700 dark:bg-zinc-800 dark:text-zinc-300">
                     {sellerBadge}
                   </span>
-                  {activeSellerProfile?.phone_number ? (
-                    <span className="rounded-full bg-emerald-100 px-3 py-1 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200">
-                      WhatsApp ready
-                    </span>
-                  ) : null}
+                  <span className="rounded-full bg-emerald-100 px-3 py-1 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200">WhatsApp submission</span>
                 </div>
                 <p className="mt-2 truncate text-base font-semibold text-gray-900 dark:text-white">
                   {sellerDetailsLoading ? 'Loading seller...' : sellerDisplayName}
                 </p>
-                <p className="mt-1 text-sm text-gray-600 dark:text-zinc-400">{sellerLabel}</p>
+                <p className="mt-1 text-sm text-gray-600 dark:text-zinc-400">{user ? sellerLabel : 'Guest seller'} · Your listing is sent for review, not published automatically.</p>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <label className="space-y-1 text-xs font-semibold text-gray-700 dark:text-zinc-300">Your name
+                    <input value={sellerContactName} onChange={(event) => setSellerContactName(event.target.value)} maxLength={100} required placeholder="Name" className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm font-normal text-gray-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white" />
+                  </label>
+                  <label className="space-y-1 text-xs font-semibold text-gray-700 dark:text-zinc-300">Your WhatsApp number
+                    <input value={sellerContactPhone} onChange={(event) => setSellerContactPhone(event.target.value)} maxLength={20} required inputMode="tel" placeholder="0712 345 678" className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm font-normal text-gray-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white" />
+                  </label>
+                </div>
               </div>
             </div>
           </section>
@@ -743,6 +750,10 @@ function SellPageContent() {
               <textarea name="description" value={requestForm.description} onChange={handleRequestChange} rows={3} placeholder="Add size, model, deadline, or service details." className="w-full resize-none rounded-2xl border border-gray-300 bg-white px-4 py-3 text-gray-900 placeholder-gray-500 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-white dark:placeholder-zinc-500" />
             </label>
 
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="space-y-2 text-sm"><span className="font-medium text-gray-900 dark:text-white">Your name</span><input value={sellerContactName} onChange={(event) => setSellerContactName(event.target.value)} required maxLength={100} className="w-full rounded-2xl border border-gray-300 bg-white px-4 py-3 text-gray-900 dark:border-zinc-800 dark:bg-zinc-950 dark:text-white" placeholder="Your name" /></label>
+              <label className="space-y-2 text-sm"><span className="font-medium text-gray-900 dark:text-white">Your WhatsApp number</span><input value={sellerContactPhone} onChange={(event) => setSellerContactPhone(event.target.value)} required maxLength={20} inputMode="tel" className="w-full rounded-2xl border border-gray-300 bg-white px-4 py-3 text-gray-900 dark:border-zinc-800 dark:bg-zinc-950 dark:text-white" placeholder="0712 345 678" /></label>
+            </div>
             <button type="submit" disabled={requestSubmitting} className="w-full rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
               {requestSubmitting ? 'Posting request...' : 'Post request'}
             </button>
@@ -770,6 +781,7 @@ function SellPageContent() {
             <p className="font-medium">{message.text}</p>
             {message.type === 'success' && (
               <div className="mt-2 flex flex-wrap gap-3 text-sm">
+                {whatsappUrl ? <a href={whatsappUrl} target="_blank" rel="noreferrer" className="font-semibold underline hover:no-underline">Open WhatsApp submission</a> : null}
                 {createdListingId ? (
                   <Link href={`/listing/${createdListingId}`} className="font-semibold underline hover:no-underline">
                     View listing
@@ -1080,7 +1092,7 @@ function SellPageContent() {
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white font-semibold text-sm">3</div>
             <div>
               <h2 className="font-semibold text-gray-900 dark:text-white">Step 3: Review & Post</h2>
-              <p className="text-sm text-gray-600 dark:text-zinc-400">Check your listing before posting it.</p>
+              <p className="text-sm text-gray-600 dark:text-zinc-400">Review your details before sending them to CampusTrader on WhatsApp.</p>
             </div>
           </div>
 
@@ -1132,7 +1144,7 @@ function SellPageContent() {
             disabled={isSubmitting || loadingEdit || (Boolean(editListingId) && editDataLoadedId !== editListingId)}
             className="w-full rounded-2xl bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 disabled:from-gray-400 disabled:to-gray-500 px-5 py-4 text-sm font-semibold text-white transition disabled:cursor-not-allowed"
           >
-            {loadingEdit ? 'Loading listing…' : isSubmitting ? uploadStatus || 'Posting...' : editListingId ? 'Save changes' : 'Post listing'}
+            {loadingEdit ? 'Loading listing…' : isSubmitting ? uploadStatus || 'Preparing...' : editListingId ? 'Save changes' : 'Send listing to WhatsApp'}
           </button>
           {isSubmitting && uploadStatus ? (
             <p className="text-center text-sm font-semibold text-blue-600 dark:text-blue-300">{uploadStatus}</p>
