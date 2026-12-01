@@ -72,6 +72,7 @@ function SellPageContent() {
     description: '',
   });
   const [requestSubmitting, setRequestSubmitting] = useState(false);
+  const [requestWhatsAppUrl, setRequestWhatsAppUrl] = useState<string | null>(null);
   const [requestMessage, setRequestMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [requestPrefillMessage, setRequestPrefillMessage] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<SellTab>(requestMode ? 'requests' : 'sell');
@@ -273,12 +274,12 @@ function SellPageContent() {
       requestForm.description || 'No additional details',
     ].join('\n');
     const url = `https://wa.me/254745706087?text=${encodeURIComponent(requestText)}`;
+    setRequestWhatsAppUrl(url);
     setRequestSubmitting(true);
     setRequestMessage({ type: 'success', text: 'Your request is ready. Continue in WhatsApp to send it.' });
     showToast({ type: 'success', message: 'Opening WhatsApp with your request.' });
     window.open(url, '_blank', 'noopener,noreferrer');
     setRequestForm({ title: '', category: categories[0], minPrice: '', maxPrice: '', location: '', description: '' });
-    window.dispatchEvent(new Event('campustrader:requests-refresh'));
     setRequestSubmitting(false);
   };
 
@@ -542,7 +543,7 @@ function SellPageContent() {
       let videoUrl: string | null = null;
       const uploadOne = async (file: File, kind: 'image' | 'video') => {
         const prepared = kind === 'image' ? await compressImageFile(file, 1600) : file;
-        const path = `${submissionId}/${Date.now()}-${safeFileName(prepared.name)}`;
+        const path = `${submissionId}/${crypto.randomUUID()}-${safeFileName(prepared.name)}`;
         const { error } = await supabase.storage.from('seller-submissions').upload(path, prepared, {
           cacheControl: '3600',
           upsert: false,
@@ -640,7 +641,7 @@ function SellPageContent() {
       <main className="max-w-6xl mx-auto w-full px-4 py-6 sm:py-8">
         <header className="mb-5">
           <h1 className="text-3xl font-bold">{editListingId ? 'Edit listing' : 'Sell'}</h1>
-          <p className="text-sm text-gray-600 dark:text-zinc-400 mt-2">Post items, services, or campus requests for MUST students.</p>
+          <p className="text-sm text-gray-600 dark:text-zinc-400 mt-2">Submit products or services for review, or send us a buyer request directly on WhatsApp.</p>
         </header>
 
         <div className="mb-5 grid grid-cols-3 gap-1 rounded-2xl border border-gray-200 bg-white p-1 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
@@ -725,6 +726,7 @@ function SellPageContent() {
             {requestMessage ? (
               <div className={`rounded-2xl border p-3 text-sm font-semibold ${requestMessage.type === 'success' ? 'border-green-200 bg-green-50 text-green-800 dark:border-green-900/40 dark:bg-green-950/40 dark:text-green-200' : 'border-red-200 bg-red-50 text-red-800 dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-200'}`}>
                 {requestMessage.text}
+                {requestWhatsAppUrl && requestMessage.type === 'success' ? <a href={requestWhatsAppUrl} target="_blank" rel="noreferrer" className="ml-2 underline">Open WhatsApp</a> : null}
               </div>
             ) : null}
 
@@ -1139,7 +1141,7 @@ function SellPageContent() {
                   <p className="text-sm leading-6 text-gray-600 dark:text-zinc-400">{formData.description || 'Add a short description so buyers know what you are offering.'}</p>
                   <div className="border-t border-gray-200 pt-3 dark:border-zinc-800">
                     <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-zinc-500">Seller</p>
-                    <p className="mt-1 truncate text-sm font-semibold text-gray-900 dark:text-white">{sellerDisplayName}</p>
+                    <p className="mt-1 truncate text-sm font-semibold text-gray-900 dark:text-white">{sellerContactName || sellerDisplayName}</p>
                   </div>
                 </div>
               </div>
