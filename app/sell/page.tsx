@@ -570,6 +570,8 @@ function SellPageContent() {
         '',
         `Seller: ${sellerContactName.trim()}`,
         `Seller WhatsApp: +${phone}`,
+        `Campus: ${institution}`,
+        `Seller account: ${user ? (profileContext.mode === 'business' ? profileContext.businessName || 'Business account' : 'Signed-in personal account') : 'Guest submission'}`,
         `Listing type: ${normalizeListingCondition(formData.condition, formData.category) === 'service' ? 'Service' : 'Product'}`,
         `Title: ${formData.title.trim()}`,
         `Category: ${formData.category}`,
@@ -677,16 +679,22 @@ function SellPageContent() {
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-                  <span className="rounded-full bg-blue-50 px-3 py-1 text-blue-700 dark:bg-blue-950 dark:text-blue-200">
-                    Posting as {profileContext.mode === 'business' ? profileContext.businessName || 'business' : 'personal profile'}
-                  </span>
-                  <span className="rounded-full bg-gray-100 px-2.5 py-1 text-[10px] font-semibold uppercase text-gray-700 dark:bg-zinc-800 dark:text-zinc-300">
-                    {sellerBadge}
-                  </span>
+                  {user ? (
+                    <>
+                      <span className="rounded-full bg-blue-50 px-3 py-1 text-blue-700 dark:bg-blue-950 dark:text-blue-200">
+                        Posting as {profileContext.mode === 'business' ? profileContext.businessName || 'business' : 'personal profile'}
+                      </span>
+                      <span className="rounded-full bg-gray-100 px-2.5 py-1 text-[10px] font-semibold uppercase text-gray-700 dark:bg-zinc-800 dark:text-zinc-300">
+                        {sellerBadge}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="rounded-full bg-blue-50 px-3 py-1 text-blue-700 dark:bg-blue-950 dark:text-blue-200">Guest submission</span>
+                  )}
                   <span className="rounded-full bg-emerald-100 px-3 py-1 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-200">WhatsApp submission</span>
                 </div>
                 <p className="mt-2 truncate text-base font-semibold text-gray-900 dark:text-white">
-                  {sellerDetailsLoading ? 'Loading seller...' : sellerDisplayName}
+                  {user ? (sellerDetailsLoading ? 'Loading seller...' : sellerDisplayName) : sellerContactName || 'Guest seller'}
                 </p>
                 <p className="mt-1 text-sm text-gray-600 dark:text-zinc-400">{user ? sellerLabel : 'Guest seller'} · Your listing is sent for review, not published automatically.</p>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
