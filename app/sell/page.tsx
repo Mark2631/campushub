@@ -47,9 +47,7 @@ function SellPageContent() {
   });
   const [images, setImages] = useState<SelectedMedia[]>([]);
   const [videoPreview, setVideoPreview] = useState<SelectedMedia | null>(null);
-  const [stockConfirmed, setStockConfirmed] = useState(false);
-  const [priceConfirmed, setPriceConfirmed] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+      const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadStatus, setUploadStatus] = useState('');
   const [createdListingId, setCreatedListingId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -136,9 +134,7 @@ function SellPageContent() {
         estimatedDelivery: listing.estimated_delivery || '',
         returnPolicy: listing.return_policy || '',
       });
-      setStockConfirmed(false);
-      setPriceConfirmed(false);
-      setCreatedListingId(listing.id);
+          setCreatedListingId(listing.id);
       setExistingMediaUrls(listing.media_urls || []);
       setExistingVideoUrl(listing.video_url || null);
       setEditDataLoadedId(listing.id);
@@ -404,16 +400,8 @@ function SellPageContent() {
     if (formData.deliveryFee.trim() && (!Number.isFinite(Number(formData.deliveryFee)) || Number(formData.deliveryFee) < 0)) return 'Delivery fee must be a valid amount of zero or more.';
     const isPhysicalProduct = normalizeListingCondition(formData.condition, formData.category) !== 'service';
     if (isPhysicalProduct && existingMediaUrls.length + images.length === 0) {
-      return 'Add at least one real photo of the product before submitting. Product listings without photos are not accepted.';
+      return 'Add at least one photo of the product to help buyers understand what you are offering.';
     }
-    if (isPhysicalProduct && formData.description.trim().length < 30) {
-      return 'Add useful product specifications: brand/model, key features, defects, included accessories and what the buyer will receive.';
-    }
-    if (isPhysicalProduct && !formData.estimatedDelivery.trim()) {
-      return "Add an estimated delivery time, or write 'To be confirmed before payment' if timing depends on the buyer's location.";
-    }
-    if (isPhysicalProduct && !stockConfirmed) return 'Confirm that the product is currently available before submitting.';
-    if (isPhysicalProduct && !priceConfirmed) return 'Confirm that the listed price is current before submitting.';
     return null;
   };
 
@@ -1078,33 +1066,21 @@ function SellPageContent() {
           </div>
 
           <label className="space-y-2 text-sm">
-            <span className="font-medium text-gray-900 dark:text-white">Description & product specifications</span>
+            <span className="font-medium text-gray-900 dark:text-white">Description (optional)</span>
             <textarea
               name="description"
               value={formData.description}
               onChange={handleChange}
               rows={4}
               className="w-full resize-none rounded-2xl bg-white dark:bg-zinc-950 border border-gray-300 dark:border-zinc-800 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-zinc-500 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-              placeholder="For products, include brand/model, size, key specifications, what is included, defects or wear, and anything buyers should know. Be specific and honest."
+              placeholder="Describe what you are selling in your own words. You can add the brand, features, size or other details if you want."
             />
           </label>
-
-          <div className="grid gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-900/50 dark:bg-blue-950/20">
-            <p className="text-sm font-semibold text-gray-900 dark:text-white">Supplier confirmation</p>
-            <label className="flex items-start gap-3 text-sm leading-6 text-gray-700 dark:text-zinc-300">
-              <input type="checkbox" checked={stockConfirmed} onChange={(event) => setStockConfirmed(event.target.checked)} className="mt-1 size-4 accent-blue-600" />
-              <span>I confirm this product is currently available. I will keep its stock updated and respond promptly when CampusTrader checks availability.</span>
-            </label>
-            <label className="flex items-start gap-3 text-sm leading-6 text-gray-700 dark:text-zinc-300">
-              <input type="checkbox" checked={priceConfirmed} onChange={(event) => setPriceConfirmed(event.target.checked)} className="mt-1 size-4 accent-blue-600" />
-              <span>I confirm the price shown is accurate. If no price is shown, I will confirm the final price with CampusTrader before the buyer pays.</span>
-            </label>
-          </div>
 
           <div className="mt-8 flex flex-col items-start gap-3 rounded-2xl bg-gray-50 p-4 sm:flex-row sm:items-center dark:bg-zinc-800">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white font-semibold text-sm">3</div>
             <div>
-              <h2 className="font-semibold text-gray-900 dark:text-white">Step 3: Review & Submit</h2>
+              <h2 className="font-semibold text-gray-900 dark:text-white">Step 3: Review & Send</h2>
               <p className="text-sm text-gray-600 dark:text-zinc-400">Review your details before sending them to CampusTrader on WhatsApp.</p>
             </div>
           </div>
