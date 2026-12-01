@@ -379,8 +379,6 @@ function SellPageContent() {
     if (videoPreview) URL.revokeObjectURL(videoPreview.previewUrl);
     setImages([]);
     setVideoPreview(null);
-    setStockConfirmed(false);
-    setPriceConfirmed(false);
     setPostWithoutMediaReady(false);
     setExistingMediaUrls([]);
     setExistingVideoUrl(null);
