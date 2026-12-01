@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { CheckCircle2, ImagePlus, Loader2, Video, X } from 'lucide-react';
+import Image from 'next/image';
 import { supabase } from '../lib/supabase';
 import { compressImageFile, safeFileName, validateUploadFile } from '../lib/storage';
 import { normalizeKenyanPhone } from '../lib/phoneValidation';
@@ -32,7 +33,7 @@ export default function PublicSellerSubmission() {
   const upload = async (item:Picked,id:string,kind:'image'|'video') => {
     const file=kind==='image'?await compressImageFile(item.file,1600):item.file;
     const path=`seller-submissions/${id}/${Date.now()}-${crypto.randomUUID()}-${safeFileName(file.name)}`;
-    const {data,error:uploadError}=await supabase.storage.from('listing-media').upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type});
+    const {data,error:uploadError}=await supabase.storage.from('seller-submissions').upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type});
     if(uploadError||!data)throw new Error(uploadError?.message||'Media upload failed.');
     return supabase.storage.from('listing-media').getPublicUrl(data.path).data.publicUrl;
   };
@@ -82,7 +83,7 @@ export default function PublicSellerSubmission() {
     </section>
     <section className="space-y-3"><div><h2 className="font-semibold">Photos and video</h2><p className="text-xs text-slate-500">Up to 8 photos (5MB each) and one video (15MB).</p></div>
       <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 p-5 text-sm font-semibold dark:border-slate-700"><ImagePlus className="h-5 w-5"/>Add photos<input hidden type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e=>{addPhotos(e.target.files);e.currentTarget.value='';}}/></label>
-      {photos.length>0&&<div className="grid grid-cols-4 gap-2">{photos.map((p,i)=><div key={p.preview} className="relative aspect-square overflow-hidden rounded-xl"><img src={p.preview} alt={`Photo ${i+1}`} className="h-full w-full object-cover"/><button type="button" onClick={()=>{URL.revokeObjectURL(p.preview);setPhotos(old=>old.filter((_,j)=>i!==j));}} className="absolute right-1 top-1 rounded-full bg-black/70 p-1 text-white" aria-label="Remove photo"><X className="h-4 w-4"/></button></div>)}</div>}
+      {photos.length>0&&<div className="grid grid-cols-4 gap-2">{photos.map((p,i)=><div key={p.preview} className="relative aspect-square overflow-hidden rounded-xl"><Image src={p.preview} alt={`Photo ${i+1}`} fill unoptimized className="object-cover"/><button type="button" onClick={()=>{URL.revokeObjectURL(p.preview);setPhotos(old=>old.filter((_,j)=>i!==j));}} className="absolute right-1 top-1 rounded-full bg-black/70 p-1 text-white" aria-label="Remove photo"><X className="h-4 w-4"/></button></div>)}</div>}
       <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-slate-200 p-4 text-sm font-semibold dark:border-slate-700"><Video className="h-5 w-5"/>{clip?clip.file.name:'Add one video (optional)'}<input hidden type="file" accept="video/mp4,video/webm,video/quicktime" onChange={e=>{const f=e.target.files?.[0];if(f){const issue=validateUploadFile(f,'video',15*1024*1024);if(issue)setError(issue);else{if(clip)URL.revokeObjectURL(clip.preview);setClip({file:f,preview:URL.createObjectURL(f)});}}e.currentTarget.value='';}}/></label>
       {clip&&<button type="button" className="text-xs font-semibold text-red-600" onClick={()=>{URL.revokeObjectURL(clip.preview);setClip(null);}}>Remove video</button>}
     </section>
