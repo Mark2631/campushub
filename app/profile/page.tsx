@@ -416,8 +416,8 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
       <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:py-8">
         <header className="mb-6">
           <Logo />
-          <h1 className="mt-5 text-2xl font-bold sm:text-3xl">Profile</h1>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Your identity and marketplace summary.</p>
+          <h1 className="mt-5 text-2xl font-bold sm:text-3xl">My Activity</h1>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Manage your listings, seller profile and account activity.</p>
         </header>
 
         {loading || profileLoading ? (
