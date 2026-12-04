@@ -350,7 +350,7 @@ test('supplier submission does not create or edit public listings directly', asy
   assert.ok(listings.includes('const videoUrl = data.videoUrl === undefined'));
 });
 
-test('zero and missing listing prices are never presented as free', async () => {
+test('supplier prices and public catalogue prices are clearly distinguished', async () => {
   const [sell, listings, card, detail, home, admin] = await Promise.all([
     read('../app/sell/page.tsx'),
     read('../lib/listings.ts'),
@@ -360,9 +360,10 @@ test('zero and missing listing prices are never presented as free', async () => 
     read('../app/admin/page.tsx'),
   ]);
   assert.ok(listings.includes('const price = parsedPrice === 0 ? null : parsedPrice;'));
-  assert.ok(sell.includes('Leave it blank if buyers should contact you to agree on a price.'));
+  assert.ok(sell.includes('Supplier asking price'));
+  assert.ok(sell.includes('not the final CT customer price'));
   for (const source of [card, detail]) {
-    assert.ok(source.includes('Ask seller for price'));
+    assert.ok(source.includes('Price on request'));
     assert.ok(!source.includes("'Free'"));
   }
   assert.ok(home.includes("typeof listing.price === 'number' && listing.price > 0"));
