@@ -4,19 +4,23 @@ import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('physical product listings require real photos and useful specifications', async () => {
+test('seller submissions require the essentials while keeping extra details optional', async () => {
   const sell = await read('../app/sell/page.tsx');
-  assert.match(sell, /Add at least one real photo of the product before publishing/);
-  assert.match(sell, /Physical product listings must include at least one successfully uploaded real photo/);
-  assert.match(sell, /Add useful product specifications/);
-  assert.match(sell, /Description & product specifications/);
+  assert.match(sell, /Add at least one photo of the product to help buyers understand what you are offering/);
+  assert.match(sell, /const isPhysicalProduct = normalizeListingCondition/);
+  assert.match(sell, /Description \(optional\)/);
   assert.match(sell, /name="deliveryFee"/);
   assert.match(sell, /name="estimatedDelivery"/);
   assert.match(sell, /name="returnPolicy"/);
-  assert.match(sell, /Add an estimated delivery time/);
-  assert.match(sell, /Confirm that the product is currently available/);
-  assert.match(sell, /Confirm that the listed price is current/);
-  assert.match(sell, /Supplier confirmation/);
+  assert.match(sell, /Inspection \/ return terms \(optional\)/);
+  assert.match(sell, /Step 3: Review & Send/);
+  assert.match(sell, /CAMPUS TRADER — NEW SELLER LISTING SUBMISSION/);
+  assert.match(sell, /seller-submissions/);
+  assert.match(sell, /wa\.me\/254745706087/);
+  assert.doesNotMatch(sell, /Supplier confirmation/);
+  assert.doesNotMatch(sell, /Confirm that the product is currently available/);
+  assert.doesNotMatch(sell, /Confirm that the listed price is current/);
+  assert.doesNotMatch(sell, /Add useful product specifications/);
 });
 
 test('sponsored shelf follows two-day recent listings and uses an explicit badge', async () => {
