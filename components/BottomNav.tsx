@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, LayoutDashboard, PlusCircle, Users } from 'lucide-react';
+import { Home, LayoutDashboard, PlusCircle, Users, User } from 'lucide-react';
 import { useState } from 'react';
 import useUser from '../hooks/useUser';
 import AuthPromptModal from './AuthPromptModal';
