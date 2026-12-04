@@ -313,7 +313,7 @@ export default function Home() {
                 role="tab"
                 aria-selected={(['All', 'Products', 'Room share', 'Rentals', 'Services', 'Businesses'].includes(tab) ? activeBrowseTab === tab : activeCategory === tab)}
                 onClick={() => {
-                  if (['All', 'Products', 'Requests', 'Room share', 'Rentals', 'Services', 'Businesses'].includes(tab)) {
+                  if (['All', 'Products', 'Room share', 'Rentals', 'Services', 'Businesses'].includes(tab)) {
                     setActiveBrowseTab(tab);
                     setActiveCategory('All');
                   } else {
@@ -365,7 +365,7 @@ export default function Home() {
                 </button>
               </div>
             ) : null}
-            {filteredListings.length === 0 ? ((
+            {filteredListings.length === 0 ? (
               <div className="rounded-2xl border-2 border-dashed border-gray-300 bg-white p-10 text-center text-gray-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
                 <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-blue-50 text-2xl font-semibold text-blue-600 dark:bg-blue-950 dark:text-blue-200">
                   +
@@ -379,7 +379,7 @@ export default function Home() {
                 </p>
                 <p className="mx-auto mt-2 max-w-md text-sm">
                   {listings.length === 0
-                    ? 'Start with an item, service, or campus deal that students can inspect before paying.'
+                    ? 'CampusTrader is adding curated products. Check back soon or submit an item for review.'
                     : 'Try another section or clear filters to see more products.'}
                 </p>
                 <div className="mt-4 flex justify-center">
