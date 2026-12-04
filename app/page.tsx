@@ -53,7 +53,7 @@ function ListingSection({ title, listings }: { title: string; listings: Listing[
       ) : (
         <div className="rounded-2xl border-2 border-dashed border-gray-300 bg-white p-10 text-center text-gray-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
           <p className="font-semibold text-gray-900 dark:text-white">No listings yet in {title}.</p>
-          <p className="mt-1 text-sm">Post the first {title.toLowerCase().replace('recently posted', 'listing')}.</p>
+          <p className="mt-1 text-sm">Submit the first {title.toLowerCase().replace('recently posted', 'listing')}.</p>
         </div>
       )}
     </section>
@@ -379,7 +379,7 @@ export default function Home() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-sm font-bold text-gray-900 dark:text-white">Trade faster with a free account.</p>
-                <p className="mt-1 text-sm text-gray-600 dark:text-zinc-400">Post listings, send messages, explore campus communities, and manage your profile.</p>
+                <p className="mt-1 text-sm text-gray-600 dark:text-zinc-400">Send item to CampusTraders, send messages, explore campus communities, and manage your profile.</p>
               </div>
               <div className="grid grid-cols-2 gap-2 sm:flex">
                 <Link href="/signin?mode=signup" className="rounded-2xl bg-blue-600 px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-blue-700">
@@ -494,7 +494,7 @@ export default function Home() {
                 </p>
                 <div className="mt-4 flex justify-center">
                     <Link href={activeBrowseTab === 'Requests' ? '/sell?mode=request' : '/sell'} className="rounded-2xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700">
-                      {activeBrowseTab === 'Requests' ? 'Post a request' : 'Post listing'}
+                      {activeBrowseTab === 'Requests' ? 'Post a request' : 'Send item to CampusTrader'}
                     </Link>
                 </div>
               </div>
@@ -581,7 +581,7 @@ export default function Home() {
                 </button>
               ))}
             </div>
-          ) : <p className="rounded-xl border border-dashed border-gray-300 p-5 text-sm text-gray-600 dark:border-zinc-700 dark:text-zinc-400">No open requests are visible for this campus yet. Post the first request.</p>}
+          ) : <p className="rounded-xl border border-dashed border-gray-300 p-5 text-sm text-gray-600 dark:border-zinc-700 dark:text-zinc-400">No open requests are visible for this campus yet. Submit the first request.</p>}
         </section>
         <section aria-labelledby="about-campus-trader" className="mb-8 border-t border-gray-200 pt-5 dark:border-zinc-800">
           <h2 id="about-campus-trader" className="text-base font-semibold text-gray-900 dark:text-white">CampusTrader: buy and sell on campus in Kenya</h2>
