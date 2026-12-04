@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://campus-trader.vercel.app'),
-  title: 'CampusTrader | Student Marketplace in Kenya',
-  description: 'Buy and sell electronics, books, fashion, furniture, food and services on campus in Kenya. Browse student listings or post a request on CampusTrader.',
+  title: 'CampusTrader | Campus Shopping in Kenya',
+  description: 'Shop curated campus products in Kenya. CampusTrader reviews supplier submissions, confirms availability and coordinates delivery.',
   alternates: {
     canonical: 'https://campus-trader.vercel.app/',
   },
@@ -90,7 +90,7 @@ export default function RootLayout({
                 name: "CampusTrader",
                 alternateName: ["Campus Trader", "campus-trader.vercel.app"],
                 url: "https://campus-trader.vercel.app/",
-                description: "A student marketplace in Kenya for buying and selling products, discovering services, and connecting with campus communities.",
+                description: "A managed campus shopping platform in Kenya with curated products, coordinated orders and campus delivery.",
                 inLanguage: "en-KE",
                 publisher: { "@id": "https://campus-trader.vercel.app/#organization" }
               },
