@@ -28,7 +28,7 @@ export default function BottomNav() {
             {navItems.map((item) => {
               const isActive = item.href === pathname || (item.href !== '/' && pathname.startsWith(item.href));
               const Icon = item.Icon;
-              const isProtected = item.href === '/sell' || item.href === '/cart' || item.href === '/profile';
+              const isProtected = item.href === '/cart' || item.href === '/profile';
               const className = `flex-1 px-1 py-3 text-center transition-colors sm:py-4 ${
                 isActive
                   ? 'text-blue-600 dark:text-blue-400 border-t-2 border-blue-600 dark:border-blue-400'
