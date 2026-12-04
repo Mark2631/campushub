@@ -12,7 +12,7 @@ const navItems = [
   { href: '/sell', label: 'Sell', Icon: PlusCircle },
   { href: '/cart', label: 'Cart', Icon: ShoppingCart },
   { href: '/community', label: 'Community', Icon: Users },
-  { href: '/profile', label: 'Profile', Icon: User },
+  { href: '/profile', label: 'My Activity', Icon: User },
 ];
 
 export default function BottomNav() {
