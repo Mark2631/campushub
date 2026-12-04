@@ -42,7 +42,7 @@ export default function CartPage() {
             </div>
           </article>)}
         </div>
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"><div className="flex justify-between text-sm"><span>Items subtotal</span><strong>{kes(total)}</strong></div><p className="mt-2 text-xs leading-5 text-slate-500">Delivery charges and the final payable amount will be confirmed by CampusTrader before order confirmation.</p><button type="button" disabled className="mt-4 w-full cursor-not-allowed rounded-xl bg-blue-600 px-5 py-4 text-sm font-bold text-white opacity-60">Checkout is being configured</button><p className="mt-2 text-center text-xs text-slate-500">Your cart is saved on this device. Checkout will be enabled after CT&apos;s centralized payment and order workflow is connected.</p></section>
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"><div className="flex justify-between text-sm"><span>Items subtotal</span><strong>{kes(total)}</strong></div><p className="mt-2 text-xs leading-5 text-slate-500">The displayed prices are CampusTrader customer prices. Delivery timing and order terms will be confirmed before checkout.</p><button type="button" disabled className="mt-4 w-full cursor-not-allowed rounded-xl bg-blue-600 px-5 py-4 text-sm font-bold text-white opacity-60">Checkout is being configured</button><p className="mt-2 text-center text-xs text-slate-500">Your cart is saved on this device. Checkout will be enabled after CT&apos;s centralized payment and order workflow is connected.</p></section>
       </div> : null}
     </main>
     <BottomNav />
