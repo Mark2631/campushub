@@ -263,20 +263,16 @@ test('Google favicon links use the same crawlable PNG artwork as the installed P
 });
 
 
-test('homepage keeps concise crawlable marketplace context and moves detailed guidance to Help', async () => {
+test('homepage describes the managed CampusTrader shopping model', async () => {
   const [source, help] = await Promise.all([
     read('../app/page.tsx'),
     read('../app/help/page.tsx'),
   ]);
-  assert.ok(source.includes('CampusTrader: buy and sell on campus in Kenya'));
-  assert.ok(source.includes('second-hand electronics, books, fashion, furniture, food, and services'));
+  assert.ok(source.includes('Shop curated campus deals'));
+  assert.ok(source.includes('CampusTrader reviews supplier submissions'));
   assert.ok(source.includes('href="/help"'));
-  assert.ok(!source.includes('A marketplace built around campus life in Kenya'));
-  assert.ok(!source.includes('Looking to buy?'));
-  assert.ok(!source.includes('Have something to sell?'));
+  assert.ok(!source.includes('What students are looking for'));
   assert.ok(help.includes('How to get started'));
-  assert.ok(help.includes('Post a listing'));
-  assert.ok(help.includes('Talk to the seller'));
 });
 
 test('public listings have unique canonical metadata and product markup only for active priced products', async () => {
