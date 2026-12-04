@@ -10,7 +10,7 @@ test('product cards no longer expose seller verification or account badges', asy
     read('../app/listing/[id]/page.tsx'),
   ]);
   assert.doesNotMatch(card, /Verified student|Verified business|Student seller|Business seller|CampusTrader admin/);
-  assert.ok(detail.includes('MUST community account'));
+  assert.doesNotMatch(detail, /Verified student|Verified business|Verified seller/);
   assert.ok(!detail.includes('>Admin<'));
 });
 
