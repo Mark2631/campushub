@@ -28,8 +28,8 @@ export const metadata: Metadata = {
     statusBarStyle: 'default',
   },
   openGraph: {
-    title: 'CampusTrader | Student Marketplace in Kenya',
-    description: 'Buy and sell electronics, books, fashion, furniture, food and services on campus in Kenya. Browse student listings or post a request on CampusTrader.',
+    title: 'CampusTrader | Campus Shopping in Kenya',
+    description: 'Shop curated campus products in Kenya. CampusTrader reviews supplier submissions, confirms availability and coordinates delivery.',
     url: 'https://campus-trader.vercel.app/',
     siteName: 'CampusTrader',
     images: [
@@ -45,8 +45,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'CampusTrader | Student Marketplace in Kenya',
-    description: 'Buy and sell electronics, books, fashion, furniture, food and services on campus in Kenya. Browse student listings or post a request on CampusTrader.',
+    title: 'CampusTrader | Campus Shopping in Kenya',
+    description: 'Shop curated campus products in Kenya. CampusTrader reviews supplier submissions, confirms availability and coordinates delivery.',
     images: ['/opengraph-image'],
   },
   icons: {
