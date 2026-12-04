@@ -515,7 +515,7 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
                 <div><h2 className="text-lg font-bold">Shopping activity</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Access your cart and order history from one place.</p></div>
                 <div className="grid grid-cols-2 gap-2"><Link href="/cart" className="rounded-xl bg-blue-600 px-4 py-3 text-center text-sm font-semibold text-white">My cart</Link><Link href="/orders" className="rounded-xl border border-slate-200 px-4 py-3 text-center text-sm font-semibold dark:border-slate-700">My orders</Link></div>
               </div>
-              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Order history will populate when CampusTrader's centralized checkout is enabled.</p>
+              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Order history will populate when CT checkout is enabled.</p>
             </section>
 
             <section id="my-listings" className="hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
