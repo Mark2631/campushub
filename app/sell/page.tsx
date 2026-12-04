@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import Header from '../../components/Header';
 import BottomNav from '../../components/BottomNav';
 
@@ -24,16 +25,16 @@ export default function SellPage() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const urls = images.map((file) => URL.createObjectURL(file));
-    setPreviews(urls);
-    return () => urls.forEach((url) => URL.revokeObjectURL(url));
-  }, [images]);
+    return () => previews.forEach((url) => URL.revokeObjectURL(url));
+  }, [previews]);
 
   const handleImages = (files: FileList | null) => {
     if (!files) return;
     const selected = Array.from(files).filter((file) => file.type.startsWith('image/') && file.size <= 8 * 1024 * 1024);
     if (selected.length !== files.length) setNotice('Use image files up to 8 MB each.');
-    setImages((current) => [...current, ...selected].slice(0, 6));
+    const nextImages = [...images, ...selected].slice(0, 6);
+    setImages(nextImages);
+    setPreviews(nextImages.map((file) => URL.createObjectURL(file)));
   };
 
   const sendToCampusTrader = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -81,7 +82,7 @@ export default function SellPage() {
         <section><div className="mb-3 flex items-center justify-between"><div><h2 className="font-semibold">Product photos</h2><p className="text-xs text-slate-500 dark:text-slate-400">Add up to 6 clear photos, including condition details.</p></div><span className="text-xs font-medium text-slate-500">{images.length}/6</span></div>
           <button type="button" onClick={() => inputRef.current?.click()} className="flex min-h-28 w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-5 text-sm font-semibold text-slate-700 hover:border-blue-400 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"><span className="text-2xl">＋</span> Add product photos<span className="mt-1 text-xs font-normal text-slate-500">JPG, PNG or WebP · up to 8 MB each</span></button>
           <input ref={inputRef} type="file" accept="image/*" multiple className="hidden" onChange={(event) => handleImages(event.target.files)} />
-          {previews.length ? <div className="mt-3 grid grid-cols-3 gap-2">{previews.map((url, index) => <div key={url} className="relative aspect-square overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800"><img src={url} alt={`Product photo ${index + 1}`} className="h-full w-full object-cover" /><button type="button" onClick={() => setImages((current) => current.filter((_, i) => i !== index))} aria-label={`Remove photo ${index + 1}`} className="absolute right-1 top-1 rounded-full bg-black/75 px-2 py-1 text-xs text-white">Remove</button></div>)}</div> : null}
+          {previews.length ? <div className="mt-3 grid grid-cols-3 gap-2">{previews.map((url, index) => <div key={url} className="relative aspect-square overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-800"><Image src={url} alt={`Product photo ${index + 1}`} width={200} height={200} unoptimized className="h-full w-full object-cover" /><button type="button" onClick={() => { const nextImages = images.filter((_, i) => i !== index); setImages(nextImages); setPreviews(nextImages.map((file) => URL.createObjectURL(file))); }} aria-label={`Remove photo ${index + 1}`} className="absolute right-1 top-1 rounded-full bg-black/75 px-2 py-1 text-xs text-white">Remove</button></div>)}</div> : null}
         </section>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block text-sm font-medium sm:col-span-2">Item title *<input value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={100} placeholder="e.g. HP EliteBook 840 G5" className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950" /></label>
