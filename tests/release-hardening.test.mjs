@@ -338,14 +338,14 @@ test('social preview uses the official CampusTrader brand mark', async () => {
 });
 
 
-test('listing edit keeps existing photos and videos unless the seller removes them', async () => {
+test('supplier submission does not create or edit public listings directly', async () => {
   const [sell, listings] = await Promise.all([
     read('../app/sell/page.tsx'),
     read('../lib/listings.ts'),
   ]);
-  assert.ok(sell.includes('Photos already on this listing'));
-  assert.ok(sell.includes('removeExistingImage'));
-  assert.ok(sell.includes('editDataLoadedId !== editListingId'));
+  assert.match(sell, /Send an item to CampusTrader/);
+  assert.match(sell, /Submi(tting|t) an item does not publish it automatically/);
+  assert.doesNotMatch(sell, /insertListing|updateListing|removeExistingImage|editDataLoadedId/);
   assert.ok(listings.includes('const mediaUrls = data.mediaUrls === undefined ? existingMedia : data.mediaUrls;'));
   assert.ok(listings.includes('const videoUrl = data.videoUrl === undefined'));
 });
