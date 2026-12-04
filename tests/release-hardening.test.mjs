@@ -186,14 +186,15 @@ test('conversation history and hide remain available after listing deletion with
 });
 
 
-test('a completed seller listing or item request is not blocked by notification delivery', async () => {
+test('WhatsApp submissions are independent of notifications and listing notifications are best-effort', async () => {
   const source = await read('../app/sell/page.tsx');
   const postRequest = source.slice(source.indexOf('const handleRequestSubmit ='), source.indexOf('const handleImageUpload ='));
   const postListing = source.slice(source.indexOf('const submitListing ='), source.indexOf('const handleSubmit ='));
   assert.doesNotMatch(postRequest, /await pushNotification\(/);
   assert.doesNotMatch(postListing, /await pushNotification\(/);
-  assert.match(postRequest, /Promise\.resolve\(pushNotification\(/);
-  assert.match(postListing, /Promise\.resolve\(pushNotification\(/);
+  assert.doesNotMatch(postRequest, /pushNotification\(/);
+  assert.match(postListing, /void Promise\.resolve\(pushNotification\(/);
+  assert.match(postListing, /\.catch\(\(notificationError\)/);
 });
 
 test('listing insert confirmation is not blocked by unbounded seller enrichment', async () => {
