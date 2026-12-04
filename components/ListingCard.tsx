@@ -19,7 +19,6 @@ export default function ListingCard({ listing }: { listing: Listing }) {
   const firstImage = Array.isArray(listing.media_urls) ? listing.media_urls[0] : null;
   const [imageFailed, setImageFailed] = useState(false);
   const showImage = Boolean(firstImage) && !imageFailed;
-  const isService = listing.listing_type === 'SERVICE_ENQUIRY' || listing.condition === 'service';
   const isSponsored = isSponsoredPlacementActive(listing.is_sponsored, listing.sponsored_until);
 
   return (
