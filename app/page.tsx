@@ -49,7 +49,7 @@ function ListingSection({ title, listings }: { title: string; listings: Listing[
       ) : (
         <div className="rounded-2xl border-2 border-dashed border-gray-300 bg-white p-10 text-center text-gray-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
           <p className="font-semibold text-gray-900 dark:text-white">No listings yet in {title}.</p>
-          <p className="mt-1 text-sm">Submit the first {title.toLowerCase().replace('recently posted', 'listing')}.</p>
+          <p className="mt-1 text-sm">CampusTrader is adding products to this section.</p>
         </div>
       )}
     </section>
@@ -305,7 +305,7 @@ export default function Home() {
         </div>
 
         <div className="mb-5 -mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div className="flex min-w-max gap-2 pb-1" role="tablist" aria-label="Marketplace sections">
+          <div className="flex min-w-max gap-2 pb-1" role="tablist" aria-label="Shop by category">
             {['All', 'Products', 'Room share', 'Rentals', 'Services', 'Businesses', ...categories.filter((category) => !['Services', 'Business'].includes(category))].map((tab) => (
               <button
                 key={tab}
@@ -389,7 +389,7 @@ export default function Home() {
             ) : (
               <>
                 {!hasActiveBrowseFilter && (sectionBuckets.recent.length > 0 ? (
-                  <ListingSection title="Recently Posted" listings={sectionBuckets.recent} />
+                  <ListingSection title="Recently Added" listings={sectionBuckets.recent} />
                 ) : (
                   <section className="mb-8 sm:mb-10">
                     <h2 className="mb-3 text-lg font-bold text-gray-900 sm:text-xl dark:text-white">Recently Posted</h2>
@@ -446,7 +446,7 @@ export default function Home() {
           </>
         )}
         <section aria-labelledby="about-campus-trader" className="mb-8 border-t border-gray-200 pt-5 dark:border-zinc-800">
-          <h2 id="about-campus-trader" className="text-base font-semibold text-gray-900 dark:text-white">CampusTrader: buy and sell on campus in Kenya</h2>
+          <h2 id="about-campus-trader" className="text-base font-semibold text-gray-900 dark:text-white">CampusTrader: curated campus shopping in Kenya</h2>
           <p className="mt-2 max-w-4xl text-sm leading-6 text-gray-600 dark:text-zinc-400">
             CampusTrader is a managed campus shopping platform. We review supplier submissions, curate the catalogue, confirm availability, and coordinate orders and delivery for students and nearby communities.
           </p>
