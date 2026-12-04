@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import Header from '../../components/Header';
 import BottomNav from '../../components/BottomNav';
 import useUser from '../../hooks/useUser';
@@ -35,13 +36,13 @@ export default function CartPage() {
       {user && items.length > 0 ? <div className="space-y-4">
         <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
           {items.map((item) => <article key={item.id} className="flex gap-3 p-4">
-            <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800">{item.image ? <img src={item.image} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-xs text-slate-400">{item.category}</div>}</div>
+            <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800">{item.image ? <Image src={item.image} alt="" width={96} height={96} unoptimized className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-xs text-slate-400">{item.category}</div>}</div>
             <div className="min-w-0 flex-1"><Link href={`/listing/${item.id}`} className="line-clamp-2 text-sm font-semibold">{item.title}</Link><p className="mt-1 text-xs text-slate-500">{item.condition} · {item.category}</p><p className="mt-2 font-bold text-blue-600">{item.price ? kes(item.price) : 'Price unavailable'}</p>
               <div className="mt-2 flex items-center gap-2"><button type="button" onClick={() => update(items.map((entry) => entry.id === item.id ? { ...entry, quantity: Math.max(1, entry.quantity - 1) } : entry))} className="h-8 w-8 rounded-lg border border-slate-200 dark:border-slate-700" aria-label="Decrease quantity">−</button><span className="min-w-5 text-center text-sm">{item.quantity}</span><button type="button" onClick={() => update(items.map((entry) => entry.id === item.id ? { ...entry, quantity: Math.min(10, entry.quantity + 1) } : entry))} className="h-8 w-8 rounded-lg border border-slate-200 dark:border-slate-700" aria-label="Increase quantity" disabled={item.quantity >= 10}>+</button><button type="button" onClick={() => update(items.filter((entry) => entry.id !== item.id))} className="ml-auto text-xs font-semibold text-red-600">Remove</button></div>
             </div>
           </article>)}
         </div>
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"><div className="flex justify-between text-sm"><span>Items subtotal</span><strong>{kes(total)}</strong></div><p className="mt-2 text-xs leading-5 text-slate-500">Delivery charges and the final payable amount will be confirmed by CampusTrader before order confirmation.</p><button type="button" disabled className="mt-4 w-full cursor-not-allowed rounded-xl bg-blue-600 px-5 py-4 text-sm font-bold text-white opacity-60">Checkout is being configured</button><p className="mt-2 text-center text-xs text-slate-500">Your cart is saved on this device. Checkout will be enabled after CT's centralized payment and order workflow is connected.</p></section>
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"><div className="flex justify-between text-sm"><span>Items subtotal</span><strong>{kes(total)}</strong></div><p className="mt-2 text-xs leading-5 text-slate-500">Delivery charges and the final payable amount will be confirmed by CampusTrader before order confirmation.</p><button type="button" disabled className="mt-4 w-full cursor-not-allowed rounded-xl bg-blue-600 px-5 py-4 text-sm font-bold text-white opacity-60">Checkout is being configured</button><p className="mt-2 text-center text-xs text-slate-500">Your cart is saved on this device. Checkout will be enabled after CT&apos;s centralized payment and order workflow is connected.</p></section>
       </div> : null}
     </main>
     <BottomNav />
