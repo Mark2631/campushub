@@ -42,7 +42,7 @@ const businessCategories = ['Campus Services', 'Food', 'Electronics', 'Fashion',
 
 function statusLabel(status?: string | null) {
   if (!status || status === 'unverified') return 'Not verified';
-  if (status === 'verified') return 'Verified seller';
+  if (status === 'verified') return 'Verified account';
   if (status === 'pending') return 'Verification under review';
   if (status === 'rejected') return 'Verification rejected';
   return status.replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
