@@ -269,7 +269,7 @@ test('homepage describes the managed CampusTrader shopping model', async () => {
     read('../app/help/page.tsx'),
   ]);
   assert.ok(source.includes('Shop curated campus deals'));
-  assert.ok(source.includes('CampusTrader reviews supplier submissions'));
+  assert.ok(source.includes('CT reviews supplier submissions'));
   assert.ok(source.includes('href="/help"'));
   assert.ok(!source.includes('What students are looking for'));
   assert.ok(help.includes('How to get started'));
