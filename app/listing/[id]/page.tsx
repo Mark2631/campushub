@@ -167,6 +167,7 @@ export default async function ListingPage({ params }: Props) {
             <div className="mb-6 sm:mb-8">
               <p className="text-sm font-semibold uppercase tracking-[0.2em] text-gray-500 dark:text-zinc-500">{listing.category}</p>
               <h1 className="mt-3 text-2xl font-bold text-gray-900 sm:text-3xl md:text-4xl dark:text-white">{listing.title}</h1>
+              <p className="mt-2 text-xs font-semibold text-blue-700 dark:text-blue-300">Sold by CampusTrader · Delivery coordinated by CT</p>
             </div>
 
             <div className="grid gap-8 lg:grid-cols-[1.5fr_1fr]">
@@ -207,7 +208,6 @@ export default async function ListingPage({ params }: Props) {
                   <p className="mt-3 text-3xl font-bold text-blue-600 sm:text-4xl dark:text-blue-400">
                     {listing.price != null && listing.price > 0 ? `KSh ${listing.price.toLocaleString()}` : 'Price on request'}
                   </p>
-                  {listing.negotiable ? <p className="mt-2 text-sm font-semibold text-blue-700 dark:text-blue-200">Negotiable</p> : null}
                 </div>
 
                 <div className="space-y-4 rounded-2xl border border-gray-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
@@ -219,10 +219,7 @@ export default async function ListingPage({ params }: Props) {
                     <p className="text-sm font-semibold text-gray-600 dark:text-zinc-400">Condition</p>
                     <p className="mt-2 text-lg font-bold capitalize text-gray-900 dark:text-white">{listing.condition}</p>
                   </div>
-                  <div className="border-t border-gray-200 pt-4 dark:border-zinc-800">
-                    <p className="text-sm font-semibold text-gray-600 dark:text-zinc-400">Location</p>
-                    <p className="mt-2 text-lg font-bold text-gray-900 dark:text-white">{listing.location || 'Campus location'}</p>
-                  </div>
+                  
                   <div className="border-t border-gray-200 pt-4 dark:border-zinc-800">
                     <p className="text-sm font-semibold text-gray-600 dark:text-zinc-400">Posted</p>
                     <p className="mt-2 text-lg font-bold text-gray-900 dark:text-white">{formattedDate}</p>
