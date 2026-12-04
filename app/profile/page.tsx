@@ -416,7 +416,7 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
       <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:py-8">
         <header className="mb-6">
           <Logo />
-          <h1 className="mt-5 text-2xl font-bold sm:text-3xl">Profile</h1>
+          <h1 className="mt-5 text-2xl font-bold sm:text-3xl">My Activity</h1>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Your identity and marketplace summary.</p>
         </header>
 
@@ -477,7 +477,7 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
                   ['Pending', pendingListingsCount],
                   ['Hidden', hiddenListingsCount],
                 ].map(([label, value]) => (
-                  <div key={label} className="rounded-2xl bg-slate-50 p-4 text-center dark:bg-slate-950">
+                  <div key={label} className="hidden rounded-2xl bg-slate-50 p-4 text-center dark:bg-slate-950">
                     <p className="text-xl font-semibold">{value}</p>
                     <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">{label}</p>
                   </div>
@@ -510,7 +510,15 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
               </div>
             </section>
 
-            <section id="my-listings" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div><h2 className="text-lg font-bold">Shopping activity</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Access your cart and order history from one place.</p></div>
+                <div className="grid grid-cols-2 gap-2"><Link href="/cart" className="rounded-xl bg-blue-600 px-4 py-3 text-center text-sm font-semibold text-white">My cart</Link><Link href="/orders" className="rounded-xl border border-slate-200 px-4 py-3 text-center text-sm font-semibold dark:border-slate-700">My orders</Link></div>
+              </div>
+              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Order history will populate when CampusTrader's centralized checkout is enabled.</p>
+            </section>
+
+            <section id="my-listings" className="hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-xl font-bold">My Listings</h2>
@@ -758,7 +766,7 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
               </section>
 
               {businesses.length > 0 ? (
-                <section className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
+                <section className="hidden rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
                   <h3 className="font-bold">Business Profiles</h3>
                   <div className="mt-3 space-y-3">
                     {businesses.map((business) => (
