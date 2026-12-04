@@ -272,7 +272,7 @@ test('homepage describes the managed CampusTrader shopping model', async () => {
   assert.ok(source.includes('CT reviews supplier submissions'));
   assert.ok(source.includes('href="/help"'));
   assert.ok(!source.includes('What students are looking for'));
-  assert.ok(help.includes('How to get started'));
+  assert.ok(help.includes('How CampusTrader works'));
 });
 
 test('public listings have unique canonical metadata and product markup only for active priced products', async () => {
