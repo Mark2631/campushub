@@ -257,7 +257,7 @@ export default async function ListingPage({ params }: Props) {
                     </div>
                     <div>
                       <p className="font-semibold text-gray-900 dark:text-white">Inspection & returns</p>
-                      <p>{listing.return_policy || 'Inspect the item before paying where possible. Agree on any return conditions in writing before payment. For protected orders, use the order dispute process if the item materially differs from the listing.'}</p>
+                      <p>{listing.return_policy || 'Inspect the item before paying where possible. Agree on any return conditions in writing before payment. CampusTrader will confirm the applicable inspection and return terms before payment.'}</p>
                     </div>
                   </div>
                 </section>
@@ -265,7 +265,7 @@ export default async function ListingPage({ params }: Props) {
                 <SponsoredListingManager listingId={listing.id} isSponsored={listing.is_sponsored === true} />
 
                 <div className="flex flex-col gap-3">
-                  <AddToCartButton listing={{ id: listing.id, title: listing.title, price: listing.price, image: productImages[0] || null, condition: listing.condition, category: listing.category }} />
+                  {listing.status === 'sold' ? <button type="button" disabled className="w-full cursor-not-allowed rounded-xl bg-slate-200 px-5 py-4 text-sm font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">Sold out</button> : <AddToCartButton listing={{ id: listing.id, title: listing.title, price: listing.price, image: productImages[0] || null, condition: listing.condition, category: listing.category }} />}
                   <p className="text-xs leading-5 text-gray-500 dark:text-zinc-500">CampusTrader manages the order, supplier coordination and delivery.</p>
                   <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950"><p className="text-sm font-semibold">Need help checking this item or arranging delivery?</p><HelpContactAction /></div>
                   <SaveListingButton listingId={listing.id} />
