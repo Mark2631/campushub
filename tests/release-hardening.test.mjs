@@ -289,9 +289,11 @@ test('public listings have unique canonical metadata and product markup only for
   assert.ok(source.includes("availability: 'https://schema.org/InStock'"));
 });
 
-test('homepage search and social metadata consistently describe CampusTrader', async () => {
+test('homepage search and social metadata consistently describe managed campus shopping', async () => {
   const source = await read('../app/layout.tsx');
-  assert.ok(source.includes("title: 'CampusTrader | Student Marketplace in Kenya'"));
+  assert.ok(source.includes("title: 'CampusTrader | Campus Shopping in Kenya'"));
+  assert.ok(source.includes('Shop curated campus products in Kenya'));
+  assert.ok(!source.includes('Student Marketplace in Kenya'));
   assert.ok(!source.includes('Inter-Institutional Marketplace'));
   assert.ok(!source.includes('keywords: ['));
   assert.ok(source.includes("card: 'summary_large_image'"));
