@@ -56,8 +56,9 @@ export default function BottomNav() {
               }`;
               const content = (
                 <>
-                  <span className="mx-auto flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-slate-700 sm:h-8 sm:w-8 dark:bg-slate-900 dark:text-slate-200">
+                  <span className="relative mx-auto flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-slate-700 sm:h-8 sm:w-8 dark:bg-slate-900 dark:text-slate-200">
                     <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+                    {item.href === '/cart' && cartCount > 0 ? <span className="absolute -right-2 -top-2 min-w-4 rounded-full bg-blue-600 px-1 text-[9px] font-bold leading-4 text-white">{cartCount > 9 ? '9+' : cartCount}</span> : null}
                   </span>
                   <p className="mt-1 text-[11px] font-medium sm:text-xs">{item.label}</p>
                 </>
