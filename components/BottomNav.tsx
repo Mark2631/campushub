@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, PlusCircle, ShoppingCart, User, Users } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import useUser from '../hooks/useUser';
 import AuthPromptModal from './AuthPromptModal';
 
@@ -19,6 +19,26 @@ export default function BottomNav() {
   const pathname = usePathname();
   const { user, loading } = useUser();
   const [authPrompt, setAuthPrompt] = useState<string | null>(null);
+  const [cartCount, setCartCount] = useState(0);
+
+  useEffect(() => {
+    const updateCartCount = () => {
+      try {
+        const items = JSON.parse(localStorage.getItem('campustrader-cart') || '[]');
+        setCartCount(Array.isArray(items) ? items.reduce((sum, item) => sum + (Number.isInteger(item?.quantity) && item.quantity > 0 ? item.quantity : 0), 0) : 0);
+      } catch {
+        setCartCount(0);
+      }
+    };
+    const frame = window.requestAnimationFrame(updateCartCount);
+    window.addEventListener('campustrader:cart-updated', updateCartCount);
+    window.addEventListener('storage', updateCartCount);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('campustrader:cart-updated', updateCartCount);
+      window.removeEventListener('storage', updateCartCount);
+    };
+  }, []);
 
   return (
     <>
