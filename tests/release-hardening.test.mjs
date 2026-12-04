@@ -186,14 +186,14 @@ test('conversation history and hide remain available after listing deletion with
 });
 
 
-test('a completed seller listing or item request is not blocked by notification delivery', async () => {
+test('supplier submissions hand off listing details and photos without self-publishing', async () => {
   const source = await read('../app/sell/page.tsx');
-  const postRequest = source.slice(source.indexOf('const handleRequestSubmit ='), source.indexOf('const handleImageUpload ='));
-  const postListing = source.slice(source.indexOf('const submitListing ='), source.indexOf('const handleSubmit ='));
-  assert.doesNotMatch(postRequest, /await pushNotification\(/);
-  assert.doesNotMatch(postListing, /await pushNotification\(/);
-  assert.match(postRequest, /Promise\.resolve\(pushNotification\(/);
-  assert.match(postListing, /Promise\.resolve\(pushNotification\(/);
+  assert.match(source, /navigator\.share/);
+  assert.match(source, /navigator\.canShare/);
+  assert.match(source, /files: images/);
+  assert.match(source, /Send to CampusTrader/);
+  assert.match(source, /wa\.me\/254745706087/);
+  assert.doesNotMatch(source, /insertListing|updateListing|handleRequestSubmit|submitListing/);
 });
 
 test('listing insert confirmation is not blocked by unbounded seller enrichment', async () => {
