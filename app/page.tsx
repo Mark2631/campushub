@@ -322,7 +322,7 @@ export default function Home() {
                   }
                 }}
                 className={`shrink-0 rounded-full border px-3.5 py-2 text-sm font-semibold transition ${
-                  (['All', 'Products', 'Requests', 'Room share', 'Rentals', 'Services', 'Businesses'].includes(tab) ? activeBrowseTab === tab && activeCategory === 'All' : activeCategory === tab)
+                  (['All', 'Products', 'Room share', 'Rentals', 'Services', 'Businesses'].includes(tab) ? activeBrowseTab === tab && activeCategory === 'All' : activeCategory === tab)
                     ? 'border-blue-500 bg-blue-600 text-white'
                     : 'border-gray-200 bg-white text-gray-700 hover:border-blue-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
                 }`}
