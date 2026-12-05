@@ -3,25 +3,33 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const read = async (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('seller WhatsApp lookup is scoped to active listings, not public profiles', async () => {
-  const sql = await read('../supabase/migrations/20261027210000_active_listing_whatsapp_contact.sql');
-  const button = await read('../components/WhatsAppButton.tsx');
-  const listing = await read('../app/listing/[id]/page.tsx');
-  assert.match(sql, /l\.status = 'active'/);
-  assert.match(sql, /l\.deleted_at IS NULL/);
-  assert.match(sql, /REVOKE ALL ON FUNCTION .* FROM PUBLIC/);
-  assert.match(button, /CAMPUS_TRADER_WHATSAPP = '254745706087'/);
-  assert.match(button, /Please confirm current stock, final price, delivery fee/);
-  assert.doesNotMatch(button, /get_listing_seller_whatsapp/);
-  assert.match(button, /window\.location\.assign/);
-  assert.match(listing, /<WhatsAppButton listingId=\{listing\.id\} listingTitle=\{listing\.title\}/);
+test('supplier submission packages listing details and selected images for WhatsApp handoff', async () => {
+  const sell = await read('../app/sell/page.tsx');
+  assert.match(sell, /CAMPUS_TRADER_WHATSAPP|wa\.me\/254745706087/);
+  assert.match(sell, /navigator\.share/);
+  assert.match(sell, /navigator\.canShare/);
+  assert.match(sell, /files: images/);
+  assert.match(sell, /Supplier asking price/);
+  assert.match(sell, /Please review the item/);
+  assert.doesNotMatch(sell, /insertListing|updateListing/);
 });
 
-test('ordering is disabled, listing cards give explicit view guidance', async () => {
-  const buy = await read('../components/BuyOrderButton.tsx');
-  const card = await read('../components/ListingCard.tsx');
-  assert.match(buy, /disabled aria-disabled="true"/);
-  assert.match(card, /View listing/);
+test('managed product details replace direct seller messaging with add to cart', async () => {
+  const detail = await read('../app/listing/[id]/page.tsx');
+  const button = await read('../components/AddToCartButton.tsx');
+  assert.match(detail, /<AddToCartButton/);
+  assert.doesNotMatch(detail, /MessageSellerButton|WhatsAppButton|DeliveryRequestButton/);
+  assert.match(button, /Add to cart/);
+  assert.match(button, /signin\?next=/);
+});
+
+test('guest users can browse and submit products but cart requires an account', async () => {
+  const sell = await read('../app/sell/page.tsx');
+  const nav = await read('../components/BottomNav.tsx');
+  const cart = await read('../app/cart/page.tsx');
+  assert.doesNotMatch(sell, /useUser|Sign in to post|AuthPromptModal/);
+  assert.match(nav, /item\.href === '\/cart'/);
+  assert.match(cart, /Sign in or create a free account/);
 });
 
 test('verification file selection is displayed and not reset on selection', async () => {

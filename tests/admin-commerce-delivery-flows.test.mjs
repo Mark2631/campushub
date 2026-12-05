@@ -4,14 +4,13 @@ import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('administrator listings use the institution identity, not a platform-admin label', async () => {
+test('product cards no longer expose seller verification or account badges', async () => {
   const [card, detail] = await Promise.all([
     read('../components/ListingCard.tsx'),
     read('../app/listing/[id]/page.tsx'),
   ]);
-  assert.ok(card.includes("if (badgeType === 'admin') return 'MUST';"));
-  assert.ok(!card.includes('CampusTrader admin'));
-  assert.ok(detail.includes('MUST community account'));
+  assert.doesNotMatch(card, /Verified student|Verified business|Student seller|Business seller|CampusTrader admin/);
+  assert.doesNotMatch(detail, /Verified student|Verified business|Verified seller/);
   assert.ok(!detail.includes('>Admin<'));
 });
 

@@ -1,39 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('physical product listings require real photos and useful specifications', async () => {
+test('supplier submission is a WhatsApp handoff, not self-publishing', async () => {
   const sell = await read('../app/sell/page.tsx');
-  assert.match(sell, /Add at least one real photo of the product before publishing/);
-  assert.match(sell, /Physical product listings must include at least one successfully uploaded real photo/);
-  assert.match(sell, /Add useful product specifications/);
-  assert.match(sell, /Description & product specifications/);
-  assert.match(sell, /name="deliveryFee"/);
-  assert.match(sell, /name="estimatedDelivery"/);
-  assert.match(sell, /name="returnPolicy"/);
-  assert.match(sell, /Add an estimated delivery time/);
-  assert.match(sell, /Confirm that the product is currently available/);
-  assert.match(sell, /Confirm that the listed price is current/);
-  assert.match(sell, /Supplier confirmation/);
+  assert.match(sell, /Send an item to CampusTrader/);
+  assert.match(sell, /navigator\.share/);
+  assert.match(sell, /navigator\.canShare/);
+  assert.match(sell, /files: images/);
+  assert.match(sell, /Supplier asking price/);
+  assert.match(sell, /Condition/);
+  assert.match(sell, /Send to CampusTrader/);
+  assert.match(sell, /wa\.me\/254745706087/);
+  assert.doesNotMatch(sell, /insertListing|updateListing|stockConfirmed|priceConfirmed|Supplier confirmation/);
 });
 
-test('sponsored shelf follows two-day recent listings and uses an explicit badge', async () => {
-  const [home, card, listings] = await Promise.all([
-    read('../app/page.tsx'),
-    read('../components/ListingCard.tsx'),
-    read('../lib/listings.ts'),
-  ]);
-  assert.match(home, /currentTime - 2 \* 24 \* 60 \* 60 \* 1000/);
-  assert.match(home, /sectionBuckets\.sponsored/);
-  assert.ok(home.indexOf('title="Recently Posted"') < home.indexOf('title="Featured \/ Sponsored"'));
+test('sponsored label is the only image overlay and condition is in product details', async () => {
+  const card = await read('../components/ListingCard.tsx');
   assert.match(card, /Sponsored/);
-  assert.match(listings, /is_sponsored/);
-  assert.match(listings, /sponsored_until/);
+  assert.match(card, /conditionLabel\(listing\.condition\)/);
+  assert.doesNotMatch(card, /absolute left-2 top-2/);
+  assert.doesNotMatch(card, /Verified student|Verified business|Student seller|Business seller/);
 });
 
-test('sponsored placements are fixed duration and restricted to administrators', async () => {
+test('sponsored placements remain admin-controlled and time-limited', async () => {
   const [migration, manager] = await Promise.all([
     read('../supabase/migrations/20261130120000_marketplace_listing_quality_sponsorship.sql'),
     read('../components/SponsoredListingManager.tsx'),
@@ -44,20 +35,30 @@ test('sponsored placements are fixed duration and restricted to administrators',
   assert.match(migration, /ONLY_ADMINS_CAN_CHANGE_SPONSORED_PLACEMENT/);
   assert.match(migration, /p_duration_days > 30/);
   assert.match(manager, /admin_set_listing_sponsorship/);
-  assert.match(manager, /3 days/);
-  assert.match(manager, /30 days/);
 });
 
-test('listing detail displays delivery terms and stock freshness', async () => {
+test('product detail uses managed cart flow and does not expose peer seller actions', async () => {
   const detail = await read('../app/listing/[id]/page.tsx');
+  assert.match(detail, /AddToCartButton/);
   assert.match(detail, /Delivery, inspection & returns/);
-  assert.match(detail, /getCheckoutConfig/);
-  assert.match(detail, /stockNeedsConfirmation/);
-  assert.match(detail, /SponsoredListingManager/);
+  assert.doesNotMatch(detail, /MessageSellerButton|WhatsAppButton|DeliveryRequestButton|ListingInventoryManager|Stock confirmation/);
 });
 
-test('stock save records a freshness confirmation timestamp', async () => {
-  const manager = await read('../components/ListingInventoryManager.tsx');
-  assert.match(manager, /last_stock_confirmed_at/);
-  assert.match(manager, /Stock saved and reconfirmed/);
+test('cart is account-gated and persists cart contents locally', async () => {
+  const [cart, button, nav] = await Promise.all([
+    read('../app/cart/page.tsx'),
+    read('../components/AddToCartButton.tsx'),
+    read('../components/BottomNav.tsx'),
+  ]);
+  assert.match(cart, /Sign in or create a free account/);
+  assert.match(cart, /writeCart/);
+  assert.match(button, /campustrader-cart/);
+  assert.match(button, /signin\?next=/);
+  assert.match(nav, /label: 'Cart'/);
+  assert.doesNotMatch(nav, /label: 'Messages'/);
+});
+
+test('onboarding progress widget is removed from the storefront', async () => {
+  const home = await read('../app/page.tsx');
+  assert.doesNotMatch(home, /GettingStartedChecklist/);
 });

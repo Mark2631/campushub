@@ -186,14 +186,14 @@ test('conversation history and hide remain available after listing deletion with
 });
 
 
-test('a completed seller listing or item request is not blocked by notification delivery', async () => {
+test('supplier submissions hand off listing details and photos without self-publishing', async () => {
   const source = await read('../app/sell/page.tsx');
-  const postRequest = source.slice(source.indexOf('const handleRequestSubmit ='), source.indexOf('const handleImageUpload ='));
-  const postListing = source.slice(source.indexOf('const submitListing ='), source.indexOf('const handleSubmit ='));
-  assert.doesNotMatch(postRequest, /await pushNotification\(/);
-  assert.doesNotMatch(postListing, /await pushNotification\(/);
-  assert.match(postRequest, /Promise\.resolve\(pushNotification\(/);
-  assert.match(postListing, /Promise\.resolve\(pushNotification\(/);
+  assert.match(source, /navigator\.share/);
+  assert.match(source, /navigator\.canShare/);
+  assert.match(source, /files: images/);
+  assert.match(source, /Send to CampusTrader/);
+  assert.match(source, /wa\.me\/254745706087/);
+  assert.doesNotMatch(source, /insertListing|updateListing|handleRequestSubmit|submitListing/);
 });
 
 test('listing insert confirmation is not blocked by unbounded seller enrichment', async () => {
@@ -263,20 +263,16 @@ test('Google favicon links use the same crawlable PNG artwork as the installed P
 });
 
 
-test('homepage keeps concise crawlable marketplace context and moves detailed guidance to Help', async () => {
+test('homepage describes the managed CampusTrader shopping model', async () => {
   const [source, help] = await Promise.all([
     read('../app/page.tsx'),
     read('../app/help/page.tsx'),
   ]);
-  assert.ok(source.includes('CampusTrader: buy and sell on campus in Kenya'));
-  assert.ok(source.includes('second-hand electronics, books, fashion, furniture, food, and services'));
+  assert.ok(source.includes('Shop curated campus deals'));
+  assert.ok(source.includes('CT reviews supplier submissions'));
   assert.ok(source.includes('href="/help"'));
-  assert.ok(!source.includes('A marketplace built around campus life in Kenya'));
-  assert.ok(!source.includes('Looking to buy?'));
-  assert.ok(!source.includes('Have something to sell?'));
-  assert.ok(help.includes('How to get started'));
-  assert.ok(help.includes('Post a listing'));
-  assert.ok(help.includes('Talk to the seller'));
+  assert.ok(!source.includes('What students are looking for'));
+  assert.ok(help.includes('How CampusTrader works'));
 });
 
 test('public listings have unique canonical metadata and product markup only for active priced products', async () => {
@@ -293,9 +289,11 @@ test('public listings have unique canonical metadata and product markup only for
   assert.ok(source.includes("availability: 'https://schema.org/InStock'"));
 });
 
-test('homepage search and social metadata consistently describe CampusTrader', async () => {
+test('homepage search and social metadata consistently describe managed campus shopping', async () => {
   const source = await read('../app/layout.tsx');
-  assert.ok(source.includes("title: 'CampusTrader | Student Marketplace in Kenya'"));
+  assert.ok(source.includes("title: 'CampusTrader | Campus Shopping in Kenya'"));
+  assert.ok(source.includes('Shop curated campus products in Kenya'));
+  assert.ok(!source.includes('Student Marketplace in Kenya'));
   assert.ok(!source.includes('Inter-Institutional Marketplace'));
   assert.ok(!source.includes('keywords: ['));
   assert.ok(source.includes("card: 'summary_large_image'"));
@@ -340,19 +338,19 @@ test('social preview uses the official CampusTrader brand mark', async () => {
 });
 
 
-test('listing edit keeps existing photos and videos unless the seller removes them', async () => {
+test('supplier submission does not create or edit public listings directly', async () => {
   const [sell, listings] = await Promise.all([
     read('../app/sell/page.tsx'),
     read('../lib/listings.ts'),
   ]);
-  assert.ok(sell.includes('Photos already on this listing'));
-  assert.ok(sell.includes('removeExistingImage'));
-  assert.ok(sell.includes('editDataLoadedId !== editListingId'));
+  assert.match(sell, /Send an item to CampusTrader/);
+  assert.match(sell, /Submi(tting|t) an item does not publish it automatically/);
+  assert.doesNotMatch(sell, /insertListing|updateListing|removeExistingImage|editDataLoadedId/);
   assert.ok(listings.includes('const mediaUrls = data.mediaUrls === undefined ? existingMedia : data.mediaUrls;'));
   assert.ok(listings.includes('const videoUrl = data.videoUrl === undefined'));
 });
 
-test('zero and missing listing prices are never presented as free', async () => {
+test('supplier prices and public catalogue prices are clearly distinguished', async () => {
   const [sell, listings, card, detail, home, admin] = await Promise.all([
     read('../app/sell/page.tsx'),
     read('../lib/listings.ts'),
@@ -362,9 +360,10 @@ test('zero and missing listing prices are never presented as free', async () => 
     read('../app/admin/page.tsx'),
   ]);
   assert.ok(listings.includes('const price = parsedPrice === 0 ? null : parsedPrice;'));
-  assert.ok(sell.includes('Leave it blank if buyers should contact you to agree on a price.'));
+  assert.ok(sell.includes('Supplier asking price'));
+  assert.ok(sell.includes('not the final CT customer price'));
   for (const source of [card, detail]) {
-    assert.ok(source.includes('Ask seller for price'));
+    assert.ok(source.includes('Price on request'));
     assert.ok(!source.includes("'Free'"));
   }
   assert.ok(home.includes("typeof listing.price === 'number' && listing.price > 0"));
