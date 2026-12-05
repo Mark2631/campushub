@@ -17,17 +17,14 @@ test('WhatsApp routing normalizes Kenyan numbers and navigates on mobile browser
   assert.doesNotMatch(button, /window\.open/);
 });
 
-test('new visitors see explicit View listing and onboarding steps', async () => {
+test('new visitors can browse without an onboarding progress checklist', async () => {
   const card = await read('../components/ListingCard.tsx');
   const home = await read('../app/page.tsx');
   const profile = await read('../app/profile/page.tsx');
   assert.match(card, /View listing/);
-  assert.match(home, /GettingStartedChecklist/);
+  assert.doesNotMatch(home, /GettingStartedChecklist|Welcome to CampusTrader/);
   assert.doesNotMatch(profile, /<GettingStartedChecklist \/>/);
   assert.match(profile, /setupAction/);
-  const setup = await read('../components/GettingStartedChecklist.tsx');
-  assert.match(setup, /Dismiss CampusTrader setup/);
-  assert.ok(setup.includes('/profile?setup=verification'));
 });
 
 test('verification selection persists in the file picker and displays selected count', async () => {
