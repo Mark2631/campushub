@@ -2,19 +2,14 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import BottomNav from '../components/BottomNav';
 import Header from '../components/Header';
 import ListingCard from '../components/ListingCard';
-import GettingStartedChecklist from '../components/GettingStartedChecklist';
 import SafetyBanner from '../components/SafetyBanner';
 import AdvertiseWithUs from '../components/AdvertiseWithUs';
 import useUser from '../hooks/useUser';
 import { getListings, Listing } from '../lib/listings';
 import { getProfileById } from '../lib/profiles';
-import { deleteItemRequest, getItemRequests, type ItemRequest } from '../lib/itemRequests';
-import { sendMessage } from '../lib/conversations';
-import { supabase } from '../lib/supabase';
 import { STANDARD_CATEGORIES, listingBelongsToCategory, logCategoryStats, normalizeCategory } from '../lib/categories';
 
 const categories = STANDARD_CATEGORIES;
@@ -54,7 +49,7 @@ function ListingSection({ title, listings }: { title: string; listings: Listing[
       ) : (
         <div className="rounded-2xl border-2 border-dashed border-gray-300 bg-white p-10 text-center text-gray-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
           <p className="font-semibold text-gray-900 dark:text-white">No listings yet in {title}.</p>
-          <p className="mt-1 text-sm">Post the first {title.toLowerCase().replace('recently posted', 'listing')}.</p>
+          <p className="mt-1 text-sm">CampusTrader is adding products to this section.</p>
         </div>
       )}
     </section>
@@ -79,21 +74,10 @@ function ListingSkeletons() {
 }
 
 export default function Home() {
-  const router = useRouter();
   const { user, institution } = useUser();
-  const userId = user?.id;
-  const hasUser = Boolean(userId);
-  const [adminUserId, setAdminUserId] = useState<string | null>(null);
-  const isAdmin = Boolean(userId && adminUserId === userId);
-  const [deletingRequest, setDeletingRequest] = useState(false);
+  const hasUser = Boolean(user?.id);
   const [showingMeruFallback, setShowingMeruFallback] = useState(false);
   const [listings, setListings] = useState<Listing[]>([]);
-  const [studentRequests, setStudentRequests] = useState<ItemRequest[]>([]);
-  const [requestError, setRequestError] = useState<string | null>(null);
-  const [loadingRequests, setLoadingRequests] = useState(true);
-  const [selectedRequest, setSelectedRequest] = useState<ItemRequest | null>(null);
-  const [messagingRequest, setMessagingRequest] = useState(false);
-  const [requestMessageError, setRequestMessageError] = useState<string | null>(null);
   const [profileName, setProfileName] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
@@ -104,17 +88,12 @@ export default function Home() {
   const [hasMoreListings, setHasMoreListings] = useState(true);
   const [listingOffset, setListingOffset] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [showWelcome] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    return new URLSearchParams(window.location.search).get('welcome') === '1';
-  });
   const [currentTime] = useState(() => Date.now());
   const [filters, setFilters] = useState({
     minPrice: '',
     maxPrice: '',
     condition: 'all',
     location: '',
-    sellerType: 'all',
     negotiableOnly: false,
   });
 
@@ -162,33 +141,6 @@ export default function Home() {
   }, [institution, hasUser]);
 
   useEffect(() => {
-    if (!userId) return;
-    let mounted = true;
-    void supabase.rpc('is_admin').then(({ data, error }) => {
-      if (mounted) setAdminUserId(!error && data === true ? userId : null);
-    });
-    return () => { mounted = false; };
-  }, [userId]);
-
-  useEffect(() => {
-    let mounted = true;
-    const refreshRequests = async () => {
-      if (mounted) setLoadingRequests(true);
-      const { requests, error } = await getItemRequests(isAdmin ? 100 : 30, institution, isAdmin);
-      if (!mounted) return;
-      setStudentRequests(requests);
-      setRequestError(error);
-      setLoadingRequests(false);
-    };
-    void refreshRequests();
-    window.addEventListener('campustrader:requests-refresh', refreshRequests);
-    return () => {
-      mounted = false;
-      window.removeEventListener('campustrader:requests-refresh', refreshRequests);
-    };
-  }, [institution, isAdmin, user?.id]);
-
-  useEffect(() => {
     logCategoryStats(listings);
   }, [listings]);
 
@@ -219,7 +171,6 @@ export default function Home() {
       const text = browseText(listing);
       if (activeBrowseTab === 'All') return true;
       if (activeBrowseTab === 'Products') return String(listing.listing_type || '').toUpperCase() === 'PHYSICAL_PRODUCT';
-      if (activeBrowseTab === 'Requests') return /wanted|request|looking for|need /.test(text);
       if (activeBrowseTab === 'Room share') return /roommate|room share|bedsitter|shared room/.test(text);
       if (activeBrowseTab === 'Rentals') return /rent|rental|hostel|apartment|house/.test(text);
       if (activeBrowseTab === 'Businesses') return listingBelongsToCategory(listing, 'Business') || /shop|restaurant|printing|repair/.test(text);
@@ -240,7 +191,6 @@ export default function Home() {
       const matchesMaxPrice = !filters.maxPrice || (numericPrice != null && numericPrice <= Number(filters.maxPrice));
       const matchesCondition = filters.condition === 'all' || listing.condition.toLowerCase() === filters.condition.toLowerCase();
       const matchesLocation = !filters.location || (listing.location || '').toLowerCase().includes(filters.location.toLowerCase());
-      const matchesSellerType = filters.sellerType === 'all' || listing.sellerType === filters.sellerType;
       const matchesNegotiable = !filters.negotiableOnly || listing.negotiable;
 
       return (
@@ -251,7 +201,6 @@ export default function Home() {
         matchesMaxPrice &&
         matchesCondition &&
         matchesLocation &&
-        matchesSellerType &&
         matchesNegotiable
       );
     });
@@ -292,58 +241,10 @@ export default function Home() {
 
   const greetingName = profileName || user?.email?.split('@')[0];
   const greeting = `${getGreeting()}${greetingName ? `, ${greetingName}` : ''}`;
-  const hasActiveBrowseFilter = activeBrowseTab !== 'All' || activeCategory !== 'All' || Boolean(query.trim()) || Boolean(filters.minPrice || filters.maxPrice || filters.location || filters.negotiableOnly || filters.condition !== 'all' || filters.sellerType !== 'all');
+  const hasActiveBrowseFilter = activeBrowseTab !== 'All' || activeCategory !== 'All' || Boolean(query.trim()) || Boolean(filters.minPrice || filters.maxPrice || filters.location || filters.negotiableOnly || filters.condition !== 'all');
   const visibleCategorySections = activeCategory === 'All'
     ? categorySections
     : categorySections.filter((section) => section.category === activeCategory);
-
-  const removeSelectedRequest = async () => {
-    if (!selectedRequest || !user || deletingRequest) return;
-    const canDelete = isAdmin || user.id === selectedRequest.user_id;
-    if (!canDelete) return;
-    const confirmed = window.confirm(
-      isAdmin && user.id !== selectedRequest.user_id
-        ? 'Delete this student request? This removes it from CampusTrader.'
-        : 'Delete your request? This cannot be undone.'
-    );
-    if (!confirmed) return;
-
-    setDeletingRequest(true);
-    setRequestMessageError(null);
-    const result = await deleteItemRequest(selectedRequest.id);
-    setDeletingRequest(false);
-    if (result.error) {
-      setRequestMessageError(result.error);
-      return;
-    }
-    setStudentRequests((current) => current.filter((request) => request.id !== selectedRequest.id));
-    setSelectedRequest(null);
-    window.dispatchEvent(new Event('campustrader:requests-refresh'));
-  };
-
-  const messageRequestOwner = async () => {
-    if (!user || !selectedRequest || messagingRequest || user.id === selectedRequest.user_id) return;
-    setMessagingRequest(true);
-    setRequestMessageError(null);
-    try {
-      const { data: existing, error: lookupError } = await supabase.from('conversations')
-        .select('id').is('listing_id', null)
-        .or(`and(buyer_id.eq.${user.id},seller_id.eq.${selectedRequest.user_id}),and(buyer_id.eq.${selectedRequest.user_id},seller_id.eq.${user.id})`)
-        .limit(1).maybeSingle();
-      if (lookupError) throw lookupError;
-      if (existing) { router.push(`/messages/${existing.id}`); return; }
-      const { data: conversation, error: createError } = await supabase.from('conversations')
-        .insert({ listing_id: null, buyer_id: user.id, seller_id: selectedRequest.user_id })
-        .select('id').single();
-      if (createError || !conversation) throw createError || new Error('Conversation could not be created');
-      const { error: sendError } = await sendMessage(conversation.id, user.id, `Hi, I’m interested in your request: ${selectedRequest.title}. Is this still needed?`);
-      if (sendError) console.warn('Request conversation created, but initial message failed:', sendError);
-      router.push(`/messages/${conversation.id}`);
-    } catch (err) {
-      console.error('Could not start request conversation:', err);
-      setRequestMessageError('Could not start a conversation. Please try again.');
-    } finally { setMessagingRequest(false); }
-  };
 
   const listingsForCategorySection = (category: string) => {
     if (category === 'Services') return sectionBuckets.services;
@@ -355,32 +256,22 @@ export default function Home() {
     <div className="flex min-h-screen flex-col bg-gradient-to-br from-gray-50 to-gray-100 text-gray-900 dark:bg-gradient-to-br dark:from-black dark:to-zinc-950 dark:text-white">
       <Header />
       <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-4 pb-32 sm:px-4 sm:py-6">
-        <GettingStartedChecklist />
+        
         <header className="mb-4 sm:mb-6">
           <p className="text-sm font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">{greeting}</p>
-          <h1 className="mt-1 text-xl font-bold text-gray-900 sm:text-3xl dark:text-white">Find campus deals you can inspect before paying.</h1>
-          <p className="mt-2 text-sm text-gray-600 dark:text-zinc-400">Students and nearby registered businesses trading across trusted campus communities.</p>
+          <h1 className="mt-1 text-xl font-bold text-gray-900 sm:text-3xl dark:text-white">Shop curated campus deals, with CampusTrader handling supplier coordination and delivery.</h1>
+          <p className="mt-2 text-sm text-gray-600 dark:text-zinc-400">A managed campus catalogue. CT reviews supplier submissions, confirms availability and coordinates delivery.</p>
         </header>
 
         <AdvertiseWithUs />
 
-  {showWelcome ? (
-  <section className="mb-5 rounded-2xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-950 dark:bg-blue-950/30">
-    <p className="text-sm font-bold text-blue-900 dark:text-blue-100">Welcome to CampusTrader</p>
-    <div className="mt-3 grid gap-2 text-xs text-blue-900/80 sm:grid-cols-3 dark:text-blue-100/80">
-      <p><strong>1.</strong> Choose a section below to browse.</p>
-      <p><strong>2.</strong> Tap any card once to view details.</p>
-      <p><strong>3.</strong> Use Orders for your buying and selling activity.</p>
-    </div>
-  </section>
-  ) : null}
 
         {!user ? (
           <section className="mb-5 rounded-2xl border border-blue-100 bg-white p-4 shadow-sm dark:border-blue-950 dark:bg-zinc-900">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-sm font-bold text-gray-900 dark:text-white">Trade faster with a free account.</p>
-                <p className="mt-1 text-sm text-gray-600 dark:text-zinc-400">Post listings, send messages, explore campus communities, and manage your profile.</p>
+                <p className="text-sm font-bold text-gray-900 dark:text-white">Create a free account to save products and manage your orders.</p>
+                <p className="mt-1 text-sm text-gray-600 dark:text-zinc-400">Save products, build your cart, track orders and take part in campus communities.</p>
               </div>
               <div className="grid grid-cols-2 gap-2 sm:flex">
                 <Link href="/signin?mode=signup" className="rounded-2xl bg-blue-600 px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-blue-700">
@@ -414,15 +305,15 @@ export default function Home() {
         </div>
 
         <div className="mb-5 -mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div className="flex min-w-max gap-2 pb-1" role="tablist" aria-label="Marketplace sections">
+          <div className="flex min-w-max gap-2 pb-1" role="tablist" aria-label="Shop by category">
             {['All', 'Products', 'Room share', 'Rentals', 'Services', 'Businesses', ...categories.filter((category) => !['Services', 'Business'].includes(category))].map((tab) => (
               <button
                 key={tab}
                 type="button"
                 role="tab"
-                aria-selected={(['All', 'Products', 'Requests', 'Room share', 'Rentals', 'Services', 'Businesses'].includes(tab) ? activeBrowseTab === tab : activeCategory === tab)}
+                aria-selected={(['All', 'Products', 'Room share', 'Rentals', 'Services', 'Businesses'].includes(tab) ? activeBrowseTab === tab : activeCategory === tab)}
                 onClick={() => {
-                  if (['All', 'Products', 'Requests', 'Room share', 'Rentals', 'Services', 'Businesses'].includes(tab)) {
+                  if (['All', 'Products', 'Room share', 'Rentals', 'Services', 'Businesses'].includes(tab)) {
                     setActiveBrowseTab(tab);
                     setActiveCategory('All');
                   } else {
@@ -431,7 +322,7 @@ export default function Home() {
                   }
                 }}
                 className={`shrink-0 rounded-full border px-3.5 py-2 text-sm font-semibold transition ${
-                  (['All', 'Products', 'Requests', 'Room share', 'Rentals', 'Services', 'Businesses'].includes(tab) ? activeBrowseTab === tab && activeCategory === 'All' : activeCategory === tab)
+                  (['All', 'Products', 'Room share', 'Rentals', 'Services', 'Businesses'].includes(tab) ? activeBrowseTab === tab && activeCategory === 'All' : activeCategory === tab)
                     ? 'border-blue-500 bg-blue-600 text-white'
                     : 'border-gray-200 bg-white text-gray-700 hover:border-blue-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
                 }`}
@@ -474,35 +365,31 @@ export default function Home() {
                 </button>
               </div>
             ) : null}
-            {filteredListings.length === 0 ? (activeBrowseTab === 'Requests' ? null : (
+            {filteredListings.length === 0 ? (
               <div className="rounded-2xl border-2 border-dashed border-gray-300 bg-white p-10 text-center text-gray-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400">
                 <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-blue-50 text-2xl font-semibold text-blue-600 dark:bg-blue-950 dark:text-blue-200">
                   +
                 </div>
                 <p className="font-semibold text-gray-900 dark:text-white">
                   {listings.length === 0
-                    ? 'No listings yet. Be the first to post.'
+                    ? 'New products are being added.'
                     : activeBrowseTab === 'All'
                       ? 'No matching listings found.'
                       : `No ${activeBrowseTab.toLowerCase()} found yet.`}
                 </p>
                 <p className="mx-auto mt-2 max-w-md text-sm">
                   {listings.length === 0
-                    ? 'Start with an item, service, or campus deal that students can inspect before paying.'
-                    : activeBrowseTab === 'Requests'
-                      ? 'Post a request from the Sell tab so nearby students can respond.'
-                      : 'Try another section, clear filters, or post what you need from the Sell tab.'}
+                    ? 'CampusTrader is adding curated products. Check back soon or submit an item for review.'
+                    : 'Try another section or clear filters to see more products.'}
                 </p>
                 <div className="mt-4 flex justify-center">
-                    <Link href={activeBrowseTab === 'Requests' ? '/sell?mode=request' : '/sell'} className="rounded-2xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700">
-                      {activeBrowseTab === 'Requests' ? 'Post a request' : 'Post listing'}
-                    </Link>
+                    <Link href="/sell" className="rounded-2xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700">Send item to CampusTrader</Link>
                 </div>
               </div>
-            )) : (
+            ) : (
               <>
                 {!hasActiveBrowseFilter && (sectionBuckets.recent.length > 0 ? (
-                  <ListingSection title="Recently Posted" listings={sectionBuckets.recent} />
+                  <ListingSection title="Recently Added" listings={sectionBuckets.recent} />
                 ) : (
                   <section className="mb-8 sm:mb-10">
                     <h2 className="mb-3 text-lg font-bold text-gray-900 sm:text-xl dark:text-white">Recently Posted</h2>
@@ -558,72 +445,14 @@ export default function Home() {
             )}
           </>
         )}
-        <section id="campus-requests" className="mt-10 mb-8 rounded-2xl border border-blue-100 bg-white p-4 shadow-sm dark:border-blue-950 dark:bg-zinc-900 sm:p-6">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold sm:text-xl">What students are looking for</h2>
-              <p className="mt-1 text-sm text-gray-600 dark:text-zinc-400">Open requests from your campus. Have it? Reach out to the requester.</p>
-            </div>
-            <Link href="/sell?mode=request" className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">Post a request</Link>
-          </div>
-          {loadingRequests ? <p role="status" className="text-sm text-gray-500">Loading requests…</p> : requestError ? (
-            <div role="alert" className="rounded-xl border border-amber-200 p-4 text-sm text-amber-800 dark:text-amber-200">
-              Requests could not be loaded. <button type="button" className="font-semibold underline" onClick={() => window.dispatchEvent(new Event('campustrader:requests-refresh'))}>Retry</button>
-            </div>
-          ) : studentRequests.length ? (
-            <div className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-3 [scrollbar-width:thin]">
-              {studentRequests.map((request) => (
-                <button key={request.id} type="button" onClick={() => { setSelectedRequest(request); setRequestMessageError(null); }} className="w-[78vw] max-w-[290px] shrink-0 snap-start rounded-xl border border-gray-200 bg-white p-4 text-left transition hover:border-blue-400 hover:shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
-                  <p className="font-semibold">{request.title}</p>
-                  <p className="mt-1 line-clamp-2 text-sm text-gray-600 dark:text-zinc-400">{request.description || 'A student is looking for this item.'}</p>
-                  <p className="mt-2 text-xs text-gray-500">{request.location || institution}{request.max_price != null ? ` · Budget up to KSh ${Number(request.max_price).toLocaleString('en-KE')}` : ''}</p>
-                  {(isAdmin || user?.id === request.user_id) && request.status !== 'open' ? <span className="mt-2 inline-block rounded-full bg-amber-100 px-2 py-1 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">{request.status}</span> : null}
-                  <span className="mt-3 inline-block text-xs font-semibold text-blue-600 dark:text-blue-300">{isAdmin ? 'Review request →' : 'View request & message →'}</span>
-                </button>
-              ))}
-            </div>
-          ) : <p className="rounded-xl border border-dashed border-gray-300 p-5 text-sm text-gray-600 dark:border-zinc-700 dark:text-zinc-400">No open requests are visible for this campus yet. Post the first request.</p>}
-        </section>
         <section aria-labelledby="about-campus-trader" className="mb-8 border-t border-gray-200 pt-5 dark:border-zinc-800">
-          <h2 id="about-campus-trader" className="text-base font-semibold text-gray-900 dark:text-white">CampusTrader: buy and sell on campus in Kenya</h2>
+          <h2 id="about-campus-trader" className="text-base font-semibold text-gray-900 dark:text-white">CampusTrader: curated campus shopping in Kenya</h2>
           <p className="mt-2 max-w-4xl text-sm leading-6 text-gray-600 dark:text-zinc-400">
-            CampusTrader is a campus marketplace in Kenya where students and nearby businesses can buy and sell second-hand electronics, books, fashion, furniture, food, and services. Browse listings or post a request across participating universities, colleges, and technical institutions.
+            CampusTrader is a managed campus shopping platform. We review supplier submissions, curate the catalogue, confirm availability, and coordinate orders and delivery for students and nearby communities.
           </p>
           <Link href="/help" className="mt-2 inline-flex text-sm font-semibold text-blue-700 hover:underline dark:text-blue-300">How CampusTrader works</Link>
         </section>
       </main>
-
-      {selectedRequest ? (
-        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 p-3 sm:items-center" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setSelectedRequest(null); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="request-detail-title" className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-gray-200 bg-white p-5 shadow-xl dark:border-zinc-700 dark:bg-zinc-950 sm:p-6">
-            <div className="flex items-start justify-between gap-4">
-              <div><p className="text-xs font-bold uppercase tracking-wide text-blue-600">Campus request · {selectedRequest.category}</p><h2 id="request-detail-title" className="mt-2 text-xl font-bold">{selectedRequest.title}</h2></div>
-              <button type="button" onClick={() => setSelectedRequest(null)} aria-label="Close request details" className="rounded-full border border-gray-200 px-3 py-1 text-sm dark:border-zinc-700">Close</button>
-            </div>
-            <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-gray-600 dark:text-zinc-300">{selectedRequest.description || 'No extra details were provided.'}</p>
-            <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-              <div className="rounded-xl bg-gray-50 p-3 dark:bg-zinc-900"><p className="text-xs text-gray-500">Budget</p><p className="mt-1 font-semibold">{selectedRequest.min_price != null || selectedRequest.max_price != null ? `KSh ${selectedRequest.min_price != null ? Number(selectedRequest.min_price).toLocaleString('en-KE') : '0'} – ${selectedRequest.max_price != null ? Number(selectedRequest.max_price).toLocaleString('en-KE') : 'Open'}` : 'Not specified'}</p></div>
-              <div className="rounded-xl bg-gray-50 p-3 dark:bg-zinc-900"><p className="text-xs text-gray-500">Location</p><p className="mt-1 font-semibold">{selectedRequest.location || institution || 'Campus'}</p></div>
-            </div>
-            {user?.id === selectedRequest.user_id ? <p className="mt-5 rounded-xl bg-gray-50 p-3 text-sm text-gray-600 dark:bg-zinc-900 dark:text-zinc-300">This is your request. Other students can message you about it.</p> : !user ? (
-              <Link href="/signin?mode=signin" className="mt-5 block rounded-xl bg-blue-600 px-4 py-3 text-center text-sm font-semibold text-white">Sign in to message requester</Link>
-            ) : (
-              <button type="button" disabled={messagingRequest} onClick={messageRequestOwner} className="mt-5 w-full rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50">{messagingRequest ? 'Opening conversation…' : 'Message requester'}</button>
-            )}
-            {(isAdmin || user?.id === selectedRequest.user_id) ? (
-              <button
-                type="button"
-                disabled={deletingRequest}
-                onClick={removeSelectedRequest}
-                className="mt-3 w-full rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-950 dark:bg-red-950/30 dark:text-red-300"
-              >
-                {deletingRequest ? 'Deleting request…' : isAdmin && user?.id !== selectedRequest.user_id ? 'Delete request (admin)' : 'Delete my request'}
-              </button>
-            ) : null}
-            {requestMessageError ? <p role="alert" className="mt-3 text-sm text-red-600">{requestMessageError}</p> : null}
-          </section>
-        </div>
-      ) : null}
 
       {filtersOpen ? (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 px-4 py-4 sm:items-center">
@@ -645,11 +474,6 @@ export default function Home() {
                 <option value="service">Service</option>
               </select>
               <input value={filters.location} onChange={(event) => setFilters((current) => ({ ...current, location: event.target.value }))} placeholder="Location" className="rounded-2xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white" />
-              <select value={filters.sellerType} onChange={(event) => setFilters((current) => ({ ...current, sellerType: event.target.value }))} className="rounded-2xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white">
-                <option value="all">All sellers</option>
-                <option value="student">Students</option>
-                <option value="business">Businesses</option>
-              </select>
               <label className="flex items-center justify-between rounded-2xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white">
                 <span>Negotiable only</span>
                 <input type="checkbox" checked={filters.negotiableOnly} onChange={(event) => setFilters((current) => ({ ...current, negotiableOnly: event.target.checked }))} />
@@ -658,7 +482,7 @@ export default function Home() {
             <div className="mt-5 grid grid-cols-2 gap-3">
               <button
                 onClick={() => {
-                  setFilters({ minPrice: '', maxPrice: '', condition: 'all', location: '', sellerType: 'all', negotiableOnly: false });
+                  setFilters({ minPrice: '', maxPrice: '', condition: 'all', location: '', negotiableOnly: false });
                   setFiltersOpen(false);
                 }}
                 className="rounded-2xl border border-gray-300 px-4 py-3 text-sm font-semibold text-gray-700 dark:border-zinc-700 dark:text-zinc-200"
