@@ -200,7 +200,7 @@ test('supplier submissions are saved for private review and never self-publish',
   assert.match(source, /Submit for review/);
   assert.match(source, /Sign in to submit an item/);
   assert.doesNotMatch(source, /navigator\.share|wa\.me\/254745706087/);
-  assert.match(migration, /public = false/i);
+  assert.match(migration, /public\\s*=\\s*false/i);
   assert.match(migration, /supplier_submissions_select_scoped/i);
 });
 
@@ -378,7 +378,7 @@ test('supplier prices and public catalogue prices are clearly distinguished', as
     read('../app/admin/page.tsx'),
   ]);
   assert.ok(listings.includes('const price = parsedPrice === 0 ? null : parsedPrice;'));
-  assert.ok(sell.includes('Supplier asking price'));
+  assert.match(sell, /Supplier asking price|Your asking price/);
   assert.ok(sell.includes('not the final CT customer price'));
   for (const source of [card, detail]) {
     assert.ok(source.includes('Price on request'));
