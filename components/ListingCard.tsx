@@ -22,7 +22,7 @@ export default function ListingCard({ listing }: { listing: Listing }) {
   const isSponsored = isSponsoredPlacementActive(listing.is_sponsored, listing.sponsored_until);
 
   return (
-    <article className="group flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-slate-200/80 bg-white shadow-[0_8px_26px_rgba(15,23,42,0.04)] transition duration-200 hover:-translate-y-0.5 hover:border-indigo-300 dark:border-white/[0.07] dark:bg-[#121824] dark:shadow-[0_12px_35px_rgba(0,0,0,0.18)] dark:hover:border-violet-500/40">
+    <article className="group flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-slate-200/80 bg-white shadow-[0_8px_26px_rgba(15,23,42,0.04)] transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 dark:border-white/[0.07] dark:bg-[#0f172a] dark:shadow-[0_12px_35px_rgba(0,0,0,0.18)] dark:hover:border-blue-500/40">
       <Link
         href={`/listing/${listing.id}`}
         prefetch={false}
@@ -56,7 +56,7 @@ export default function ListingCard({ listing }: { listing: Listing }) {
         </div>
 
         <div className="min-w-0 px-3 pt-3 sm:px-3.5">
-          <p className="truncate text-[10px] font-semibold uppercase tracking-[0.15em] text-indigo-600 dark:text-violet-300">
+          <p className="truncate text-[10px] font-semibold uppercase tracking-[0.15em] text-blue-600 dark:text-blue-300">
             {listing.category}
           </p>
           <h3 className="mt-1.5 line-clamp-2 min-h-10 text-[13px] font-semibold leading-5 text-slate-950 dark:text-slate-50 sm:text-sm">
