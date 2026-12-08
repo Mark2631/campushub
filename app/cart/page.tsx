@@ -116,7 +116,7 @@ export default function CartPage() {
               <div className="flex items-center justify-between text-sm"><span className="text-slate-500 dark:text-slate-400">Items subtotal</span><strong className="text-lg font-bold">{kes(total)}</strong></div>
               <p className="mt-2 text-[11px] leading-5 text-slate-500 dark:text-slate-400">Delivery is not included. CampusTrader will reconfirm availability, any price changes, delivery or collection, and the final amount.</p>
               {hasUnpricedItems ? <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[10px] leading-5 text-amber-800 dark:bg-amber-400/[0.07] dark:text-amber-200">Some items have no displayed price. The team will quote these in WhatsApp before you commit.</p> : null}
-              <button type="button" onClick={continueInWhatsApp} className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white shadow-[0_8px_22px_rgba(106,83,255,0.22)] transition hover:brightness-110">
+              <button type="button" onClick={continueInWhatsApp} className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white shadow-sm transition hover:brightness-110">
                 Continue in WhatsApp <ArrowRight className="size-4" aria-hidden="true" />
               </button>
               <p className="mt-3 text-center text-[10px] leading-5 text-slate-500 dark:text-slate-500">This sends an order enquiry, not a confirmed order or payment. Your order is only confirmed after CampusTrader verifies stock and agrees the final details with you.</p>
