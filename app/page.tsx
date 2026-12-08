@@ -114,7 +114,7 @@ function CartSummary({ items }: { items: CartItem[] }) {
           <p className="truncate text-sm font-bold text-white">{hasCompletePrices ? formatKes(subtotal) : 'Review your cart'}</p>
         </div>
         <Link href="/cart" className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-2xl bg-blue-600 px-4 text-sm font-semibold text-white  transition hover:brightness-110">
-          Checkout <ArrowRight className="size-4" aria-hidden="true" />
+          View cart <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       </div>
     </div>
