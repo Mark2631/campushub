@@ -7,6 +7,7 @@ import { ArrowRight, Minus, Package, Plus, ShoppingCart, Trash2 } from 'lucide-r
 import Header from '../../components/Header';
 import BottomNav from '../../components/BottomNav';
 import useUser from '../../hooks/useUser';
+import { supabase } from '../../lib/supabase';
 import { readCart, writeCart, type CartItem } from '../../lib/cart';
 
 const kes = (value: number) => `KSh ${value.toLocaleString('en-KE')}`;
@@ -14,6 +15,8 @@ const kes = (value: number) => `KSh ${value.toLocaleString('en-KE')}`;
 export default function CartPage() {
   const { user, loading } = useUser();
   const [items, setItems] = useState<CartItem[]>([]);
+  const [enquiryError, setEnquiryError] = useState('');
+  const [submittingEnquiry, setSubmittingEnquiry] = useState(false);
 
   useEffect(() => {
     const sync = () => setItems(readCart());
@@ -34,28 +37,50 @@ export default function CartPage() {
     writeCart(next);
   };
 
-  function continueInWhatsApp() {
-    if (!user || items.length === 0) return;
-
-    const lines = items.map((item, index) => {
-      const unitPrice = item.price && item.price > 0 ? kes(item.price) : 'Price to be confirmed';
-      const lineTotal = item.price && item.price > 0 ? kes(item.price * item.quantity) : 'To be confirmed';
-      return `${index + 1}. ${item.title}\n   Quantity: ${item.quantity}\n   Unit price: ${unitPrice}\n   Line total: ${lineTotal}`;
-    });
-
-    const message = [
-      'Hello CampusTrader. I would like to enquire about ordering these items:',
-      '',
-      ...lines,
-      '',
-      `Displayed items subtotal: ${kes(total)}`,
-      'Please confirm current availability, any price changes, delivery or collection options, and the final amount before I pay.',
-      'I understand this WhatsApp message is an order enquiry, not a confirmed order or proof of payment.',
-    ].join('\n');
-
-    window.location.assign(`https://wa.me/254745706087?text=${encodeURIComponent(message)}`);
+  async function continueInWhatsApp() {
+    if (!user || items.length === 0 || submittingEnquiry) return;
+    setSubmittingEnquiry(true);
+    setEnquiryError('');
+    const enquiryItems = items.map((item) => ({
+      listing_id: item.id, title: item.title, category: item.category, condition: item.condition,
+      quantity: item.quantity, unit_price: item.price && item.price > 0 ? item.price : null,
+      line_total: item.price && item.price > 0 ? item.price * item.quantity : null,
+    }));
+    try {
+      const { data: enquiry, error } = await supabase.from('whatsapp_order_enquiries').insert({
+        user_id: user.id,
+        idempotency_key: globalThis.crypto.randomUUID(),
+        items: enquiryItems,
+        item_count: items.reduce((sum, item) => sum + item.quantity, 0),
+        displayed_subtotal: total,
+        currency: 'KES',
+      }).select('id').single();
+      if (error || !enquiry?.id) {
+        console.error('Could not save WhatsApp order enquiry:', error);
+        setEnquiryError('We could not save your enquiry. Please try again before opening WhatsApp.');
+        setSubmittingEnquiry(false);
+        return;
+      }
+      const reference = 'CT-' + String(enquiry.id).slice(0, 8).toUpperCase();
+      const lines = items.map((item, index) => {
+        const unitPrice = item.price && item.price > 0 ? kes(item.price) : 'Price to be confirmed';
+        const lineTotal = item.price && item.price > 0 ? kes(item.price * item.quantity) : 'To be confirmed';
+        return (index + 1) + '. ' + item.title + '\n   Quantity: ' + item.quantity + '\n   Unit price: ' + unitPrice + '\n   Line total: ' + lineTotal;
+      });
+      const message = [
+        'Hello CampusTrader. I would like to enquire about ordering these items:',
+        'Enquiry reference: ' + reference, '', ...lines, '',
+        'Displayed items subtotal: ' + kes(total),
+        'Please confirm current availability, any price changes, delivery or collection options, and the final amount before I pay.',
+        'I understand this WhatsApp message is an order enquiry, not a confirmed order or proof of payment.',
+      ].join('\n');
+      window.location.assign('https://wa.me/254745706087?text=' + encodeURIComponent(message));
+    } catch (error) {
+      console.error('Could not save WhatsApp order enquiry:', error);
+      setEnquiryError('We could not save your enquiry. Please check your connection and try again.');
+      setSubmittingEnquiry(false);
+    }
   }
-
   return (
     <div className="min-h-screen bg-slate-50 pb-28 text-slate-950 dark:bg-[#020617] dark:text-white">
       <Header />
@@ -116,9 +141,10 @@ export default function CartPage() {
               <div className="flex items-center justify-between text-sm"><span className="text-slate-500 dark:text-slate-400">Items subtotal</span><strong className="text-lg font-bold">{kes(total)}</strong></div>
               <p className="mt-2 text-[11px] leading-5 text-slate-500 dark:text-slate-400">Delivery is not included. CampusTrader will reconfirm availability, any price changes, delivery or collection, and the final amount.</p>
               {hasUnpricedItems ? <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[10px] leading-5 text-amber-800 dark:bg-amber-400/[0.07] dark:text-amber-200">Some items have no displayed price. The team will quote these in WhatsApp before you commit.</p> : null}
-              <button type="button" onClick={continueInWhatsApp} className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white shadow-sm transition hover:brightness-110">
+              <button type="button" onClick={continueInWhatsApp} disabled={submittingEnquiry} className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white shadow-sm transition hover:brightness-110">
                 Continue in WhatsApp <ArrowRight className="size-4" aria-hidden="true" />
               </button>
+              {enquiryError ? <p role="alert" className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-xs leading-5 text-rose-700 dark:bg-rose-400/[0.07] dark:text-rose-200">{enquiryError}</p> : null}
               <p className="mt-3 text-center text-[10px] leading-5 text-slate-500 dark:text-slate-500">This sends an order enquiry, not a confirmed order or payment. Your order is only confirmed after CampusTrader verifies stock and agrees the final details with you.</p>
             </section>
           </div>
