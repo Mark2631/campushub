@@ -269,7 +269,8 @@ test('homepage uses two-row horizontal category shelves with real sponsored, bus
     read('../lib/categories.ts'),
     read('../app/help/page.tsx'),
   ]);
-  assert.ok(source.includes('grid-flow-col grid-rows-2'));
+  assert.ok(source.includes('flex w-max gap-3 sm:gap-4'));
+  assert.match(source, /filter\(\(section\) => section\.listings\.length > 0\)/);
   assert.ok(source.includes('categorySections.map'));
   assert.ok(source.includes('isSponsoredPlacementActive'));
   assert.ok(source.includes("listing.sellerType === 'business'"));
