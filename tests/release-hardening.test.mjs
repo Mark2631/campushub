@@ -13,7 +13,7 @@ test('Supabase clients never silently fall back to production or fake credential
   for (const source of [browser, server, config]) {
     assert.doesNotMatch(source, /https:\/\/hnhhednibexcfwfizawy\.supabase\.co/);
   }
-  assert.match(browser, /if \(!supabaseUrl \|\| !supabaseAnonKey\)/);
+  assert.match(browser, /if \(!supabaseUrl \|\| !supabasePublishableKey\)/);
   assert.match(server, /if \(!url \|\| !key\)/);
   assert.match(config, /if \(!supabaseUrl \|\| !supabasePublishableKey\)/);
 });
@@ -69,10 +69,14 @@ test('application pins the patched Next.js release and matching ESLint integrati
   assert.equal(packageJson.devDependencies['eslint-config-next'], '16.4.3');
 });
 
-test('authenticated checkout is granted the order RPC while anonymous access stays denied', async () => {
-  const sql = await read('../supabase/migrations/20261025080659_grant_authenticated_marketplace_order_rpc_20261025.sql');
-  assert.match(sql, /revoke execute on function public\.create_marketplace_order\(\s*uuid,\s*integer,\s*text,\s*text,\s*text,\s*text,\s*text,\s*text,\s*text\s*\)\s+from public,\s*anon/i);
-  assert.match(sql, /grant execute on function public\.create_marketplace_order\(\s*uuid,\s*integer,\s*text,\s*text,\s*text,\s*text,\s*text,\s*text,\s*text\s*\)\s+to authenticated/i);
+test('historical checkout RPC grant is revoked for the enquiry-only release', async () => {
+  const [historical, current] = await Promise.all([
+    read('../supabase/migrations/20261025080659_grant_authenticated_marketplace_order_rpc_20261025.sql'),
+    read('../supabase/migrations/20261208061720_retire_unreleased_checkout_and_fulfilment_rpcs.sql'),
+  ]);
+  assert.match(historical, /grant execute on function public\.create_marketplace_order/i);
+  assert.match(current, /revoke all on function public\.create_marketplace_order/i);
+  assert.match(current, /revoke all on function public\.request_order_payment/i);
 });
 
 test('database performance migration covers previously unindexed foreign keys', async () => {
@@ -186,14 +190,18 @@ test('conversation history and hide remain available after listing deletion with
 });
 
 
-test('supplier submissions hand off listing details and photos without self-publishing', async () => {
-  const source = await read('../app/sell/page.tsx');
-  assert.match(source, /navigator\.share/);
-  assert.match(source, /navigator\.canShare/);
-  assert.match(source, /files: images/);
-  assert.match(source, /Send to CampusTrader/);
-  assert.match(source, /wa\.me\/254745706087/);
-  assert.doesNotMatch(source, /insertListing|updateListing|handleRequestSubmit|submitListing/);
+test('supplier submissions are saved for private review and never self-publish', async () => {
+  const [source, migration] = await Promise.all([
+    read('../app/sell/page.tsx'),
+    read('../supabase/migrations/20261208055604_secure_supplier_submissions.sql'),
+  ]);
+  assert.match(source, /from\('supplier_submissions'\)\.insert/);
+  assert.match(source, /from\('supplier-submissions'\)/);
+  assert.match(source, /Submit for review/);
+  assert.match(source, /Sign in to submit an item/);
+  assert.doesNotMatch(source, /navigator\.share|wa\.me\/254745706087/);
+  assert.match(migration, /public = false/i);
+  assert.match(migration, /supplier_submissions_select_scoped/i);
 });
 
 test('listing insert confirmation is not blocked by unbounded seller enrichment', async () => {
