@@ -184,9 +184,9 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    const targetId = activeCategory === 'All' ? 'category-shelves' : categorySectionId(activeCategory);
+    if (activeCategory === 'All') return;
     const frame = window.requestAnimationFrame(() => {
-      document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById(categorySectionId(activeCategory))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     return () => window.cancelAnimationFrame(frame);
   }, [activeCategory]);
