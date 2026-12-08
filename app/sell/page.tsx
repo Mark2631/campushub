@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Header from '../../components/Header';
 import BottomNav from '../../components/BottomNav';
 
-const categories = ['Electronics', 'Fashion', 'Furniture', 'Books', 'Food', 'Services', 'Business', 'Other'];
+const categories = ['Electronics', 'Fashion', 'Home & Living', 'Books & Stationery', 'Food & Drinks', 'Accommodation & Rentals', 'Services', 'Beauty & Personal Care', 'Sports & Outdoors', 'Business Offers', 'Other'];
 const conditions = ['New', 'Used', 'Refurbished', 'Service'];
 
 export default function SellPage() {
