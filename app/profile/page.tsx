@@ -411,13 +411,18 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 pb-24 text-slate-900 dark:bg-slate-950 dark:text-white">
+    <div className="min-h-screen bg-slate-50 pb-28 text-slate-950 dark:bg-[#090d16] dark:text-white">
       <Header />
-      <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:py-8">
+      <main className="mx-auto w-full max-w-5xl px-3 py-6 sm:px-5 sm:py-8">
         <header className="mb-6">
-          <Logo />
-          <h1 className="mt-5 text-2xl font-bold sm:text-3xl">My Activity</h1>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Your identity and marketplace summary.</p>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-indigo-600 dark:text-violet-300">Your account</p>
+              <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Profile</h1>
+              <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">Your identity, purchases and account activity.</p>
+            </div>
+            <div className="shrink-0"><Logo compact /></div>
+          </div>
         </header>
 
         {loading || profileLoading ? (
@@ -433,7 +438,7 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
               </div>
             ) : null}
 
-            <section className="hidden mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <section className="mb-5 rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-white/[0.07] dark:bg-[#121824] dark:shadow-none">
               <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-4">
                   <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-slate-600 to-slate-800 text-2xl font-semibold text-white ring-4 ring-slate-100 dark:ring-slate-800">
@@ -477,16 +482,14 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
                   ['Pending', pendingListingsCount],
                   ['Hidden', hiddenListingsCount],
                 ].map(([label, value]) => (
-                  <div key={label} className="hidden rounded-2xl bg-slate-50 p-4 text-center dark:bg-slate-950">
+                  <div key={label} className="rounded-2xl bg-slate-50 p-4 text-center dark:bg-[#0b111b]">
                     <p className="text-xl font-semibold">{value}</p>
                     <p className="mt-1 text-xs font-semibold text-slate-500 dark:text-slate-400">{label}</p>
                   </div>
                 ))}
               </div>
 
-              <div className="mt-4 rounded-2xl border border-dashed border-slate-200 p-4 text-sm text-slate-600 dark:border-slate-700 dark:text-slate-400">
-                Rating and reviews will appear here after more completed trades.
-              </div>
+              <div  
 
               <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950">
                 {verificationStatus === 'verified' ? (
@@ -510,15 +513,15 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
               </div>
             </section>
 
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <section className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-white/[0.07] dark:bg-[#121824] dark:shadow-none">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div><h2 className="text-lg font-bold">Shopping activity</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Access your cart and order history from one place.</p></div>
-                <div className="grid grid-cols-2 gap-2"><Link href="/cart" className="rounded-xl bg-blue-600 px-4 py-3 text-center text-sm font-semibold text-white">My cart</Link><Link href="/orders" className="rounded-xl border border-slate-200 px-4 py-3 text-center text-sm font-semibold dark:border-slate-700">My orders</Link></div>
+                <div className="grid grid-cols-3 gap-2"><Link href="/cart" className="rounded-xl bg-gradient-to-r from-[#3978ff] to-[#984dff] px-3 py-3 text-center text-xs font-semibold text-white">Cart</Link><Link href="/orders" className="rounded-xl border border-slate-200 px-3 py-3 text-center text-xs font-semibold dark:border-white/[0.1]">Orders</Link><Link href="/saved" className="rounded-xl border border-slate-200 px-3 py-3 text-center text-xs font-semibold dark:border-white/[0.1]">Saved</Link></div>
               </div>
-              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Order history will populate when CT checkout is enabled.</p>
+              <p className="mt-3 text-xs leading-5 text-slate-500 dark:text-slate-400">Track order acceptance, payment verification, fulfillment and receipt confirmation in Orders.</p>
             </section>
 
-            <section id="my-listings" className="hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <section id="my-listings" className="mt-5 rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-white/[0.07] dark:bg-[#121824] dark:shadow-none">
               <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-xl font-bold">My Listings</h2>
@@ -711,7 +714,7 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
               <section aria-label="Manage areas" className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
                 <h3 className="font-bold">Manage areas</h3>
                 <div className="mt-3 grid grid-cols-2 gap-2">
-                  <span aria-disabled="true" className="cursor-not-allowed rounded-xl bg-slate-100 px-3 py-3 text-center text-sm font-semibold text-slate-500 dark:bg-slate-800">Orders · Soon</span>
+                  <Link href="/orders" className="rounded-xl border border-slate-200 px-3 py-3 text-center text-sm font-semibold transition hover:border-indigo-300 dark:border-white/[0.1] dark:hover:border-violet-500/40">Orders</Link>
                   <a href="#manage-business-profile" className="rounded-xl border border-slate-200 px-3 py-3 text-center text-sm font-semibold dark:border-slate-700">Selling profile</a>
                   <a href="#manage-help" className="rounded-xl border border-slate-200 px-3 py-3 text-center text-sm font-semibold dark:border-slate-700">Help &amp; support</a>
                 </div>
