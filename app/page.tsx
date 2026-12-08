@@ -11,7 +11,7 @@ import {
   Coffee,
   Headphones,
   Heart,
-  Home,
+  Home as House,
   Package,
   Search,
   SlidersHorizontal,
@@ -50,12 +50,12 @@ const emptyFilters: Filters = {
 
 const categoryIcons: Record<string, typeof Package> = {
   Electronics: Headphones,
-  Fashion: Home,
+  Fashion: House,
   Books: BookOpen,
   Food: Coffee,
   Services: Wrench,
   Business: Package,
-  Furniture: Home,
+  Furniture: House,
 };
 
 function formatKes(value: number) {
