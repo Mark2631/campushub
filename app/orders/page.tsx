@@ -35,7 +35,6 @@ export default function OrdersPage() {
 
   const loadEnquiries = useCallback(async () => {
     if (!user) return;
-    setLoadingRows(true);
     const { data, error: queryError } = await supabase
       .from('whatsapp_order_enquiries')
       .select('id,items,item_count,displayed_subtotal,status,created_at,contacted_at,closed_at')
@@ -76,7 +75,7 @@ export default function OrdersPage() {
           <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">Loading your enquiries…</div>
         ) : error ? (
           <div className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-200">
-            {error}<button onClick={() => void loadEnquiries()} className="ml-2 font-semibold underline">Retry</button>
+            {error}<button onClick={() => { setLoadingRows(true); void loadEnquiries(); }} className="ml-2 font-semibold underline">Retry</button>
           </div>
         ) : rows.length === 0 ? (
           <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
@@ -88,7 +87,7 @@ export default function OrdersPage() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <p className="text-sm text-slate-500 dark:text-slate-400">{rows.length} recent enquiries</p>
-              <button onClick={() => void loadEnquiries()} className="text-xs font-semibold text-blue-600 underline dark:text-blue-300">Refresh</button>
+              <button onClick={() => { setLoadingRows(true); void loadEnquiries(); }} className="text-xs font-semibold text-blue-600 underline dark:text-blue-300">Refresh</button>
             </div>
             {rows.map((row) => (
               <article key={row.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
