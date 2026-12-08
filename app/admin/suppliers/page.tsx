@@ -88,7 +88,15 @@ export default function AdminSuppliersPage() {
   }, [isAdmin]);
 
   useEffect(() => {
-    if (isAdmin) void loadRows();
+    if (!isAdmin) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      if (active) void loadRows();
+    }, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
   }, [isAdmin, loadRows]);
 
   async function saveReview(row: Submission) {
