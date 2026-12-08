@@ -314,7 +314,7 @@ function SignInPageContent() {
               </h1>
               <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
                 {mode === 'signup'
-                  ? 'Buy, sell, and connect across universities and technical institutions.'
+                  ? 'Browse campus products, then send order enquiries to CampusTrader.'
                   : 'Welcome back.'}
               </p>
             </div>
