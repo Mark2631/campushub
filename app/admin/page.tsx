@@ -591,7 +591,10 @@ export default function AdminPage() {
             <p className="text-sm font-semibold uppercase tracking-wide text-blue-300">CampusTrader Admin</p>
             <h1 className="mt-2 text-2xl font-bold sm:text-3xl">Moderation dashboard</h1>
             <p className="mt-2 text-sm text-zinc-400">Control users, businesses, listings, verification, and handle reports.</p>
-            <Link href="/admin/enquiries" className="mt-3 inline-flex rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-2 text-xs font-semibold text-blue-200 hover:bg-blue-500/15">WhatsApp order enquiries</Link>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link href="/admin/enquiries" className="inline-flex rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-2 text-xs font-semibold text-blue-200 hover:bg-blue-500/15">WhatsApp order enquiries</Link>
+              <Link href="/admin/suppliers" className="inline-flex rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-slate-200 hover:border-blue-500">Supplier submissions</Link>
+            </div>
           </div>
           <button
             onClick={loadDashboard}
