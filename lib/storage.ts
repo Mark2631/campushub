@@ -164,3 +164,34 @@ export async function uploadPublicFile(bucket: StorageBucket, userId: string, fi
     return { publicUrl: null, path, error: UPLOAD_ERROR };
   }
 }
+
+export async function uploadPrivateFile(bucket: StorageBucket, userId: string, file: File, options: UploadOptions = {}) {
+  if (!isValidUuid(userId)) {
+    return { path: null as string | null, error: UPLOAD_ERROR };
+  }
+
+  const path = options.path || getStoragePath(userId, file);
+
+  try {
+    const uploadResponse = await withTimeout(
+      supabase.storage.from(bucket).upload(path, file, {
+        cacheControl: '3600',
+        upsert: options.upsert ?? false,
+      }),
+      options.timeoutMs ?? 25000,
+      'Upload timed out. Please try again.'
+    );
+
+    if (uploadResponse.error) {
+      console.error('Private storage upload failed:', uploadResponse.error, { bucket, path, fileName: file.name });
+      return { path: null as string | null, error: UPLOAD_ERROR };
+    }
+
+    return { path, error: null };
+  } catch (error) {
+    console.error('Private storage upload failed:', error, { bucket, path, fileName: file.name });
+    void formatStorageError(error);
+    return { path: null as string | null, error: UPLOAD_ERROR };
+  }
+}
+
