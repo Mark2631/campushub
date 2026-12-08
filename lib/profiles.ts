@@ -1,6 +1,6 @@
 import { User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
-import { safeFileName, storageBuckets, uploadPublicFile, validateUploadFile } from './storage';
+import { safeFileName, storageBuckets, uploadPrivateFile, uploadPublicFile, validateUploadFile } from './storage';
 import { DEFAULT_CAMPUS, GENERIC_ERROR, UPLOAD_ERROR, cleanMultilineText, cleanText, isAllowedValue, isValidUuid, normalizeInstitution } from './validation';
 import { getInstitutionIdForCode, getInstitutionIdForUser } from './institutions';
 
@@ -115,8 +115,8 @@ export async function ensureProfile(user: User) {
     return { profile: (data || current) as ProfileRecord, error: null };
   }
 
-  // New profiles receive only ordinary-user fields. Administrator membership
-  // is granted exclusively by the database's verified, user-ID-based admin flow.
+  // Match the database trigger's signup metadata precedence exactly. New
+  // non-admin profiles use table defaults for privileged fields.
   const rawInstitution =
     user.user_metadata?.institution_code ||
     user.user_metadata?.institution ||
@@ -234,4 +234,273 @@ export async function saveProfileAvatar(userId: string, file: File) {
   }
 
   return { avatarUrl: confirmedUrl || (data as ProfileRecord | null)?.avatar_url || publicUrl, error: null };
+}
+
+export function normalizeKenyanPhone(value: string) {
+  const cleaned = value.trim().replace(/\s+/g, '');
+  if (/^07\d{8}$/.test(cleaned) || /^01\d{8}$/.test(cleaned)) return `254${cleaned.slice(1)}`;
+  if (/^\+254[71]\d{8}$/.test(cleaned)) return cleaned.slice(1);
+  if (/^254[71]\d{8}$/.test(cleaned)) return cleaned;
+  return null;
+}
+
+export async function saveProfileName(userId: string, fullName: string) {
+  if (!isValidUuid(userId)) {
+    return { fullName: null, error: GENERIC_ERROR };
+  }
+
+  const normalized = cleanText(fullName, 80);
+  if (normalized.length < 2) {
+    return { fullName: null, error: 'Enter a name with at least 2 characters.' };
+  }
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .update({ full_name: normalized })
+    .eq('id', userId)
+    .select('id, full_name')
+    .maybeSingle();
+
+  if (error) {
+    console.error('Profile name save failed:', serializeError(error));
+    return { fullName: null, error: GENERIC_ERROR };
+  }
+  if (!data) {
+    return { fullName: null, error: 'Profile could not be updated. Refresh and try again.' };
+  }
+
+  try {
+    const { error: metadataError } = await supabase.auth.updateUser({ data: { full_name: normalized } });
+    if (metadataError) {
+      console.warn('Auth display-name metadata could not be refreshed after profile save.');
+    }
+  } catch {
+    // The profiles row is already saved; a transient metadata-sync error should not report a false save failure.
+    console.warn('Auth display-name metadata could not be refreshed after profile save.');
+  }
+
+  return { fullName: (data as { full_name?: string | null }).full_name || normalized, error: null };
+}
+
+export async function saveProfilePhone(userId: string, phoneNumber: string) {
+  if (!isValidUuid(userId)) {
+    return { phoneNumber: null, error: GENERIC_ERROR };
+  }
+
+  const normalized = normalizeKenyanPhone(phoneNumber);
+  if (!normalized) {
+    return { phoneNumber: null, error: 'Enter a valid Kenyan WhatsApp number: 07XXXXXXXX, 01XXXXXXXX, +2547XXXXXXXX, or +2541XXXXXXXX.' };
+  }
+
+  const { data, error } = await safeUpsert('profiles', {
+    id: userId,
+    phone_number: normalized,
+  });
+
+  if (error) {
+    console.error('WhatsApp number save failed:', error);
+    return { phoneNumber: null, error: GENERIC_ERROR };
+  }
+
+  return { phoneNumber: (data as ProfileRecord | null)?.phone_number || normalized, error: null };
+}
+
+export async function uploadVerificationDocument(userId: string, file: File) {
+  if (!isValidUuid(userId)) {
+    return { path: null, error: GENERIC_ERROR };
+  }
+
+  const validationError = validateUploadFile(file, 'verification-document', 8 * 1024 * 1024);
+  if (validationError) {
+    return { path: null, error: validationError };
+  }
+
+  const { path, error } = await uploadPrivateFile(storageBuckets.verificationMedia, userId, file, {
+    timeoutMs: 25000,
+    upsert: false,
+  });
+
+  if (error || !path) {
+    return { path: null, error: UPLOAD_ERROR };
+  }
+
+  return { path, error: null };
+}
+
+export async function createBusinessProfile(userId: string, business: {
+  business_name: string;
+  category: string;
+  location: string;
+  description: string;
+  delivery_available?: boolean;
+}) {
+  if (!isValidUuid(userId)) {
+    return { business: null, error: GENERIC_ERROR };
+  }
+
+  const businessName = cleanText(business.business_name, 120);
+  const category = cleanText(business.category, 80);
+  const location = cleanText(business.location, 120);
+  const description = cleanMultilineText(business.description, 1000);
+
+  if (!businessName || !location) {
+    return { business: null, error: 'Business name and location are required.' };
+  }
+
+  // Institution identity must come from the signed-in account's protected profile,
+  // never from client-provided form values. The database RLS policy checks this.
+  const institutionId = await getInstitutionIdForUser(userId);
+  if (!institutionId) {
+    return {
+      business: null,
+      error: 'Your account is missing an institution link. Please contact CampusTrader support.',
+    };
+  }
+
+  const payload = {
+    owner_id: userId,
+    user_id: userId,
+    institution_id: institutionId,
+    business_name: businessName,
+    category,
+    location,
+    description,
+    verification_status: 'unverified',
+    badge_type: 'none',
+    delivery_available: business.delivery_available === true,
+  };
+
+  const { data, error } = await supabase
+    .from('businesses')
+    .insert(payload)
+    .select('*')
+    .single();
+
+  if (error || !data) {
+    console.error('Error creating business profile:', serializeError(error || new Error('No business row returned')), {
+      businessName,
+      institutionId,
+      code: error?.code,
+    });
+    if (error?.code === '42501' || error?.code === '23514') {
+      return { business: null, error: 'Business profile could not be saved for this account. Refresh your session and try again.' };
+    }
+    if (error?.code === '23503') {
+      return { business: null, error: 'Your institution or account details need attention. Please refresh and try again.' };
+    }
+    return { business: null, error: GENERIC_ERROR };
+  }
+
+  return { business: data as BusinessRecord, error: null };
+}
+
+export async function getBusinessProfiles(userId: string) {
+  if (!isValidUuid(userId)) {
+    return { businesses: [] as BusinessRecord[], error: null };
+  }
+
+  let { data, error } = await supabase
+    .from('businesses')
+    .select('id, owner_id, user_id, institution_id, business_name, category, location, description, verification_status, badge_type, delivery_available, created_at')
+    .eq('owner_id', userId)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('Error fetching businesses by owner_id:', serializeError(error));
+    const legacyResponse = await supabase
+      .from('businesses')
+      .select('id, owner_id, user_id, institution_id, business_name, category, location, description, verification_status, badge_type, delivery_available, created_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false });
+
+    data = legacyResponse.data;
+    error = legacyResponse.error;
+  }
+
+  if (error) {
+    console.error('Error fetching business profiles:', serializeError(error));
+    return { businesses: [] as BusinessRecord[], error: GENERIC_ERROR };
+  }
+
+  return { businesses: (data || []) as BusinessRecord[], error: null };
+}
+
+export async function submitVerificationRequest(args: {
+  userId: string;
+  requestType: string;
+  documentName: string | null;
+  documentUrls?: string[];
+  businessId?: string | null;
+}) {
+  if (!isValidUuid(args.userId) || (args.businessId && !isValidUuid(args.businessId))) {
+    return { request: null, error: GENERIC_ERROR };
+  }
+
+  if (!isAllowedValue(args.requestType, ['student', 'national_id', 'business'] as const)) {
+    return { request: null, error: GENERIC_ERROR };
+  }
+
+  if (args.businessId) {
+    const { data: business, error: businessError } = await supabase
+      .from('businesses')
+      .select('id, owner_id, user_id')
+      .eq('id', args.businessId)
+      .maybeSingle();
+
+    if (businessError || !business || (business.owner_id !== args.userId && business.user_id !== args.userId)) {
+      if (businessError) console.error('Business ownership check failed:', serializeError(businessError));
+      return { request: null, error: GENERIC_ERROR };
+    }
+  }
+
+  const payload = {
+    user_id: args.userId,
+    type: args.requestType,
+    document_urls: args.documentUrls || [],
+    document_name: args.documentName,
+    status: 'pending',
+    ...(args.businessId ? { business_id: args.businessId } : {}),
+  };
+
+  const { data, error } = await supabase
+    .from('verification_requests')
+    .insert(payload)
+    .select('*')
+    .single();
+
+  if (error) {
+    console.error('Error submitting verification request:', serializeError(error), payload);
+    return { request: null, error: GENERIC_ERROR };
+  }
+
+  await supabase
+    .from('profiles')
+    .update({ verification_status: 'pending' })
+    .eq('id', args.userId)
+    .then(({ error }) => {
+      if (error) console.error('Verification profile status update failed:', serializeError(error));
+    });
+
+  return { request: data, error: null };
+}
+
+export async function getLatestVerificationRequest(userId: string) {
+  if (!isValidUuid(userId)) {
+    return { request: null as VerificationRequestRecord | null, error: null };
+  }
+
+  const { data, error } = await supabase
+    .from('verification_requests')
+    .select('id, user_id, business_id, type, request_type, document_name, document_urls, admin_note, status, created_at')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    console.error('Error fetching latest verification request:', serializeError(error));
+    return { request: null as VerificationRequestRecord | null, error: GENERIC_ERROR };
+  }
+
+  return { request: (data || null) as VerificationRequestRecord | null, error: null };
 }
