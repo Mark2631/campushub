@@ -15,7 +15,6 @@ import {
   Package,
   Search,
   SlidersHorizontal,
-  Sparkles,
   Truck,
   Wrench,
   X,
@@ -312,11 +311,11 @@ export default function Home() {
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.07] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.17em] text-blue-200">
                 <Package className="size-3" aria-hidden="true" /> Campus shopping
               </span>
-              <h2 className="mt-3 max-w-md text-[23px] font-bold leading-[1.12] tracking-tight sm:text-[31px]">Good finds. Less hassle.</h2>
-              <p className="mt-2 max-w-md text-xs leading-5 text-slate-300 sm:text-sm sm:leading-6">Browse a curated catalogue. CT reviews supplier submissions, confirms availability and coordinates delivery.</p>
+              <h2 className="mt-3 max-w-md text-[23px] font-bold leading-[1.12] tracking-tight sm:text-[31px]">Products and services for campus life.</h2>
+              <p className="mt-2 max-w-md text-xs leading-5 text-slate-300 sm:text-sm sm:leading-6">Browse available listings. CampusTrader reviews supplier submissions and coordinates availability and delivery.</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <a href="#catalogue" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white  transition hover:brightness-110">
-                  Shop curated campus deals <ArrowRight className="size-3.5" aria-hidden="true" />
+                  Browse listings <ArrowRight className="size-3.5" aria-hidden="true" />
                 </a>
                 <Link href="/request" className="inline-flex min-h-10 items-center rounded-xl border border-white/15 bg-white/[0.06] px-4 text-xs font-semibold text-white transition hover:bg-white/[0.1]">
                   Request something
@@ -350,7 +349,7 @@ export default function Home() {
             <div>
               <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-blue-600 dark:text-blue-300">Available listings</p>
               <h2 className="mt-1 text-lg font-bold tracking-tight text-slate-950 dark:text-white sm:text-xl">
-                {activeCategory === 'All' ? 'Featured products' : activeCategory}
+                {activeCategory === 'All' ? 'Available products' : activeCategory}
               </h2>
             </div>
             <button type="button" onClick={() => { setActiveCategory('All'); setQuery(''); setFilters(emptyFilters); }} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 transition hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-300">
