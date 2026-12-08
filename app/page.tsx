@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -112,6 +112,7 @@ export default function Home() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [query, setQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
+  const [, startCategoryTransition] = useTransition();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<Filters>(emptyFilters);
   const [loadingListings, setLoadingListings] = useState(true);
@@ -164,7 +165,7 @@ export default function Home() {
   useEffect(() => {
     const requestedCategory = new URLSearchParams(window.location.search).get('category');
     const matchingCategory = STANDARD_CATEGORIES.find((category) => category.toLowerCase() === requestedCategory?.toLowerCase());
-    if (matchingCategory) setActiveCategory(matchingCategory);
+    if (matchingCategory) startCategoryTransition(() => setActiveCategory(matchingCategory));
   }, []);
 
   useEffect(() => {
