@@ -40,7 +40,6 @@ export default function AdminEnquiriesPage() {
 
   const loadRows = useCallback(async () => {
     if (!isAdmin) return;
-    setLoadingRows(true);
     const { data, error: queryError } = await supabase
       .from('whatsapp_order_enquiries')
       .select('id,user_id,items,item_count,displayed_subtotal,status,admin_note,created_at,contacted_at')
@@ -135,7 +134,7 @@ export default function AdminEnquiriesPage() {
           <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-300">Operations</p><h1 className="mt-1 text-2xl font-bold">WhatsApp order enquiries</h1><p className="mt-2 text-sm text-slate-400">Saved cart enquiries awaiting availability checks and customer follow-up. These are not confirmed orders or payments.</p></div>
           <Link href="/admin" className="shrink-0 text-sm font-semibold text-blue-300 hover:underline">Admin dashboard</Link>
         </div>
-        <div className="mb-4 flex items-center justify-between"><p className="text-sm text-slate-400">{rows.length} recent enquiries</p><button type="button" onClick={() => void loadRows()} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold hover:bg-slate-900">Refresh</button></div>
+        <div className="mb-4 flex items-center justify-between"><p className="text-sm text-slate-400">{rows.length} recent enquiries</p><button type="button" onClick={() => { setLoadingRows(true); void loadRows(); }} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold hover:bg-slate-900">Refresh</button></div>
         {error ? <p role="alert" className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">{error}</p> : null}
         {loadingRows ? <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400">Loading enquiries…</div> : rows.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-700 p-10 text-center text-sm text-slate-400">No WhatsApp order enquiries have been saved yet.</div> : (
           <div className="space-y-3">
