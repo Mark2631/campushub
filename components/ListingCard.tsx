@@ -23,7 +23,8 @@ export default function ListingCard({ listing, recentlyAdded = false }: { listin
   const isService = String(listing.condition || '').toLowerCase() === 'service'
     || String(listing.listing_type || '').toUpperCase().includes('SERVICE');
   const contextLabels = [
-    isService ? 'For hire' : listing.sellerType === 'business' ? 'Business' : null,
+    isService ? 'For hire' : null,
+    listing.sellerType === 'business' ? 'Business' : null,
     recentlyAdded ? 'New' : null,
   ].filter((label): label is string => Boolean(label));
 
