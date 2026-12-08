@@ -38,7 +38,7 @@ export default function BottomNav() {
               <>
                 <span className={`relative mx-auto flex size-9 items-center justify-center rounded-[14px] transition-all duration-200 sm:size-10 ${
                   isActive
-                    ? 'bg-blue-600 text-white shadow-[0_5px_18px_rgba(118,78,255,0.36)]'
+                    ? 'bg-blue-600 text-white shadow-sm'
                     : 'bg-transparent text-slate-500 group-hover:bg-slate-100 group-hover:text-slate-900 dark:text-slate-500 dark:group-hover:bg-white/[0.06] dark:group-hover:text-slate-200'
                 }`}>
                   <Icon className="size-[19px] sm:size-5" strokeWidth={isActive ? 2.35 : 1.8} aria-hidden="true" />
