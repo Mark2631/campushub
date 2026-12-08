@@ -37,3 +37,18 @@ test('admin authorization migration binds membership to verified Auth user IDs',
   assert.match(sql, /CREATE OR REPLACE FUNCTION public\.admin_set_user_role/i);
   assert.doesNotMatch(sql, /auth\.jwt\(\)\s*->>\s*'email'/i);
 });
+
+test('WhatsApp enquiry inserts are column-restricted and server-canonicalized', async () => {
+  const sql = await read('../supabase/migrations/20261208061000_secure_order_enquiry_creation.sql');
+  const cart = await read('../app/cart/page.tsx');
+  assert.match(sql, /GRANT INSERT \(user_id, idempotency_key, items, item_count, displayed_subtotal, currency\)/i);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION private\.canonicalize_whatsapp_order_enquiry/i);
+  assert.match(sql, /NEW\.status := 'new'/i);
+  assert.match(sql, /NEW\.admin_note := NULL/i);
+  assert.match(sql, /JOIN public\.listings AS l/i);
+  assert.match(sql, /l\.status = 'active'/i);
+  assert.match(sql, /NEW\.displayed_subtotal := coalesce\(v_subtotal, 0\)/i);
+  assert.match(cart, /rpc\('create_whatsapp_order_enquiry'/);
+  assert.match(cart, /idempotencyKeyRef/);
+  assert.doesNotMatch(cart, /from\('whatsapp_order_enquiries'\)\.insert/);
+});
