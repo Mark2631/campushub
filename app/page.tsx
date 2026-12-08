@@ -318,8 +318,8 @@ export default function Home() {
                 <a href="#catalogue" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-[#3978ff] to-[#984dff] px-4 text-xs font-semibold text-white shadow-[0_5px_18px_rgba(106,83,255,0.25)] transition hover:brightness-110">
                   Shop products <ArrowRight className="size-3.5" aria-hidden="true" />
                 </a>
-                <Link href="/sell" className="inline-flex min-h-10 items-center rounded-xl border border-white/15 bg-white/[0.06] px-4 text-xs font-semibold text-white transition hover:bg-white/[0.1]">
-                  Request an item
+                <Link href="/request" className="inline-flex min-h-10 items-center rounded-xl border border-white/15 bg-white/[0.06] px-4 text-xs font-semibold text-white transition hover:bg-white/[0.1]">
+                  Request something
                 </Link>
               </div>
             </div>
@@ -396,8 +396,8 @@ export default function Home() {
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 {listings.length === 0 ? (
-                  <Link href="/sell" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-[#3978ff] to-[#984dff] px-4 text-xs font-semibold text-white">
-                    Request an item <ArrowRight className="size-3.5" aria-hidden="true" />
+                  <Link href="/request" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-[#3978ff] to-[#984dff] px-4 text-xs font-semibold text-white">
+                    Request something <ArrowRight className="size-3.5" aria-hidden="true" />
                   </Link>
                 ) : (
                   <button type="button" onClick={() => { setActiveCategory('All'); setQuery(''); setFilters(emptyFilters); }} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-700 dark:border-white/10 dark:text-slate-200">
@@ -420,6 +420,17 @@ export default function Home() {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
               {recentListings.slice(0, 4).map((listing) => <ListingCard key={`recent-${listing.id}`} listing={listing} />)}
             </div>
+          </section>
+        ) : null}
+
+        {!hasActiveFilters ? (
+          <section className="mb-8 flex flex-col gap-4 rounded-[24px] border border-indigo-100 bg-indigo-50 p-4 dark:border-violet-400/15 dark:bg-violet-400/[0.06] sm:flex-row sm:items-center sm:justify-between sm:p-5">
+            <div className="min-w-0">
+              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-indigo-600 dark:text-violet-300">Looking for something specific?</p>
+              <h2 className="mt-1 text-base font-bold text-slate-950 dark:text-white">We can help source it.</h2>
+              <p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-400">Send a request for a product, repair, laundry, printing or a campus errand.</p>
+            </div>
+            <Link href="/request" className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#3978ff] to-[#984dff] px-4 text-xs font-semibold text-white">Make a request <ArrowRight className="size-3.5" aria-hidden="true" /></Link>
           </section>
         ) : null}
 
@@ -453,7 +464,10 @@ export default function Home() {
         <footer className="border-t border-slate-200 py-5 dark:border-white/[0.07]">
           <p className="text-sm font-semibold text-slate-900 dark:text-white">CampusTrader</p>
           <p className="mt-1 max-w-2xl text-[11px] leading-5 text-slate-500 dark:text-slate-500">A managed campus shopping platform. Supplier submissions are reviewed, availability is confirmed and delivery is coordinated through CampusTrader.</p>
-          <Link href="/help" className="mt-2 inline-flex text-xs font-semibold text-indigo-600 hover:underline dark:text-violet-300">How it works and safety guidance</Link>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+            <Link href="/help" className="inline-flex text-xs font-semibold text-indigo-600 hover:underline dark:text-violet-300">How it works and safety guidance</Link>
+            <Link href="/sell" className="inline-flex text-xs font-semibold text-indigo-600 hover:underline dark:text-violet-300">Submit a supplier item</Link>
+          </div>
         </footer>
       </main>
 
