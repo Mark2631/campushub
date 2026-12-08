@@ -16,18 +16,15 @@ function conditionLabel(condition: string) {
   return 'Pre-owned';
 }
 
-export default function ListingCard({ listing }: { listing: Listing }) {
+export default function ListingCard({ listing, recentlyAdded = false }: { listing: Listing; recentlyAdded?: boolean }) {
   const firstImage = Array.isArray(listing.media_urls) ? listing.media_urls[0] : null;
   const [imageFailed, setImageFailed] = useState(false);
   const isSponsored = isSponsoredPlacementActive(listing.is_sponsored, listing.sponsored_until);
   const isService = String(listing.condition || '').toLowerCase() === 'service'
     || String(listing.listing_type || '').toUpperCase().includes('SERVICE');
-  const createdAt = new Date(listing.created_at).getTime();
-  const listingAge = Date.now() - createdAt;
-  const isRecentlyAdded = Number.isFinite(createdAt) && listingAge >= 0 && listingAge <= 48 * 60 * 60 * 1000;
   const contextLabels = [
     isService ? 'For hire' : listing.sellerType === 'business' ? 'Business' : null,
-    isRecentlyAdded ? 'New' : null,
+    recentlyAdded ? 'New' : null,
   ].filter((label): label is string => Boolean(label));
 
   return (
