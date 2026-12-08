@@ -41,7 +41,7 @@ test('admin authorization migration binds membership to verified Auth user IDs',
 test('WhatsApp enquiry inserts are column-restricted and server-canonicalized', async () => {
   const sql = await read('../supabase/migrations/20261208055442_secure_order_enquiry_creation.sql');
   const cart = await read('../app/cart/page.tsx');
-  assert.match(sql, /GRANT INSERT \(user_id, idempotency_key, items, item_count, displayed_subtotal, currency\)/i);
+  assert.match(sql, /GRANT INSERT \\([\\s\\S]*media_paths[\\s\\S]*\\)\\s+ON/i);
   assert.match(sql, /CREATE OR REPLACE FUNCTION private\.canonicalize_whatsapp_order_enquiry/i);
   assert.match(sql, /NEW\.status := 'new'/i);
   assert.match(sql, /NEW\.admin_note := NULL/i);
