@@ -3,11 +3,13 @@ import {
   ArrowRight,
   BookOpen,
   BriefcaseBusiness,
+  Building2,
   Coffee,
+  Dumbbell,
   Headphones,
   Home,
   Package,
-  Sparkles,
+  Scissors,
   Wrench,
 } from 'lucide-react';
 import Header from '../../components/Header';
@@ -15,26 +17,30 @@ import BottomNav from '../../components/BottomNav';
 import { STANDARD_CATEGORIES } from '../../lib/categories';
 
 const descriptions: Record<string, string> = {
-  Electronics: 'Phones, accessories, gadgets and useful tech.',
-  Fashion: 'Clothing, shoes, bags and personal style.',
-  Furniture: 'Room essentials, desks, chairs and storage.',
-  Books: 'Textbooks, study materials and academic resources.',
-  Food: 'Meals, snacks and everyday food essentials.',
-  Services: 'Repairs, laundry, printing, tutoring and more.',
-  Refurbished: 'Pre-owned and refurbished products.',
-  Business: 'Local campus businesses and supplier offers.',
-  Other: 'Useful finds that do not fit another category.',
+  Electronics: 'Phones, computers, accessories and useful tech.',
+  Fashion: 'Clothing, shoes, bags and everyday accessories.',
+  'Home & Living': 'Furniture, room essentials, appliances and storage.',
+  'Books & Stationery': 'Textbooks, notes, stationery and study supplies.',
+  'Food & Drinks': 'Meals, snacks, drinks and food essentials.',
+  'Accommodation & Rentals': 'Rooms, shared accommodation and rental items.',
+  Services: 'Repairs, laundry, printing, tutoring and services for hire.',
+  'Beauty & Personal Care': 'Beauty, grooming and personal-care products or services.',
+  'Sports & Outdoors': 'Sports gear, fitness equipment and outdoor essentials.',
+  'Business Offers': 'Products and offers supplied by campus businesses.',
+  Other: 'Useful listings that do not fit another category.',
 };
 
 const categoryIcons: Record<string, typeof Package> = {
   Electronics: Headphones,
-  Fashion: Sparkles,
-  Furniture: Home,
-  Books: BookOpen,
-  Food: Coffee,
+  Fashion: Scissors,
+  'Home & Living': Home,
+  'Books & Stationery': BookOpen,
+  'Food & Drinks': Coffee,
+  'Accommodation & Rentals': Building2,
   Services: Wrench,
-  Refurbished: Package,
-  Business: BriefcaseBusiness,
+  'Beauty & Personal Care': Scissors,
+  'Sports & Outdoors': Dumbbell,
+  'Business Offers': BriefcaseBusiness,
   Other: Package,
 };
 
@@ -43,7 +49,7 @@ export default function ExplorePage() {
     <div className="min-h-screen bg-slate-50 text-slate-950 dark:bg-[#020617] dark:text-white">
       <Header />
       <main className="mx-auto max-w-5xl px-4 pb-28 pt-6 sm:px-6 sm:pt-9">
-        <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-blue-600 dark:text-blue-300">Explore the catalogue</p>
+        <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-blue-600 dark:text-blue-300">Explore categories</p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Shop by category</h1>
         <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500 dark:text-slate-400">
           Browse curated products and campus services. Every supplier submission is reviewed before it appears in the catalogue.
