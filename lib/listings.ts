@@ -686,7 +686,7 @@ export async function uploadListingMedia(bucket: string, userId: string, file: F
   let uploadFile = file;
 
   if (kind === 'image') {
-    const validationError = validateUploadFile(file, 'image');
+    const validationError = validateUploadFile(file, 'image', 12 * 1024 * 1024);
     if (validationError) return { publicUrl: null, error: validationError };
     uploadFile = await compressImageFile(file, 1600);
   } else if (file.size > 20 * 1024 * 1024) {
