@@ -52,3 +52,17 @@ test('WhatsApp enquiry inserts are column-restricted and server-canonicalized', 
   assert.match(cart, /idempotencyKeyRef/);
   assert.doesNotMatch(cart, /from\('whatsapp_order_enquiries'\)\.insert/);
 });
+
+test('supplier submissions are persisted with private, owner/admin-scoped media', async () => {
+  const sql = await read('../supabase/migrations/20261208062000_secure_supplier_submissions.sql');
+  const form = await read('../app/sell/page.tsx');
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.supplier_submissions/i);
+  assert.match(sql, /ENABLE ROW LEVEL SECURITY/i);
+  assert.match(sql, /status = 'submitted'/i);
+  assert.match(sql, /public\.is_admin\(\)/i);
+  assert.match(sql, /VALUES \([\s\S]*'supplier-submissions',[\s\S]*false/i);
+  assert.match(sql, /file_size_limit[\s\S]*8388608/i);
+  assert.match(form, /from\('supplier-submissions'\)/);
+  assert.match(form, /from\('supplier_submissions'\)\.insert/);
+  assert.doesNotMatch(form, /navigator\.share/);
+});
