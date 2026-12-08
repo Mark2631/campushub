@@ -3,12 +3,12 @@
 
 :root {
   color-scheme: light;
-  --background: #f7f8fc;
-  --foreground: #111827;
+  --background: #f8fafc;
+  --foreground: #0f172a;
   --surface: #ffffff;
   --muted: #64748b;
   --line: rgba(148, 163, 184, 0.22);
-  --accent: #5b63f6;
+  --accent: #2563eb;
 }
 
 @theme inline {
@@ -20,9 +20,9 @@
 
 .dark {
   color-scheme: dark;
-  --background: #090d16;
-  --foreground: #f4f6fc;
-  --surface: #121824;
+  --background: #020617;
+  --foreground: #f8fafc;
+  --surface: #0f172a;
   --muted: #8791a5;
   --line: rgba(148, 163, 184, 0.12);
   --accent: #8b6cff;
@@ -49,7 +49,7 @@ body {
 }
 
 ::selection {
-  background: #7865ff;
+  background: #2563eb;
   color: #ffffff;
 }
 
