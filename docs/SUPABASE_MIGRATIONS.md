@@ -25,7 +25,7 @@ The following release migrations are part of that ledger:
 - `20261208062149_clear_admin_badge_on_demotion`
 - `20261208062343_restrict_supplier_submission_insert_columns`
 
-The repository's migration filenames now match the live ledger. Unapplied duplicate or obsolete migration files were removed, including the old public `seller-submissions` bucket migration.
+The repository's migration filenames now match all 48 versions in the live ledger. Unapplied duplicate or obsolete migration files were removed, including the old public `seller-submissions` bucket migration.
 
 ## Rules for future changes
 
