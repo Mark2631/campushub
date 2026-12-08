@@ -6,7 +6,6 @@ import { Trash2 } from 'lucide-react';
 import Image from 'next/image';
 import Header from '../../components/Header';
 import BottomNav from '../../components/BottomNav';
-import SafetyBanner from '../../components/SafetyBanner';
 import useUser from '../../hooks/useUser';
 import { getUserConversations, hideConversationForUser } from '../../lib/conversations';
 
@@ -108,10 +107,6 @@ export default function MessagesPage() {
           <h1 className="text-3xl font-bold tracking-tight">Messages</h1>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Keep buying and selling conversations in one place.</p>
         </header>
-
-        <div className="mb-6">
-          <SafetyBanner compact />
-        </div>
 
         {loading || fetching ? (
           <div className="rounded-2xl border border-gray-300 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-12 text-center text-gray-600 dark:text-zinc-400">
