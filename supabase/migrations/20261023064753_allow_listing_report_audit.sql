@@ -28,3 +28,4 @@ alter table public.admin_actions
       'business_post_payment_reject'
     ]::text[])
   );
+
