@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState, useTransition } from 'react';
 import {
   ArrowRight,
   BookOpen,
-  CheckCircle2,
   ChevronRight,
   Coffee,
   Headphones,
@@ -15,7 +14,6 @@ import {
   Package,
   Search,
   SlidersHorizontal,
-  Truck,
   Wrench,
   X,
 } from 'lucide-react';
@@ -23,14 +21,13 @@ import Header from '../components/Header';
 import AdvertiseWithUs from '../components/AdvertiseWithUs';
 import BottomNav from '../components/BottomNav';
 import ListingCard from '../components/ListingCard';
-import SafetyBanner from '../components/SafetyBanner';
 import useUser from '../hooks/useUser';
 import { getListings, type Listing } from '../lib/listings';
 import { readCart, type CartItem } from '../lib/cart';
 import { STANDARD_CATEGORIES, listingBelongsToCategory } from '../lib/categories';
 import { isSponsoredPlacementActive } from '../lib/listingFreshness';
 
-const pageSize = 24;
+const pageSize = 100;
 
 type Filters = {
   minPrice: string;
@@ -51,12 +48,31 @@ const emptyFilters: Filters = {
 const categoryIcons: Record<string, typeof Package> = {
   Electronics: Headphones,
   Fashion: House,
-  Books: BookOpen,
-  Food: Coffee,
+  'Home & Living': House,
+  'Books & Stationery': BookOpen,
+  'Food & Drinks': Coffee,
+  'Accommodation & Rentals': House,
   Services: Wrench,
-  Business: Package,
-  Furniture: House,
+  'Beauty & Personal Care': House,
+  'Sports & Outdoors': Package,
+  'Business Offers': Package,
+  Other: Package,
 };
+
+function categorySectionId(category: string) {
+  return `category-${category.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+}
+
+function isServiceListing(listing: Listing) {
+  return String(listing.condition || '').toLowerCase() === 'service'
+    || String(listing.listing_type || '').toUpperCase().includes('SERVICE');
+}
+
+function isRecentlyAdded(listing: Listing) {
+  const createdAt = new Date(listing.created_at).getTime();
+  const age = Date.now() - createdAt;
+  return Number.isFinite(createdAt) && age >= 0 && age <= 48 * 60 * 60 * 1000;
+}
 
 function formatKes(value: number) {
   return `KSh ${value.toLocaleString('en-KE', { maximumFractionDigits: 0 })}`;
@@ -164,7 +180,12 @@ export default function Home() {
   useEffect(() => {
     const requestedCategory = new URLSearchParams(window.location.search).get('category');
     const matchingCategory = STANDARD_CATEGORIES.find((category) => category.toLowerCase() === requestedCategory?.toLowerCase());
-    if (matchingCategory) startCategoryTransition(() => setActiveCategory(matchingCategory));
+    if (matchingCategory) {
+      startCategoryTransition(() => setActiveCategory(matchingCategory));
+      window.requestAnimationFrame(() => {
+        document.getElementById(categorySectionId(matchingCategory))?.scrollIntoView({ block: 'start' });
+      });
+    }
   }, []);
 
   useEffect(() => {
@@ -182,7 +203,6 @@ export default function Home() {
     const normalizedQuery = query.trim().toLowerCase();
     return listings.filter((listing) => {
       const text = `${listing.title} ${listing.category} ${listing.description || ''} ${listing.location || ''}`.toLowerCase();
-      const matchesCategory = activeCategory === 'All' || listingBelongsToCategory(listing, activeCategory);
       const matchesQuery = !normalizedQuery || text.includes(normalizedQuery);
       const price = typeof listing.price === 'number' && listing.price > 0 ? listing.price : null;
       const matchesMin = !filters.minPrice || (price !== null && price >= Number(filters.minPrice));
@@ -191,31 +211,35 @@ export default function Home() {
       const matchesLocation = !filters.location || (listing.location || '').toLowerCase().includes(filters.location.toLowerCase());
       const matchesNegotiable = !filters.negotiableOnly || listing.negotiable;
 
-      return matchesCategory && matchesQuery && matchesMin && matchesMax && matchesCondition && matchesLocation && matchesNegotiable;
+      return matchesQuery && matchesMin && matchesMax && matchesCondition && matchesLocation && matchesNegotiable;
     });
-  }, [activeCategory, filters, listings, query]);
+  }, [filters, listings, query]);
 
-  const sponsoredListings = useMemo(
-    () => filteredListings.filter((listing) => isSponsoredPlacementActive(listing.is_sponsored, listing.sponsored_until)),
-    [filteredListings],
-  );
-
-  const featuredListings = useMemo(() => {
-    const sponsoredIds = new Set(sponsoredListings.map((listing) => listing.id));
-    const remaining = filteredListings
-      .filter((listing) => !sponsoredIds.has(listing.id))
-      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-    return [...sponsoredListings, ...remaining].slice(0, 8);
-  }, [filteredListings, sponsoredListings]);
-
-  const recentListings = useMemo(
-    () => [...filteredListings].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 6),
-    [filteredListings],
-  );
+  const categorySections = useMemo(() => STANDARD_CATEGORIES.map((category) => {
+    const categoryRows = filteredListings
+      .filter((listing) => listingBelongsToCategory(listing, category))
+      .sort((a, b) => {
+        const priority = (listing: Listing) => {
+          if (isSponsoredPlacementActive(listing.is_sponsored, listing.sponsored_until)) return 0;
+          if (isServiceListing(listing)) return 1;
+          if (listing.sellerType === 'business') return 2;
+          if (isRecentlyAdded(listing)) return 3;
+          return 4;
+        };
+        const priorityDifference = priority(a) - priority(b);
+        return priorityDifference || new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      });
+    return { category, listings: categoryRows };
+  }).filter((section) => section.listings.length > 0), [filteredListings]);
 
   const categoryOptions = ['All', ...STANDARD_CATEGORIES];
-  const heroListing = featuredListings.find((listing) => listing.media_urls?.[0]) || featuredListings[0] || null;
-  const hasActiveFilters = Boolean(query.trim() || activeCategory !== 'All' || filters.minPrice || filters.maxPrice || filters.location || filters.negotiableOnly || filters.condition !== 'all');
+  const hasActiveFilters = Boolean(query.trim() || filters.minPrice || filters.maxPrice || filters.location || filters.negotiableOnly || filters.condition !== 'all');
+
+  function scrollToCategory(category: string) {
+    setActiveCategory(category);
+    const targetId = category === 'All' ? 'category-shelves' : categorySectionId(category);
+    document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   async function loadMore() {
     if (loadingMore || !hasMore) return;
@@ -246,7 +270,7 @@ export default function Home() {
           <div>
             <p className="text-xs font-semibold text-blue-700 dark:text-blue-400">CampusTrader</p>
             <h1 className="mt-1 text-[25px] font-bold leading-tight tracking-tight text-slate-950 dark:text-white sm:text-3xl">Campus marketplace</h1>
-            <p className="mt-1.5 max-w-lg text-xs leading-5 text-slate-500 dark:text-slate-400 sm:text-sm">Products, services and everyday essentials, coordinated by CampusTrader.</p>
+            <p className="mt-1.5 max-w-lg text-xs leading-5 text-slate-500 dark:text-slate-400 sm:text-sm"></p>
           </div>
           <Link href="/saved" aria-label="Open saved products" className="mb-1 hidden size-10 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-500 shadow-sm dark:border-white/[0.08] dark:bg-[#0f172a] dark:text-slate-300 sm:inline-flex">
             <Heart className="size-4" strokeWidth={1.8} aria-hidden="true" />
@@ -289,7 +313,7 @@ export default function Home() {
                 <button
                   type="button"
                   key={category}
-                  onClick={() => setActiveCategory(category)}
+                  onClick={() => scrollToCategory(category)}
                   aria-pressed={selected}
                   className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-xs font-semibold transition ${
                     selected
@@ -305,60 +329,15 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="relative mb-7 overflow-hidden rounded-2xl border border-slate-800 bg-[#020617] p-5 text-white sm:p-7">
-          <div className="relative z-10 grid grid-cols-[minmax(0,1fr)_105px] items-center gap-2 sm:grid-cols-[1fr_220px] sm:gap-5">
-            <div className="max-w-xl">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.07] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.17em] text-blue-200">
-                <Package className="size-3" aria-hidden="true" /> Campus shopping
-              </span>
-              <h2 className="mt-3 max-w-md text-[23px] font-bold leading-[1.12] tracking-tight sm:text-[31px]">Products and services for campus life.</h2>
-              <p className="mt-2 max-w-md text-xs leading-5 text-slate-300 sm:text-sm sm:leading-6">Browse available listings. CampusTrader reviews supplier submissions and coordinates availability and delivery.</p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <a href="#catalogue" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white  transition hover:brightness-110">
-                  Browse listings <ArrowRight className="size-3.5" aria-hidden="true" />
-                </a>
-                <Link href="/request" className="inline-flex min-h-10 items-center rounded-xl border border-white/15 bg-white/[0.06] px-4 text-xs font-semibold text-white transition hover:bg-white/[0.1]">
-                  Request something
-                </Link>
-              </div>
-            </div>
-            <div className="relative mx-auto flex h-32 w-full max-w-[112px] items-center justify-center sm:h-40 sm:max-w-[190px]">
-              {heroListing?.media_urls?.[0] ? (
-                <div className="absolute inset-0 overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.04] shadow-[0_18px_45px_rgba(0,0,0,0.25)]">
-                  <Image src={heroListing.media_urls[0]} alt={heroListing.title} fill sizes="190px" quality={88} className="object-contain p-3" />
-                </div>
-              ) : (
-                <div className="absolute inset-3 flex items-center justify-center rounded-[28px] border border-white/10 bg-white/[0.04]">
-                  <div className="flex size-20 items-center justify-center rounded-[28px] bg-slate-700 ">
-                    <Package className="size-10 text-white" strokeWidth={1.45} aria-hidden="true" />
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-
         {showingMeruFallback ? (
           <p className="mb-5 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-900 dark:border-blue-400/15 dark:bg-blue-400/[0.07] dark:text-blue-200">
             There are no listings at your selected institution yet. These available catalogue items are from Meru University.
           </p>
         ) : null}
 
-        <section id="catalogue" className="mb-8 scroll-mt-24">
-          <div className="mb-3 flex items-end justify-between gap-3">
-            <div>
-              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-blue-600 dark:text-blue-300">Available listings</p>
-              <h2 className="mt-1 text-lg font-bold tracking-tight text-slate-950 dark:text-white sm:text-xl">
-                {activeCategory === 'All' ? 'Available products' : activeCategory}
-              </h2>
-            </div>
-            <button type="button" onClick={() => { setActiveCategory('All'); setQuery(''); setFilters(emptyFilters); }} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 transition hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-300">
-              View all <ChevronRight className="size-3.5" aria-hidden="true" />
-            </button>
-          </div>
-
+        <section id="category-shelves" className="scroll-mt-24 space-y-8">
           {error ? (
-            <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-400/15 dark:bg-amber-400/[0.07] dark:text-amber-200">
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-400/15 dark:bg-amber-400/[0.07] dark:text-amber-200">
               <p className="font-semibold">The catalogue could not be refreshed.</p>
               <p className="mt-1 text-xs">{error}</p>
               <button type="button" onClick={() => window.dispatchEvent(new Event('campustrader:listings-refresh'))} className="mt-3 rounded-xl border border-current/20 px-3 py-2 text-xs font-semibold">Try again</button>
@@ -367,98 +346,62 @@ export default function Home() {
 
           {loadingListings ? (
             <ListingSkeletons />
-          ) : filteredListings.length > 0 ? (
-            <>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
-                {featuredListings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
-              </div>
-              {hasMore ? (
-                <div className="mt-5 flex justify-center">
-                  <button type="button" disabled={loadingMore} onClick={() => void loadMore()} className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-blue-300 disabled:opacity-50 dark:border-white/[0.08] dark:bg-[#0f172a] dark:text-slate-200 dark:shadow-none dark:hover:border-blue-500/40">
-                    {loadingMore ? 'Loading products…' : 'Load more products'} <ChevronRight className="size-4" aria-hidden="true" />
-                  </button>
+          ) : categorySections.length > 0 ? (
+            categorySections.map(({ category, listings: categoryRows }) => (
+              <section key={category} id={categorySectionId(category)} className="scroll-mt-24">
+                <div className="mb-3 flex items-end justify-between gap-3">
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">
+                      {categoryRows.length} {categoryRows.length === 1 ? 'listing' : 'listings'}
+                    </p>
+                    <h2 className="mt-1 text-lg font-bold tracking-tight text-slate-950 dark:text-white sm:text-xl">{category}</h2>
+                  </div>
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400">Swipe to browse</span>
                 </div>
-              ) : null}
-            </>
+                <div className="-mx-3 overflow-x-auto px-3 pb-2 [scrollbar-width:thin]" aria-label={`${category} listings`}>
+                  <div className="grid w-max grid-flow-col grid-rows-2 gap-3 sm:gap-4">
+                    {categoryRows.map((listing) => (
+                      <div key={listing.id} className="h-full w-[min(44vw,220px)]">
+                        <ListingCard listing={listing} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            ))
           ) : (
             <div className="rounded-[24px] border border-dashed border-slate-300 bg-white px-6 py-10 text-center dark:border-white/[0.1] dark:bg-[#0f172a]">
               <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300">
                 <Package className="size-6" aria-hidden="true" />
               </span>
-              <h3 className="mt-4 text-base font-bold text-slate-950 dark:text-white">
-                {listings.length === 0 ? 'The catalogue is being prepared' : 'No matching products'}
-              </h3>
+              <h2 className="mt-4 text-base font-bold text-slate-950 dark:text-white">
+                {listings.length === 0 ? 'The catalogue is being prepared' : 'No matching listings'}
+              </h2>
               <p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-slate-500 dark:text-slate-400">
                 {listings.length === 0
-                  ? 'New products will appear here as suppliers are reviewed and availability is confirmed.'
-                  : 'Try another category or adjust your search and filters.'}
+                  ? 'Listings appear here after supplier submissions are reviewed and activated.'
+                  : 'Try a different search or adjust your filters.'}
               </p>
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
-                {listings.length === 0 ? (
-                  <Link href="/request" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white">
-                    Request something <ArrowRight className="size-3.5" aria-hidden="true" />
-                  </Link>
-                ) : (
-                  <button type="button" onClick={() => { setActiveCategory('All'); setQuery(''); setFilters(emptyFilters); }} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-700 dark:border-white/10 dark:text-slate-200">
-                    Clear filters
-                  </button>
-                )}
-              </div>
+              {listings.length === 0 ? (
+                <Link href="/request" className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white">
+                  Request something <ArrowRight className="size-3.5" aria-hidden="true" />
+                </Link>
+              ) : (
+                <button type="button" onClick={() => { setQuery(''); setFilters(emptyFilters); }} className="mt-4 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-700 dark:border-white/10 dark:text-slate-200">
+                  Clear filters
+                </button>
+              )}
             </div>
           )}
+
+          {hasMore ? (
+            <div className="flex justify-center pt-1">
+              <button type="button" disabled={loadingMore} onClick={() => void loadMore()} className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-blue-300 disabled:opacity-50 dark:border-white/[0.08] dark:bg-[#0f172a] dark:text-slate-200 dark:shadow-none dark:hover:border-blue-500/40">
+                {loadingMore ? 'Loading more…' : 'Load more listings'} <ChevronRight className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+          ) : null}
         </section>
-
-        {!hasActiveFilters && recentListings.length > 0 ? (
-          <section className="mb-8">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <div>
-                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-blue-600 dark:text-blue-300">Fresh from the catalogue</p>
-                <h2 className="mt-1 text-lg font-bold text-slate-950 dark:text-white">Recently added</h2>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
-              {recentListings.slice(0, 4).map((listing) => <ListingCard key={`recent-${listing.id}`} listing={listing} />)}
-            </div>
-          </section>
-        ) : null}
-
-        {!hasActiveFilters ? (
-          <section className="mb-8 flex flex-col gap-4 rounded-[24px] border border-blue-100 bg-blue-50 p-4 dark:border-blue-400/15 dark:bg-blue-400/[0.06] sm:flex-row sm:items-center sm:justify-between sm:p-5">
-            <div className="min-w-0">
-              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-blue-600 dark:text-blue-300">Looking for something specific?</p>
-              <h2 className="mt-1 text-base font-bold text-slate-950 dark:text-white">We can help source it.</h2>
-              <p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-400">Send a request for a product, repair, laundry, printing or a campus errand.</p>
-            </div>
-            <Link href="/request" className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white">Make a request <ArrowRight className="size-3.5" aria-hidden="true" /></Link>
-          </section>
-        ) : null}
-
-        {!hasActiveFilters ? (
-          <section className="mb-8 rounded-[24px] border border-slate-200 bg-white p-4 dark:border-white/[0.07] dark:bg-[#0f172a] sm:p-5">
-            <div className="mb-4">
-              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-blue-600 dark:text-blue-300">Simple by design</p>
-              <h2 className="mt-1 text-lg font-bold text-slate-950 dark:text-white">How CampusTrader works</h2>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div className="flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300"><Search className="size-4" aria-hidden="true" /></span>
-                <div><p className="text-xs font-bold text-slate-900 dark:text-white">1. Browse</p><p className="mt-1 text-[11px] leading-5 text-slate-500 dark:text-slate-400">Explore products and services in the campus catalogue.</p></div>
-              </div>
-              <div className="flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300"><CheckCircle2 className="size-4" aria-hidden="true" /></span>
-                <div><p className="text-xs font-bold text-slate-900 dark:text-white">2. Place an order</p><p className="mt-1 text-[11px] leading-5 text-slate-500 dark:text-slate-400">Confirm the item and delivery details with CampusTrader.</p></div>
-              </div>
-              <div className="flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-400/10 dark:text-blue-300"><Truck className="size-4" aria-hidden="true" /></span>
-                <div><p className="text-xs font-bold text-slate-900 dark:text-white">3. We coordinate</p><p className="mt-1 text-[11px] leading-5 text-slate-500 dark:text-slate-400">Availability and delivery are coordinated with you.</p></div>
-              </div>
-            </div>
-          </section>
-        ) : null}
-
-        <div className="mb-6">
-          <SafetyBanner />
-        </div>
 
         <AdvertiseWithUs />
 
