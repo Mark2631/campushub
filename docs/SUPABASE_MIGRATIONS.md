@@ -24,6 +24,7 @@ The following release migrations are part of that ledger:
 - `20261208061759_retire_legacy_admin_payment_and_rider_rpcs`
 - `20261208062149_clear_admin_badge_on_demotion`
 - `20261208062343_restrict_supplier_submission_insert_columns`
+- `20261208062450_rate_limit_supplier_submissions_and_order_enquiries`
 
 The repository's migration filenames now match all 49 versions in the live ledger. Unapplied duplicate or obsolete migration files were removed, including the old public `seller-submissions` bucket migration.
 
