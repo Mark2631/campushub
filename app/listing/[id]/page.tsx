@@ -153,7 +153,7 @@ export default async function ListingPage({ params }: Props) {
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-gradient-to-br from-gray-50 to-gray-100 pb-24 text-gray-900 dark:bg-gradient-to-br dark:from-black dark:to-zinc-950 dark:text-white">
+    <div className="flex min-h-screen flex-col bg-gray-50 pb-24 text-gray-900 dark:bg-[#020617] dark:text-white">
       {productStructuredData ? (
         <script
           type="application/ld+json"
@@ -165,9 +165,9 @@ export default async function ListingPage({ params }: Props) {
         <div className="mx-auto max-w-5xl space-y-8">
           <div className="rounded-[26px] border border-slate-200 bg-white p-4 shadow-sm dark:border-white/[0.07] dark:bg-[#121824] dark:shadow-none sm:p-6 md:p-8">
             <div className="mb-6 sm:mb-8">
-              <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-indigo-600 dark:text-violet-300">{listing.category}</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-blue-600 dark:text-blue-300">{listing.category}</p>
               <h1 className="mt-3 text-2xl font-bold text-gray-900 sm:text-3xl md:text-4xl dark:text-white">{listing.title}</h1>
-              <p className="mt-2 text-xs font-semibold text-indigo-700 dark:text-violet-300">Sold by CampusTrader · Delivery coordinated by CT</p>
+              <p className="mt-2 text-xs font-semibold text-blue-700 dark:text-blue-300">Sold by CampusTrader · Delivery coordinated by CT</p>
             </div>
 
             <div className="grid gap-8 lg:grid-cols-[1.5fr_1fr]">
@@ -192,9 +192,9 @@ export default async function ListingPage({ params }: Props) {
                   </div>
                 ) : null}
 
-                <div className="rounded-[24px] border border-indigo-100 bg-gradient-to-br from-indigo-50 to-violet-50 p-6 dark:border-violet-400/15 dark:from-indigo-400/[0.08] dark:to-violet-400/[0.06]">
-                  <p className="text-sm font-semibold text-indigo-700 dark:text-violet-300">Price</p>
-                  <p className="mt-3 text-3xl font-bold text-indigo-700 sm:text-4xl dark:text-violet-300">
+                <div className="rounded-[24px] border border-blue-100 bg-blue-50 dark:bg-blue-950/30 p-6 dark:border-blue-400/15 dark:bg-blue-950/30">
+                  <p className="text-sm font-semibold text-blue-700 dark:text-blue-300">Price</p>
+                  <p className="mt-3 text-3xl font-bold text-blue-700 sm:text-4xl dark:text-blue-300">
                     {listing.price != null && listing.price > 0 ? `KSh ${listing.price.toLocaleString()}` : 'Price on request'}
                   </p>
                 </div>
@@ -253,7 +253,7 @@ export default async function ListingPage({ params }: Props) {
                 <div className="flex flex-col gap-3">
                   {listing.status === 'sold' ? <button type="button" disabled className="w-full cursor-not-allowed rounded-xl bg-slate-200 px-5 py-4 text-sm font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">Sold out</button> : <AddToCartButton listing={{ id: listing.id, title: listing.title, price: listing.price, image: productImages[0] || null, condition: listing.condition, category: listing.category }} />}
                   <p className="text-xs leading-5 text-gray-500 dark:text-zinc-500">CampusTrader manages the order, supplier coordination and delivery.</p>
-                  <div className="rounded-2xl border border-indigo-100 bg-indigo-50 p-4 dark:border-indigo-400/15 dark:bg-indigo-400/[0.07]"><p className="text-sm font-semibold">Need help checking this item or arranging delivery?</p><HelpContactAction /></div>
+                  <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4 dark:border-blue-400/15 dark:bg-blue-400/[0.07]"><p className="text-sm font-semibold">Need help checking this item or arranging delivery?</p><HelpContactAction /></div>
                   <SaveListingButton listingId={listing.id} />
                   <ReportButton targetType="listing" targetId={listing.id} />
                 </div>
