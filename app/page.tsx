@@ -233,7 +233,6 @@ export default function Home() {
   }).filter((section) => section.listings.length > 0), [filteredListings]);
 
   const categoryOptions = ['All', ...STANDARD_CATEGORIES];
-  const hasActiveFilters = Boolean(query.trim() || filters.minPrice || filters.maxPrice || filters.location || filters.negotiableOnly || filters.condition !== 'all');
 
   function scrollToCategory(category: string) {
     setActiveCategory(category);
