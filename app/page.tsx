@@ -309,7 +309,7 @@ export default function Home() {
         <section className="relative mb-7 overflow-hidden rounded-[26px] border border-indigo-100 bg-gradient-to-br from-[#141c2c] via-[#141629] to-[#20152f] p-5 text-white shadow-[0_16px_48px_rgba(45,54,111,0.12)] dark:border-white/[0.07] dark:shadow-[0_18px_50px_rgba(0,0,0,0.26)] sm:p-7">
           <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-20 size-64 rounded-full bg-blue-500/20 blur-3xl" />
           <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 right-20 size-56 rounded-full bg-violet-500/20 blur-3xl" />
-          <div className="relative z-10 grid items-center gap-5 sm:grid-cols-[1fr_220px]">
+          <div className="relative z-10 grid grid-cols-[minmax(0,1fr)_105px] items-center gap-2 sm:grid-cols-[1fr_220px] sm:gap-5">
             <div className="max-w-xl">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.07] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.17em] text-violet-200">
                 <Sparkles className="size-3" aria-hidden="true" /> The campus shop
@@ -325,7 +325,7 @@ export default function Home() {
                 </Link>
               </div>
             </div>
-            <div className="relative mx-auto hidden h-40 w-full max-w-[190px] sm:block">
+            <div className="relative mx-auto flex h-32 w-full max-w-[112px] items-center justify-center sm:h-40 sm:max-w-[190px]">
               {heroListing?.media_urls?.[0] ? (
                 <div className="absolute inset-0 overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.04] shadow-[0_18px_45px_rgba(0,0,0,0.25)]">
                   <Image src={heroListing.media_urls[0]} alt={heroListing.title} fill sizes="190px" quality={88} className="object-contain p-3" />
