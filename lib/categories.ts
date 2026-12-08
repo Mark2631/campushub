@@ -5,7 +5,7 @@ type ListingCategoryInput = {
 };
 
 export function normalizeCategory(value?: string | null) {
-  const raw = String(value ?? '').trim().toLowerCase().replace(/\\s+/g, ' ');
+  const raw = String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 
   if (['electronics', 'electronic', 'gadget', 'gadgets', 'technology', 'tech'].includes(raw)) return 'Electronics';
   if (['fashion', 'clothes', 'clothing', 'cloth designs', 'shoes', 'accessories'].includes(raw)) return 'Fashion';
