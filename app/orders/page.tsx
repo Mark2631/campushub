@@ -52,7 +52,15 @@ export default function OrdersPage() {
   }, [user]);
 
   useEffect(() => {
-    if (user) void loadEnquiries();
+    if (!user) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      if (active) void loadEnquiries();
+    }, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
   }, [user, loadEnquiries]);
 
   return (
