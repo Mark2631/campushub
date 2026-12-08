@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import {
@@ -367,7 +366,7 @@ export default function Home() {
                     <div className="grid w-max grid-flow-col grid-rows-2 gap-3 sm:gap-4">
                       {categoryRows.map((listing) => (
                         <div key={listing.id} className="h-full w-[min(44vw,220px)]">
-                          <ListingCard listing={listing} />
+                          <ListingCard listing={listing} recentlyAdded={isRecentlyAdded(listing)} />
                         </div>
                       ))}
                     </div>
