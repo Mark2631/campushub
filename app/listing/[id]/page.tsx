@@ -143,7 +143,7 @@ export default async function ListingPage({ params }: Props) {
     : null;
 
   const fallbackPanel = (
-    <div className="flex min-h-80 items-center justify-center rounded-2xl border border-gray-200 bg-gradient-to-br from-slate-700 to-slate-900 p-8 text-center text-white dark:border-zinc-800">
+    <div className="flex min-h-80 items-center justify-center rounded-2xl border border-gray-200 bg-slate-800 p-8 text-center text-white dark:border-zinc-800">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.24em]">{listing.category}</p>
         <p className="mt-3 text-2xl font-bold">{listing.title}</p>
