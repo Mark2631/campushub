@@ -82,3 +82,4 @@ $function$;
 revoke all on function public.admin_moderate_listing(uuid, text, text) from public;
 revoke all on function public.admin_moderate_listing(uuid, text, text) from anon;
 grant execute on function public.admin_moderate_listing(uuid, text, text) to authenticated;
+
