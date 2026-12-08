@@ -123,3 +123,10 @@ test('admin demotion removes the administrator badge as well as database members
   assert.match(sql, /WHEN badge_type = 'admin'::public\.badge_type THEN 'none'::public\.badge_type/i);
   assert.match(sql, /DELETE FROM public\.admins WHERE user_id = target_user_id/i);
 });
+
+test('supplier submissions grant insert only on supplier-controlled columns', async () => {
+  const sql = await read('../supabase/migrations/20261208062343_restrict_supplier_submission_insert_columns.sql');
+  assert.match(sql, /REVOKE ALL ON TABLE public\.supplier_submissions FROM PUBLIC, anon, authenticated/i);
+  assert.match(sql, /GRANT INSERT \([\s\S]*media_paths\)/i);
+  assert.doesNotMatch(sql, /GRANT INSERT \([\s\S]*status|admin_note|customer_price/i);
+});
