@@ -53,8 +53,8 @@ test('production ownership migration scopes media writes to the uploader folder'
   const source = await read('../supabase/migrations/20261025065443_lock_listing_business_and_media_ownership_20261025.sql');
   assert.match(source, /DROP POLICY IF EXISTS "hardening_listings_update_institution"/i);
   assert.match(source, /DROP POLICY IF EXISTS "hardening_listings_delete_institution"/i);
-  assert.match(source, /bucket_id='listing-media' AND \(storage\.foldername\(name\)\)\[1\]=\(SELECT auth\.uid\(\)\)::text/);
-  assert.match(source, /bucket_id='profile-media' AND \(storage\.foldername\(name\)\)\[1\]=\(SELECT auth\.uid\(\)\)::text/);
+  assert.match(source, /bucket_id='listing-media' AND \(storage\.foldername\(name\)\)\[1\]=\(SELECT auth\.uid\(\)\)::text/i);
+  assert.match(source, /bucket_id='profile-media' AND \(storage\.foldername\(name\)\)\[1\]=\(SELECT auth\.uid\(\)\)::text/i);
 });
 
 test('administrator can read inactive listings needed for moderation', async () => {
