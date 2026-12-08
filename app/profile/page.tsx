@@ -374,15 +374,15 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
     for (const [index, file] of documentFiles.entries()) {
       setVerificationUploadStatus(`Uploading ${index + 1} of ${documentFiles.length}...`);
       const uploadFile = file.type.startsWith('image/') ? await compressImageFile(file, 1600) : file;
-      const { publicUrl, error } = await uploadVerificationDocument(user.id, uploadFile);
-      if (error || !publicUrl) {
+      const { path, error } = await uploadVerificationDocument(user.id, uploadFile);
+      if (error || !path) {
         console.error('Verification upload failed:', error);
         setVerificationSubmitting(false);
         setVerificationUploadStatus('');
         setCleanError('Upload failed. Please retry.');
         return;
       }
-      uploadedUrls.push(publicUrl);
+      uploadedUrls.push(path);
     }
 
     setVerificationUploadStatus('Submitting...');
