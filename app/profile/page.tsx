@@ -514,7 +514,7 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
             <section className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-white/[0.07] dark:bg-[#0f172a] dark:shadow-none">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div><h2 className="text-lg font-bold">Shopping activity</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Access your cart and CampusTrader enquiry history.</p></div>
-                <div className="grid grid-cols-3 gap-2"><Link href="/cart" className="rounded-xl bg-blue-600 px-3 py-3 text-center text-xs font-semibold text-white">Cart</Link><Link href="/orders" className="rounded-xl border border-slate-200 px-3 py-3 text-center text-xs font-semibold dark:border-white/[0.1]">Orders</Link><Link href="/saved" className="rounded-xl border border-slate-200 px-3 py-3 text-center text-xs font-semibold dark:border-white/[0.1]">Saved</Link></div>
+                <div className="grid grid-cols-3 gap-2"><Link href="/cart" className="rounded-xl bg-blue-600 px-3 py-3 text-center text-xs font-semibold text-white">Cart</Link><Link href="/orders" className="rounded-xl border border-slate-200 px-3 py-3 text-center text-xs font-semibold dark:border-white/[0.1]">Enquiries</Link><Link href="/saved" className="rounded-xl border border-slate-200 px-3 py-3 text-center text-xs font-semibold dark:border-white/[0.1]">Saved</Link></div>
               </div>
               <p className="mt-3 text-xs leading-5 text-slate-500 dark:text-slate-400">View the status of enquiries you have sent to CampusTrader. Enquiries are not confirmed orders or payments.</p>
             </section>
@@ -712,7 +712,7 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
               <section aria-label="Manage areas" className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
                 <h3 className="font-bold">Manage areas</h3>
                 <div className="mt-3 grid grid-cols-2 gap-2">
-                  <Link href="/orders" className="rounded-xl border border-slate-200 px-3 py-3 text-center text-sm font-semibold transition hover:border-blue-300 dark:border-white/[0.1] dark:hover:border-blue-500/40">Orders</Link>
+                  <Link href="/orders" className="rounded-xl border border-slate-200 px-3 py-3 text-center text-sm font-semibold transition hover:border-blue-300 dark:border-white/[0.1] dark:hover:border-blue-500/40">Enquiries</Link>
                   <a href="#manage-business-profile" className="rounded-xl border border-slate-200 px-3 py-3 text-center text-sm font-semibold dark:border-slate-700">Selling profile</a>
                   <a href="#manage-help" className="rounded-xl border border-slate-200 px-3 py-3 text-center text-sm font-semibold dark:border-slate-700">Help &amp; support</a>
                 </div>
