@@ -10,9 +10,9 @@ test('business profile creation derives institution identity from the authentica
   const end = source.indexOf('export async function getBusinessProfiles(', start);
   assert.ok(start >= 0 && end > start);
   const fn = source.slice(start, end);
-  assert.match(fn, /getInstitutionIdForUser\\(userId\\)/);
+  assert.match(fn, /getInstitutionIdForUser\(userId\)/);
   assert.match(fn, /institution_id: institutionId/);
-  assert.doesNotMatch(fn, /institution_id:\\s*business\\./);
+  assert.doesNotMatch(fn, /institution_id:\s*business\./);
 });
 
 test('business creation handles request failures and validates required fields', async () => {
