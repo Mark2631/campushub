@@ -29,7 +29,7 @@ test('guest users can browse and submit products but cart requires an account', 
   const nav = await read('../components/BottomNav.tsx');
   const cart = await read('../app/cart/page.tsx');
   assert.doesNotMatch(sell, /useUser|Sign in to post|AuthPromptModal/);
-  assert.match(header, /href="\\/cart"/);
+  assert.ok(header.includes('href="/cart"'));
   assert.match(header, /aria-label="Shopping cart"/);
   assert.doesNotMatch(nav, /label: 'Cart'/);
   assert.match(cart, /Sign in or create a free account/);
