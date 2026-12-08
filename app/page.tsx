@@ -10,10 +10,10 @@ import {
   ChevronRight,
   Coffee,
   Headphones,
+  Heart,
   Home,
   Package,
   Search,
-  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Truck,
@@ -27,7 +27,7 @@ import SafetyBanner from '../components/SafetyBanner';
 import useUser from '../hooks/useUser';
 import { getListings, type Listing } from '../lib/listings';
 import { readCart, type CartItem } from '../lib/cart';
-import { STANDARD_CATEGORIES, listingBelongsToCategory, normalizeCategory } from '../lib/categories';
+import { STANDARD_CATEGORIES, listingBelongsToCategory } from '../lib/categories';
 import { isSponsoredPlacementActive } from '../lib/listingFreshness';
 
 const pageSize = 24;
@@ -161,6 +161,12 @@ export default function Home() {
   }, [institution, user?.id]);
 
   useEffect(() => {
+    const requestedCategory = new URLSearchParams(window.location.search).get('category');
+    const matchingCategory = STANDARD_CATEGORIES.find((category) => category.toLowerCase() === requestedCategory?.toLowerCase());
+    if (matchingCategory) setActiveCategory(matchingCategory);
+  }, []);
+
+  useEffect(() => {
     const refreshCart = () => setCartItems(readCart());
     refreshCart();
     window.addEventListener('campustrader:cart-updated', refreshCart);
@@ -174,7 +180,6 @@ export default function Home() {
   const filteredListings = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     return listings.filter((listing) => {
-      const category = normalizeCategory(listing.category);
       const text = `${listing.title} ${listing.category} ${listing.description || ''} ${listing.location || ''}`.toLowerCase();
       const matchesCategory = activeCategory === 'All' || listingBelongsToCategory(listing, activeCategory);
       const matchesQuery = !normalizedQuery || text.includes(normalizedQuery);
@@ -243,7 +248,7 @@ export default function Home() {
             <p className="mt-1.5 max-w-lg text-xs leading-5 text-slate-500 dark:text-slate-400 sm:text-sm">Products, services and everyday essentials, coordinated by CampusTrader.</p>
           </div>
           <Link href="/saved" aria-label="Open saved products" className="mb-1 hidden size-10 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-500 shadow-sm dark:border-white/[0.08] dark:bg-[#121824] dark:text-slate-300 sm:inline-flex">
-            <HeartIcon />
+            <Heart className="size-4" strokeWidth={1.8} aria-hidden="true" />
           </Link>
         </section>
 
@@ -482,6 +487,3 @@ export default function Home() {
   );
 }
 
-function HeartIcon() {
-  return <span aria-hidden="true" className="text-lg leading-none">♡</span>;
-}
