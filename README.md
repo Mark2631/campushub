@@ -53,7 +53,7 @@ Never place identity documents, private supplier photos or dispute evidence in a
 
 ## Supabase migrations
 
-The authoritative database history is `supabase/migrations/`. The repository contains the 47 migrations recorded in the connected production project's `supabase_migrations.schema_migrations` ledger as of 8 December 2026, with their recorded SQL statements.
+The authoritative database history is `supabase/migrations/`. The repository contains the 48 migrations recorded in the connected production project's `supabase_migrations.schema_migrations` ledger as of 8 December 2026, with their recorded SQL statements.
 
 All standalone SQL scripts under `supabase/` are disabled historical artifacts. **Do not execute them.** They may contain obsolete policies or settings that conflict with the current database.
 
