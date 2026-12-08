@@ -273,7 +273,6 @@ export default function Home() {
           <div>
             <p className="text-xs font-semibold text-blue-700 dark:text-blue-400">CampusTrader</p>
             <h1 className="mt-1 text-[25px] font-bold leading-tight tracking-tight text-slate-950 dark:text-white sm:text-3xl">Campus marketplace</h1>
-            <p className="mt-1.5 max-w-lg text-xs leading-5 text-slate-500 dark:text-slate-400 sm:text-sm"></p>
           </div>
           <Link href="/saved" aria-label="Open saved products" className="mb-1 hidden size-10 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-500 shadow-sm dark:border-white/[0.08] dark:bg-[#0f172a] dark:text-slate-300 sm:inline-flex">
             <Heart className="size-4" strokeWidth={1.8} aria-hidden="true" />
