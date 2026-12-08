@@ -5,7 +5,7 @@
 
 ## Authoritative state
 
-The production project's `supabase_migrations.schema_migrations` table contained 48 recorded migrations. The repository migration directory has been reconciled to those 41 exact version/name paths. Where a migration file was missing or its contents differed, the recorded `statements` array from the live migration ledger was used to restore the source.
+The production project's `supabase_migrations.schema_migrations` table contained 48 recorded migrations. The repository migration directory has been reconciled to those 48 exact version/name paths. Where a migration file was missing or its contents differed, the recorded `statements` array from the live migration ledger was used to restore the source.
 
 The following release migrations are part of that ledger:
 
