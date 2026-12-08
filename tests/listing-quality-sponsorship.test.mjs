@@ -55,7 +55,7 @@ test('cart is account-gated and persists cart contents locally', async () => {
   assert.match(cart, /writeCart/);
   assert.match(button, /campustrader-cart/);
   assert.match(button, /signin\?next=/);
-  assert.match(header, /href="\\/cart"/);
+  assert.ok(header.includes('href="/cart"'));
   assert.match(header, /aria-label="Shopping cart"/);
   assert.doesNotMatch(nav, /label: 'Cart'/);
   assert.doesNotMatch(nav, /label: 'Messages'/);
