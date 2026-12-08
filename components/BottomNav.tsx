@@ -11,7 +11,7 @@ const navItems = [
   { href: '/', label: 'Home', Icon: Home },
   { href: '/explore', label: 'Categories', Icon: LayoutGrid },
   { href: '/orders', label: 'Orders', Icon: PackageCheck },
-  { href: '/saved', label: 'Saved', Icon: Heart },
+  { href: '/saved', label: 'Wishlist', Icon: Heart },
   { href: '/profile', label: 'Profile', Icon: UserRound },
 ];
 
