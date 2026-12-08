@@ -5,7 +5,7 @@
 
 ## Authoritative state
 
-The production project's `supabase_migrations.schema_migrations` table contained 49 recorded migrations. The repository migration directory has been reconciled to those 49 exact version/name paths. Where a migration file was missing or its contents differed, the recorded `statements` array from the live migration ledger was used to restore the source.
+The production project's `supabase_migrations.schema_migrations` table contained 50 recorded migrations. The repository migration directory has been reconciled to those 50 exact version/name paths. Where a migration file was missing or its contents differed, the recorded `statements` array from the live migration ledger was used to restore the source.
 
 The following release migrations are part of that ledger:
 
@@ -25,8 +25,9 @@ The following release migrations are part of that ledger:
 - `20261208062149_clear_admin_badge_on_demotion`
 - `20261208062343_restrict_supplier_submission_insert_columns`
 - `20261208062450_rate_limit_supplier_submissions_and_order_enquiries`
+- `20261208063700_secure_verification_media_private_bucket`
 
-The repository's migration filenames now match all 49 versions in the live ledger. Unapplied duplicate or obsolete migration files were removed, including the old public `seller-submissions` bucket migration.
+The repository's migration filenames now match all 50 versions in the live ledger. Unapplied duplicate or obsolete migration files were removed, including the old public `seller-submissions` bucket migration.
 
 ## Rules for future changes
 
