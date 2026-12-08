@@ -41,3 +41,10 @@ test('order checkout is disabled during launch', async () => {
   assert.match(order, /redirect\('\/cart'\)/);
   assert.doesNotMatch(order, /OrderCheckoutForm/);
 });
+
+test('sign-up copy does not promise public exposure of WhatsApp numbers', async () => {
+  const source = await read('../app/signin/page.tsx');
+  assert.match(source, /CampusTrader uses this number for supplier follow-up/);
+  assert.match(source, /It is not shown publicly/);
+  assert.doesNotMatch(source, /appears automatically on your profile/);
+});
