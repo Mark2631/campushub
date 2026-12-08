@@ -24,7 +24,7 @@ export default function BottomNav() {
     <>
       <nav
         aria-label="Main navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 shadow-[0_-10px_35px_rgba(15,23,42,0.08)] backdrop-blur-xl dark:border-white/[0.07] dark:bg-[#0b0f17]/95 dark:shadow-[0_-12px_36px_rgba(0,0,0,0.35)]"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 shadow-[0_-10px_35px_rgba(15,23,42,0.08)] backdrop-blur-xl dark:border-white/[0.07] dark:bg-[#020617]/95 dark:shadow-[0_-12px_36px_rgba(0,0,0,0.35)]"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="mx-auto flex max-w-5xl items-center justify-around px-2 pb-1 pt-2 sm:px-6">
@@ -38,13 +38,13 @@ export default function BottomNav() {
               <>
                 <span className={`relative mx-auto flex size-9 items-center justify-center rounded-[14px] transition-all duration-200 sm:size-10 ${
                   isActive
-                    ? 'bg-gradient-to-br from-[#3f75ff] to-[#a044ff] text-white shadow-[0_5px_18px_rgba(118,78,255,0.36)]'
+                    ? 'bg-blue-600 text-white shadow-[0_5px_18px_rgba(118,78,255,0.36)]'
                     : 'bg-transparent text-slate-500 group-hover:bg-slate-100 group-hover:text-slate-900 dark:text-slate-500 dark:group-hover:bg-white/[0.06] dark:group-hover:text-slate-200'
                 }`}>
                   <Icon className="size-[19px] sm:size-5" strokeWidth={isActive ? 2.35 : 1.8} aria-hidden="true" />
                 </span>
                 <span className={`mt-1 text-[10px] font-medium tracking-wide sm:text-[11px] ${
-                  isActive ? 'text-indigo-700 dark:text-violet-300' : 'text-slate-500 dark:text-slate-500'
+                  isActive ? 'text-blue-700 dark:text-blue-300' : 'text-slate-500 dark:text-slate-500'
                 }`}>
                   {item.label}
                 </span>
