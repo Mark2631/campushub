@@ -232,7 +232,7 @@ export default function Home() {
         return priorityDifference || new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
       });
     return { category, listings: categoryRows };
-  }).filter((section) => section.listings.length > 0 || section.category === activeCategory), [activeCategory, filteredListings]);
+  }), [filteredListings]);
 
   const categoryOptions = ['All', ...STANDARD_CATEGORIES];
 
