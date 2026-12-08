@@ -86,8 +86,7 @@ export default function AdminEnquiriesPage() {
 
   useEffect(() => {
     if (isAdmin) void loadRows();
-    else if (!loading && !adminLoading) setLoadingRows(false);
-  }, [isAdmin, loading, adminLoading, loadRows]);
+  }, [isAdmin, loadRows]);
 
   async function updateStatus(row: Enquiry, status: Enquiry['status']) {
     setBusyId(row.id);
