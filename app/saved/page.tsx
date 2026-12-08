@@ -48,10 +48,13 @@ export default function SavedPage() {
     } finally {
       setLoadingSaved(false);
     }
-  }, [user?.id]);
+  }, [user]);
 
   useEffect(() => {
-    void loadSaved();
+    const timer = window.setTimeout(() => {
+      void loadSaved();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [loadSaved]);
 
   async function removeSaved(listingId: string) {
