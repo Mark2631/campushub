@@ -1,0 +1,103 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import Header from '../../../components/Header';
+import BottomNav from '../../../components/BottomNav';
+import useUser from '../../../hooks/useUser';
+import { supabase } from '../../../lib/supabase';
+
+type Enquiry = {
+  id: string;
+  user_id: string;
+  items: Array<{ listing_id: string; title: string; category: string; condition: string; quantity: number; unit_price: number | null; line_total: number | null }>;
+  item_count: number;
+  displayed_subtotal: number;
+  status: 'new' | 'contacted' | 'converted' | 'closed';
+  admin_note: string | null;
+  created_at: string;
+  contacted_at: string | null;
+};
+
+const money = (value: number) => 'KSh ' + Number(value || 0).toLocaleString('en-KE');
+
+export default function AdminEnquiriesPage() {
+  const { loading, isAdmin, adminLoading } = useUser();
+  const [rows, setRows] = useState<Enquiry[]>([]);
+  const [busyId, setBusyId] = useState('');
+  const [error, setError] = useState('');
+  const [loadingRows, setLoadingRows] = useState(true);
+
+  const loadRows = useCallback(async () => {
+    if (!isAdmin) return;
+    setLoadingRows(true);
+    const { data, error: queryError } = await supabase
+      .from('whatsapp_order_enquiries')
+      .select('id,user_id,items,item_count,displayed_subtotal,status,admin_note,created_at,contacted_at')
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (queryError) {
+      setError('Could not load order enquiries. Check the database connection and admin permissions.');
+      setRows([]);
+    } else {
+      setError('');
+      setRows((data || []) as Enquiry[]);
+    }
+    setLoadingRows(false);
+  }, [isAdmin]);
+
+  useEffect(() => { void loadRows(); }, [loadRows]);
+
+  async function updateStatus(row: Enquiry, status: Enquiry['status']) {
+    setBusyId(row.id);
+    setError('');
+    const now = new Date().toISOString();
+    const patch = {
+      status,
+      updated_at: now,
+      ...(status === 'contacted' ? { contacted_at: now } : {}),
+      ...(status === 'closed' ? { closed_at: now } : {}),
+    };
+    const { error: updateError } = await supabase
+      .from('whatsapp_order_enquiries')
+      .update(patch)
+      .eq('id', row.id);
+    if (updateError) setError('Could not update this enquiry. Refresh and try again.');
+    else await loadRows();
+    setBusyId('');
+  }
+
+  if (loading || adminLoading) return <div className="min-h-screen bg-slate-950 text-white"><Header /><main className="mx-auto max-w-5xl p-5 pt-24">Checking administrator access…</main><BottomNav /></div>;
+  if (!isAdmin) return <div className="min-h-screen bg-slate-950 text-white"><Header /><main className="mx-auto max-w-5xl p-5 pt-24"><h1 className="text-xl font-bold">Access denied</h1><p className="mt-2 text-sm text-slate-400">This queue is restricted to CampusTrader administrators.</p><Link className="mt-4 inline-block text-blue-300 underline" href="/admin">Return to admin dashboard</Link></main><BottomNav /></div>;
+
+  return (
+    <div className="min-h-screen bg-slate-950 pb-24 text-white">
+      <Header />
+      <main className="mx-auto max-w-5xl px-4 pb-10 pt-8">
+        <div className="mb-6 flex items-end justify-between gap-4">
+          <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-300">Operations</p><h1 className="mt-1 text-2xl font-bold">WhatsApp order enquiries</h1><p className="mt-2 text-sm text-slate-400">Saved cart enquiries awaiting availability checks and customer follow-up. These are not confirmed orders or payments.</p></div>
+          <Link href="/admin" className="shrink-0 text-sm font-semibold text-blue-300 hover:underline">Admin dashboard</Link>
+        </div>
+        <div className="mb-4 flex items-center justify-between"><p className="text-sm text-slate-400">{rows.length} recent enquiries</p><button type="button" onClick={() => void loadRows()} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold hover:bg-slate-900">Refresh</button></div>
+        {error ? <p role="alert" className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">{error}</p> : null}
+        {loadingRows ? <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400">Loading enquiries…</div> : rows.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-700 p-10 text-center text-sm text-slate-400">No WhatsApp order enquiries have been saved yet.</div> : (
+          <div className="space-y-3">
+            {rows.map((row) => (
+              <article key={row.id} className="rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div><p className="text-xs font-bold text-blue-300">CT-{row.id.slice(0, 8).toUpperCase()}</p><p className="mt-1 text-xs text-slate-500">{new Date(row.created_at).toLocaleString('en-KE')}</p><p className="mt-1 text-[11px] text-slate-500">Customer ID: {row.user_id}</p></div>
+                  <span className="rounded-full border border-slate-700 px-3 py-1 text-xs font-semibold capitalize">{row.status}</span>
+                </div>
+                <div className="mt-4 divide-y divide-slate-800 rounded-xl border border-slate-800">
+                  {row.items.map((item, index) => <div key={item.listing_id + '-' + index} className="flex flex-wrap items-center justify-between gap-2 px-3 py-3 text-sm"><div><p className="font-semibold">{item.title}</p><p className="mt-1 text-xs text-slate-500">{item.category} · {item.condition} · Qty {item.quantity}</p></div><p className="text-xs font-semibold text-slate-300">{item.line_total == null ? 'Price to confirm' : money(item.line_total)}</p></div>)}
+                </div>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><p className="text-sm font-bold">Displayed subtotal: {money(Number(row.displayed_subtotal))}</p><div className="flex gap-2">{row.status === 'new' ? <button disabled={busyId === row.id} onClick={() => void updateStatus(row,'contacted')} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold disabled:opacity-50">Mark contacted</button> : null}{row.status !== 'closed' ? <button disabled={busyId === row.id} onClick={() => void updateStatus(row,'closed')} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold disabled:opacity-50">Close enquiry</button> : null}</div></div>
+              </article>
+            ))}
+          </div>
+        )}
+      </main>
+      <BottomNav />
+    </div>
+  );
+}
