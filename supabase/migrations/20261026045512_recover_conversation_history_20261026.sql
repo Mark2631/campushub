@@ -20,8 +20,6 @@ create policy hardening_conversations_institution
     and (select private.shares_current_active_institution(seller_id))
   );
 
--- Make the participant hide RPC's return state explicit. It must never report
--- success when RLS or a missing conversation prevented the update.
 create or replace function public.hide_conversation_for_user(p_conversation_id uuid)
 returns boolean
 language plpgsql
