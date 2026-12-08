@@ -96,7 +96,7 @@ export default function SellPage() {
           <label className="block text-sm font-medium sm:col-span-2">Your phone number <span className="font-normal text-slate-500">(optional)</span><input value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} type="tel" inputMode="tel" placeholder="07xx xxx xxx" className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-950" /></label>
         </div>
         {notice ? <p role="status" className="rounded-xl bg-blue-50 p-3 text-sm leading-6 text-blue-900 dark:bg-blue-400/[0.07] dark:text-blue-100">{notice}</p> : null}
-        <button type="submit" disabled={busy} className="w-full rounded-xl bg-blue-600 px-5 py-4 text-sm font-bold text-white shadow-[0_8px_22px_rgba(106,83,255,0.22)] transition hover:brightness-110 disabled:opacity-60">{busy ? 'Opening WhatsApp…' : 'Send to CampusTrader'}</button>
+        <button type="submit" disabled={busy} className="w-full rounded-xl bg-blue-600 px-5 py-4 text-sm font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-60">{busy ? 'Opening WhatsApp…' : 'Send to CampusTrader'}</button>
         <p className="text-center text-xs leading-5 text-slate-500 dark:text-slate-400">Your submission goes to the CampusTrader team for review. It will not appear in the shop until CT approves and publishes it.</p>
       </form>
     </main><BottomNav />
