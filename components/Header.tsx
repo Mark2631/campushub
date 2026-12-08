@@ -29,7 +29,7 @@ export default function Header() {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-50 border-b border-slate-200/70 bg-white/90 shadow-sm backdrop-blur-xl dark:border-white/[0.07] dark:bg-[#0b0f17]/95">
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-slate-200/70 bg-white/90 shadow-sm backdrop-blur-xl dark:border-white/[0.07] dark:bg-[#020617]/95">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0 flex-1 sm:flex-none">
             <div className="sm:hidden">
@@ -136,21 +136,21 @@ export default function Header() {
             <Link
               href="/saved"
               aria-label="Saved products"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:border-violet-300 hover:text-violet-600 dark:border-white/[0.07] dark:bg-[#111824] dark:text-slate-300 dark:hover:border-violet-500/50 dark:hover:text-violet-300"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:border-blue-300 hover:text-blue-600 dark:border-white/[0.07] dark:bg-[#0f172a] dark:text-slate-300 dark:hover:border-blue-500/50 dark:hover:text-blue-300"
             >
               <Heart className="h-5 w-5" aria-hidden="true" />
             </Link>
             <Link
               href="/cart"
               aria-label="Shopping cart"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600 dark:border-white/[0.07] dark:bg-[#111824] dark:text-slate-300 dark:hover:border-indigo-500/50 dark:hover:text-indigo-300"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:border-blue-300 hover:text-blue-600 dark:border-white/[0.07] dark:bg-[#0f172a] dark:text-slate-300 dark:hover:border-blue-500/50 dark:hover:text-blue-300"
             >
               <ShoppingCart className="h-5 w-5" aria-hidden="true" />
             </Link>
             <button
               aria-label="Manage"
               onClick={() => setSettingsOpen(true)}
-              className="hidden h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-700 transition hover:border-indigo-300 dark:border-white/[0.07] dark:bg-[#111824] dark:text-slate-200 dark:hover:border-violet-500/40 sm:inline-flex"
+              className="hidden h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-700 transition hover:border-blue-300 dark:border-white/[0.07] dark:bg-[#0f172a] dark:text-slate-200 dark:hover:border-blue-500/40 sm:inline-flex"
             >
               <Settings className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -159,9 +159,9 @@ export default function Header() {
             ) : user ? (
               <Link
                 href="/profile"
-                className="flex items-center gap-2 rounded-full border border-transparent bg-transparent p-0 text-sm text-slate-900 transition hover:border-indigo-300 sm:gap-3 sm:rounded-2xl sm:border-slate-200 sm:bg-slate-50 sm:px-3 sm:py-2 dark:text-white sm:dark:border-white/[0.07] sm:dark:bg-[#111824]"
+                className="flex items-center gap-2 rounded-full border border-transparent bg-transparent p-0 text-sm text-slate-900 transition hover:border-blue-300 sm:gap-3 sm:rounded-2xl sm:border-slate-200 sm:bg-slate-50 sm:px-3 sm:py-2 dark:text-white sm:dark:border-white/[0.07] sm:dark:bg-[#0f172a]"
               >
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#3978ff] to-[#9b4dff] text-xs font-bold text-white">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
                   {avatar}
                 </span>
                 <span className="hidden max-w-[10rem] truncate font-medium sm:inline md:max-w-[12rem]">{userLabel}</span>
@@ -174,7 +174,7 @@ export default function Header() {
             ) : (
               <Link
                 href="/signin?mode=signin"
-                className="rounded-2xl bg-gradient-to-r from-[#3978ff] to-[#8b4dff] px-4 py-2 text-sm font-semibold text-white shadow-[0_5px_18px_rgba(91,91,255,0.22)] transition hover:brightness-110 sm:px-6"
+                className="rounded-2xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_5px_18px_rgba(91,91,255,0.22)] transition hover:brightness-110 sm:px-6"
               >
                 Sign In
               </Link>
