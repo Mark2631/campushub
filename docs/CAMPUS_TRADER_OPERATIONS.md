@@ -53,6 +53,6 @@ Buyer requests remain separate from cart enquiries and supplier submissions. Rev
 
 ## Release and migration discipline
 
-The repository now contains the 44 migrations recorded in the connected production project's migration ledger, including the SQL statements recovered from that ledger. All standalone SQL scripts under `supabase/` are disabled; do not execute them.
+The repository now contains the 46 migrations recorded in the connected production project's migration ledger, including the SQL statements recovered from that ledger. All standalone SQL scripts under `supabase/` are disabled; do not execute them.
 
 The migration ledger and repository filenames match. A clean-room rebuild still needs validation in a separate staging project because some base objects may predate the tracked migration chain. Never reset production or mark old migrations as applied merely to silence drift. After a migration, verify the affected grants, RLS policies, storage permissions and application flow, then run repository CI.
