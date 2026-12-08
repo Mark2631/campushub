@@ -17,7 +17,7 @@ test('supplier submission is persisted privately for administrator review', asyn
   assert.doesNotMatch(sell, /navigator\.share|wa\.me\/254745706087/);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.supplier_submissions/i);
   assert.match(migration, /public\.is_admin\(\)/i);
-  assert.match(migration, /public\\s*=\\s*false/i);
+  assert.match(migration, /public\s*=\s*false/i);
 });
 
 test('sponsored label is the only image overlay and condition is in product details', async () => {
