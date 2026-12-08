@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Bell, Settings, X } from 'lucide-react';
+import { Bell, Heart, Settings, ShoppingCart, X } from 'lucide-react';
 import useUser from '../hooks/useUser';
 import Logo from './Logo';
 import SettingsPanel from './SettingsPanel';
@@ -29,7 +29,7 @@ export default function Header() {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-50 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
+      <header className="fixed inset-x-0 top-0 z-50 border-b border-slate-200/70 bg-white/90 shadow-sm backdrop-blur-xl dark:border-white/[0.07] dark:bg-[#0b0f17]/95">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0 flex-1 sm:flex-none">
             <div className="sm:hidden">
@@ -133,9 +133,23 @@ export default function Header() {
                 ) : null}
               </div>
             ) : null}
+            <Link
+              href="/saved"
+              aria-label="Saved products"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:border-violet-300 hover:text-violet-600 dark:border-white/[0.07] dark:bg-[#111824] dark:text-slate-300 dark:hover:border-violet-500/50 dark:hover:text-violet-300"
+            >
+              <Heart className="h-5 w-5" aria-hidden="true" />
+            </Link>
+            <Link
+              href="/cart"
+              aria-label="Shopping cart"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600 dark:border-white/[0.07] dark:bg-[#111824] dark:text-slate-300 dark:hover:border-indigo-500/50 dark:hover:text-indigo-300"
+            >
+              <ShoppingCart className="h-5 w-5" aria-hidden="true" />
+            </Link>
             <button
               aria-label="Manage"
-              onClick={() => setSettingsOpen(true)}
+              onClick={() => setSettingsOpen(true)
               className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-700 transition hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-blue-600"
             >
               <Settings className="h-5 w-5" aria-hidden="true" />
@@ -147,7 +161,7 @@ export default function Header() {
                 href="/profile"
                 className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-2 py-2 text-sm text-slate-900 transition hover:border-blue-300 sm:gap-3 sm:px-4 dark:border-slate-800 dark:bg-slate-900 dark:text-white dark:hover:border-blue-600"
               >
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-emerald-500 text-xs font-bold text-white">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#3978ff] to-[#9b4dff] text-xs font-bold text-white">
                   {avatar}
                 </span>
                 <span className="hidden max-w-[10rem] truncate font-medium sm:inline md:max-w-[12rem]">{userLabel}</span>
@@ -160,7 +174,7 @@ export default function Header() {
             ) : (
               <Link
                 href="/signin?mode=signin"
-                className="rounded-2xl bg-gradient-to-r from-slate-600 to-slate-800 px-4 py-2 text-sm font-semibold text-white transition hover:from-blue-700 hover:to-emerald-600 sm:px-6"
+                className="rounded-2xl bg-gradient-to-r from-[#3978ff] to-[#8b4dff] px-4 py-2 text-sm font-semibold text-white shadow-[0_5px_18px_rgba(91,91,255,0.22)] transition hover:brightness-110 sm:px-6"
               >
                 Sign In
               </Link>
