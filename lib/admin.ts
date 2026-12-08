@@ -174,27 +174,20 @@ async function assertCurrentUserIsAdmin(expectedAdminId?: string) {
   const { data: authData, error: authError } = await supabase.auth.getUser();
   const currentUser = authData.user;
 
-  if (authError || !currentUser?.id || !currentUser.email) {
+  if (authError || !currentUser?.id) {
     if (authError) console.error('Admin auth check failed:', authError);
     return false;
   }
 
-  if (expectedAdminId && currentUser.id !== expectedAdminId) {
-    return false;
-  }
+  if (expectedAdminId && currentUser.id !== expectedAdminId) return false;
 
-  const { data, error } = await supabase
-    .from('admins')
-    .select('id')
-    .eq('email', currentUser.email.toLowerCase())
-    .maybeSingle();
-
+  const { data, error } = await supabase.rpc('is_admin');
   if (error) {
-    console.error('Admin table check failed:', error);
+    console.error('Database admin check failed:', error);
     return false;
   }
 
-  return Boolean(data);
+  return data === true;
 }
 
 export async function getAdminDashboardData(): Promise<AdminDashboardData> {
@@ -938,32 +931,40 @@ export async function addAdminByEmail(adminId: string, email: string) {
     return { error: 'Enter a valid email address.' };
   }
 
-  const [{ error: adminError }, { error: profileError }, { error: auditError }] = await Promise.all([
-    supabase.from('admins').upsert({ email: normalizedEmail }, { onConflict: 'email' }),
-    supabase
-      .from('profiles')
-      .update({
-        role: 'admin',
-        badge_type: 'admin',
-        verification_status: 'verified',
-        account_status: 'active',
-      })
-      .eq('email', normalizedEmail),
-    supabase.from('admin_actions').insert({
-      admin_id: adminId,
-      action_type: 'user_verify',
-      target_type: 'user',
-      target_id: adminId,
-      reason: `Added admin ${normalizedEmail}`,
-    }),
-  ]);
+  const { data: targetProfile, error: profileLookupError } = await supabase
+    .from('profiles')
+    .select('id,email')
+    .eq('email', normalizedEmail)
+    .maybeSingle();
 
-  if (adminError) {
-    console.error('Add admin failed:', adminError);
-    return { error: 'Something went wrong. Try again.' };
+  if (profileLookupError) {
+    console.error('Admin target lookup failed:', profileLookupError);
+    return { error: 'Could not find that account. Try again.' };
+  }
+  if (!targetProfile?.id) {
+    return { error: 'That person must create a CampusTrader account and confirm their email before becoming an administrator.' };
   }
 
-  if (profileError) console.error('Admin profile promotion failed:', profileError);
+  const { error: promotionError } = await supabase.rpc('admin_set_user_role', {
+    target_user_id: targetProfile.id,
+    new_role: 'admin',
+  });
+
+  if (promotionError) {
+    console.error('Admin promotion failed:', promotionError);
+    if (/confirmed email|email.*confirm/i.test(promotionError.message)) {
+      return { error: 'That account must confirm its email address before becoming an administrator.' };
+    }
+    return { error: 'Could not add this administrator. Check the account and try again.' };
+  }
+
+  const { error: auditError } = await supabase.from('admin_actions').insert({
+    admin_id: adminId,
+    action_type: 'user_verify',
+    target_type: 'user',
+    target_id: targetProfile.id,
+    reason: 'Added administrator account',
+  });
   if (auditError) console.error('Add admin audit failed:', auditError);
 
   return { error: null };
