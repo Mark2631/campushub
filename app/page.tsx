@@ -374,7 +374,7 @@ export default function Home() {
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-3 dark:border-white/[0.1] dark:bg-[#0f172a]">
                     <p className="text-xs text-slate-500 dark:text-slate-400">No active listings in this category yet.</p>
-                    <Link href={`/request?category=${encodeURIComponent(category)}`} className="text-xs font-semibold text-blue-700 hover:underline dark:text-blue-300">Request something</Link>
+                    <Link href="/request" className="text-xs font-semibold text-blue-700 hover:underline dark:text-blue-300">Request something</Link>
                   </div>
                 )}
               </section>
