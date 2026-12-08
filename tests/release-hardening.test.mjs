@@ -200,7 +200,7 @@ test('supplier submissions are saved for private review and never self-publish',
   assert.match(source, /Submit for review/);
   assert.match(source, /Sign in to submit an item/);
   assert.doesNotMatch(source, /navigator\.share|wa\.me\/254745706087/);
-  assert.match(migration, /public\\s*=\\s*false/i);
+  assert.match(migration, /public\s*=\s*false/i);
   assert.match(migration, /supplier_submissions_select_scoped/i);
 });
 
