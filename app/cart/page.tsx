@@ -73,7 +73,7 @@ export default function CartPage() {
           <section className="rounded-[24px] border border-indigo-100 bg-indigo-50 p-5 text-sm leading-6 text-indigo-950 dark:border-indigo-400/15 dark:bg-indigo-400/[0.07] dark:text-indigo-100">
             <ShoppingCart className="size-6" aria-hidden="true" />
             <h2 className="mt-3 font-bold">Sign in to continue</h2>
-            <p className="mt-1 text-xs leading-5 text-indigo-900/80 dark:text-indigo-100/70">Your cart is saved on this device. Sign in to review the items and send an order enquiry.</p>
+            <p className="mt-1 text-xs leading-5 text-indigo-900/80 dark:text-indigo-100/70">Your cart is saved on this device. Sign in or create a free account to access your cart and continue with an order enquiry.</p>
             <Link href="/signin?next=%2Fcart" className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#3978ff] to-[#984dff] px-4 text-xs font-bold text-white">Sign in to continue <ArrowRight className="size-4" aria-hidden="true" /></Link>
           </section>
         ) : null}
