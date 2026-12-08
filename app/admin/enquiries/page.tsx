@@ -46,7 +46,27 @@ export default function AdminEnquiriesPage() {
     setLoadingRows(false);
   }, [isAdmin]);
 
-  useEffect(() => { void loadRows(); }, [loadRows]);
+  useEffect(() => {
+    if (!isAdmin) return;
+    let active = true;
+    void supabase
+      .from('whatsapp_order_enquiries')
+      .select('id,user_id,items,item_count,displayed_subtotal,status,admin_note,created_at,contacted_at')
+      .order('created_at', { ascending: false })
+      .limit(100)
+      .then(({ data, error: queryError }) => {
+        if (!active) return;
+        if (queryError) {
+          setError('Could not load order enquiries. Check the database connection and admin permissions.');
+          setRows([]);
+        } else {
+          setError('');
+          setRows((data || []) as Enquiry[]);
+        }
+        setLoadingRows(false);
+      });
+    return () => { active = false; };
+  }, [isAdmin]);
 
   async function updateStatus(row: Enquiry, status: Enquiry['status']) {
     setBusyId(row.id);
