@@ -25,13 +25,15 @@ test('managed product details replace direct seller messaging with add to cart',
 
 test('guest users can browse and submit products but cart requires an account', async () => {
   const sell = await read('../app/sell/page.tsx');
+  const header = await read('../components/Header.tsx');
   const nav = await read('../components/BottomNav.tsx');
   const cart = await read('../app/cart/page.tsx');
   assert.doesNotMatch(sell, /useUser|Sign in to post|AuthPromptModal/);
-  assert.match(nav, /item\.href === '\/cart'/);
+  assert.match(header, /href="\\/cart"/);
+  assert.match(header, /aria-label="Shopping cart"/);
+  assert.doesNotMatch(nav, /label: 'Cart'/);
   assert.match(cart, /Sign in or create a free account/);
 });
-
 test('verification file selection is displayed and not reset on selection', async () => {
   const profile = await read('../app/profile/page.tsx');
   const handler = profile.split('const handleDocumentChange =')[1]?.split('const handleVerificationSubmit =')[0] || '';
