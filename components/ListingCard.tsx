@@ -20,9 +20,15 @@ export default function ListingCard({ listing }: { listing: Listing }) {
   const firstImage = Array.isArray(listing.media_urls) ? listing.media_urls[0] : null;
   const [imageFailed, setImageFailed] = useState(false);
   const isSponsored = isSponsoredPlacementActive(listing.is_sponsored, listing.sponsored_until);
+  const isService = String(listing.condition || '').toLowerCase() === 'service'
+    || String(listing.listing_type || '').toUpperCase().includes('SERVICE');
+  const createdAt = new Date(listing.created_at).getTime();
+  const listingAge = Date.now() - createdAt;
+  const isRecentlyAdded = Number.isFinite(createdAt) && listingAge >= 0 && listingAge <= 48 * 60 * 60 * 1000;
+  const secondaryLabel = isService ? 'For hire' : listing.sellerType === 'business' ? 'Business' : isRecentlyAdded ? 'New' : null;
 
   return (
-    <article className="group flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-slate-200/80 bg-white shadow-[0_8px_26px_rgba(15,23,42,0.04)] transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 dark:border-white/[0.07] dark:bg-[#0f172a] dark:shadow-[0_12px_35px_rgba(0,0,0,0.18)] dark:hover:border-blue-500/40">
+    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-[22px] border border-slate-200/80 bg-white shadow-[0_8px_26px_rgba(15,23,42,0.04)] transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 dark:border-white/[0.07] dark:bg-[#0f172a] dark:shadow-[0_12px_35px_rgba(0,0,0,0.18)] dark:hover:border-blue-500/40">
       <Link
         href={`/listing/${listing.id}`}
         prefetch={false}
@@ -51,6 +57,11 @@ export default function ListingCard({ listing }: { listing: Listing }) {
           {isSponsored ? (
             <span className="absolute left-2.5 top-2.5 rounded-full border border-amber-300/20 bg-amber-300/95 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide text-amber-950 shadow-sm">
               Sponsored
+            </span>
+          ) : null}
+          {secondaryLabel ? (
+            <span className="absolute right-2.5 top-2.5 rounded-full border border-blue-200 bg-white/95 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-blue-700 shadow-sm dark:border-blue-400/20 dark:bg-[#020617]/90 dark:text-blue-200">
+              {secondaryLabel}
             </span>
           ) : null}
         </div>
