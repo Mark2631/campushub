@@ -25,7 +25,10 @@ export default function ListingCard({ listing }: { listing: Listing }) {
   const createdAt = new Date(listing.created_at).getTime();
   const listingAge = Date.now() - createdAt;
   const isRecentlyAdded = Number.isFinite(createdAt) && listingAge >= 0 && listingAge <= 48 * 60 * 60 * 1000;
-  const secondaryLabel = isService ? 'For hire' : listing.sellerType === 'business' ? 'Business' : isRecentlyAdded ? 'New' : null;
+  const contextLabels = [
+    isService ? 'For hire' : listing.sellerType === 'business' ? 'Business' : null,
+    isRecentlyAdded ? 'New' : null,
+  ].filter((label): label is string => Boolean(label));
 
   return (
     <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-[22px] border border-slate-200/80 bg-white shadow-[0_8px_26px_rgba(15,23,42,0.04)] transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 dark:border-white/[0.07] dark:bg-[#0f172a] dark:shadow-[0_12px_35px_rgba(0,0,0,0.18)] dark:hover:border-blue-500/40">
@@ -59,10 +62,14 @@ export default function ListingCard({ listing }: { listing: Listing }) {
               Sponsored
             </span>
           ) : null}
-          {secondaryLabel ? (
-            <span className="absolute right-2.5 top-2.5 rounded-full border border-blue-200 bg-white/95 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-blue-700 shadow-sm dark:border-blue-400/20 dark:bg-[#020617]/90 dark:text-blue-200">
-              {secondaryLabel}
-            </span>
+          {contextLabels.length > 0 ? (
+            <div className="absolute right-2.5 top-2.5 flex flex-col items-end gap-1">
+              {contextLabels.map((label) => (
+                <span key={label} className="rounded-full border border-blue-200 bg-white/95 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-blue-700 shadow-sm dark:border-blue-400/20 dark:bg-[#020617]/90 dark:text-blue-200">
+                  {label}
+                </span>
+              ))}
+            </div>
           ) : null}
         </div>
 
