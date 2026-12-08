@@ -360,8 +360,7 @@ export default function Home() {
                   </div>
                   <span className="text-[10px] text-slate-500 dark:text-slate-400">Swipe to browse</span>
                 </div>
-                {categoryRows.length > 0 ? (
-                  <div className="-mx-3 overflow-x-auto px-3 pb-2 [scrollbar-width:thin]" aria-label={`${category} listings`}>
+                <div className="-mx-3 overflow-x-auto px-3 pb-2 [scrollbar-width:thin]" aria-label={`${category} listings`}>
                     <div className="flex w-max gap-3 sm:gap-4">
                       {categoryRows.map((listing) => (
                         <div key={listing.id} className="w-[min(44vw,220px)] shrink-0">
@@ -370,7 +369,6 @@ export default function Home() {
                       ))}
                     </div>
                   </div>
-)}
               </section>
             ))
           ) : (
