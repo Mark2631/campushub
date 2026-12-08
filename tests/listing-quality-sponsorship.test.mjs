@@ -40,7 +40,8 @@ test('sponsored placements remain admin-controlled and time-limited', async () =
 test('product detail uses managed cart flow and does not expose peer seller actions', async () => {
   const detail = await read('../app/listing/[id]/page.tsx');
   assert.match(detail, /AddToCartButton/);
-  assert.match(detail, /Delivery, inspection & returns/);
+  assert.match(detail, /ListingImageGallery/);
+  assert.doesNotMatch(detail, /Delivery, inspection & returns|Delivery cost|Estimated delivery|Inspection & returns|CampusTrader-managed shopping/);
   assert.doesNotMatch(detail, /MessageSellerButton|WhatsAppButton|DeliveryRequestButton|ListingInventoryManager|Stock confirmation/);
 });
 
