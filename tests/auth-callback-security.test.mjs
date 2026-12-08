@@ -104,3 +104,16 @@ test('public marketplace profile projection never returns supplier phone numbers
   assert.match(migration, /NULL::text AS phone_number/i);
   assert.match(migration, /security_invoker = true/i);
 });
+
+test('unreleased buyer checkout, seller and rider RPCs are disabled', async () => {
+  const [buyer, admin] = await Promise.all([
+    read('../supabase/migrations/20261208061720_retire_unreleased_checkout_and_fulfilment_rpcs.sql'),
+    read('../supabase/migrations/20261208061759_retire_legacy_admin_payment_and_rider_rpcs.sql'),
+  ]);
+  assert.match(buyer, /REVOKE ALL ON FUNCTION public\.create_marketplace_order/i);
+  assert.match(buyer, /REVOKE ALL ON FUNCTION public\.request_order_payment/i);
+  assert.match(buyer, /REVOKE ALL ON FUNCTION public\.seller_accept_marketplace_order/i);
+  assert.match(buyer, /REVOKE ALL ON FUNCTION public\.rider_advance_delivery/i);
+  assert.match(admin, /REVOKE ALL ON FUNCTION public\.admin_record_manual_payout/i);
+  assert.match(admin, /REVOKE ALL ON FUNCTION public\.admin_verify_manual_payment/i);
+});
