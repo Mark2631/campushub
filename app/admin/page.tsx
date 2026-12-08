@@ -630,7 +630,7 @@ export default function AdminPage() {
 
         {/* Tab Navigation */}
         <div className="mb-6 flex gap-2 overflow-x-auto border-b border-zinc-800 pb-0">
-          {(['overview', 'users', 'businesses', 'listings', 'payments', 'delivery', 'service-delivery', 'verifications', 'reports', 'communities'] as const).map((t) => (
+          {(['overview', 'users', 'businesses', 'listings', 'verifications', 'reports', 'communities'] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
