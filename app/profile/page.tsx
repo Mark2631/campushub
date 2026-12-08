@@ -513,19 +513,19 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
 
             <section className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-white/[0.07] dark:bg-[#0f172a] dark:shadow-none">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div><h2 className="text-lg font-bold">Shopping activity</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Access your cart and order history from one place.</p></div>
+                <div><h2 className="text-lg font-bold">Shopping activity</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Access your cart and CampusTrader enquiry history.</p></div>
                 <div className="grid grid-cols-3 gap-2"><Link href="/cart" className="rounded-xl bg-blue-600 px-3 py-3 text-center text-xs font-semibold text-white">Cart</Link><Link href="/orders" className="rounded-xl border border-slate-200 px-3 py-3 text-center text-xs font-semibold dark:border-white/[0.1]">Orders</Link><Link href="/saved" className="rounded-xl border border-slate-200 px-3 py-3 text-center text-xs font-semibold dark:border-white/[0.1]">Saved</Link></div>
               </div>
-              <p className="mt-3 text-xs leading-5 text-slate-500 dark:text-slate-400">Track order acceptance, payment verification, fulfillment and receipt confirmation in Orders.</p>
+              <p className="mt-3 text-xs leading-5 text-slate-500 dark:text-slate-400">View the status of enquiries you have sent to CampusTrader. Enquiries are not confirmed orders or payments.</p>
             </section>
 
             <section id="my-listings" className="mt-5 rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-white/[0.07] dark:bg-[#0f172a] dark:shadow-none">
               <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-xl font-bold">My Listings</h2>
-                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Manage active, pending, sold, and hidden listings.</p>
+                  <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Legacy listings are managed by CampusTrader. Submit new supplier items for review; they are not published automatically.</p>
                 </div>
-                <Link href="/sell" className="rounded-2xl bg-blue-600 px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-blue-700">Post listing</Link>
+                <Link href="/sell" className="rounded-2xl bg-blue-600 px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-blue-700">Submit item to CampusTrader</Link>
               </div>
 
               <div className="mb-4 grid grid-cols-4 gap-1 rounded-2xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-slate-950">
@@ -632,7 +632,7 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
 
               <section className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
                 <h3 className="font-bold">WhatsApp number</h3>
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Buyers use this number to contact you about listings.</p>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">CampusTrader uses this number to follow up on your supplier submissions. It is not shown publicly.</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto]">
                   <input value={phoneInput} onChange={(event) => setPhoneInput(event.target.value)} placeholder="07XXXXXXXX" aria-label="WhatsApp number" className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-900" />
                   <button type="button" onClick={handlePhoneSave} className="rounded-2xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white">Save number</button>
