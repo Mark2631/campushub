@@ -17,7 +17,12 @@ export default function ListingImageGallery({ images, title }: Props) {
   const next = () => setActiveIndex((current) => (current + 1) % images.length);
   const handleTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
     if (touchStart === null || images.length < 2) return;
-    const distance = event.changedTouches[0]?.clientX - touchStart;
+    const endX = event.changedTouches[0]?.clientX;
+    if (endX === undefined) {
+      setTouchStart(null);
+      return;
+    }
+    const distance = endX - touchStart;
     if (distance > 45) previous();
     if (distance < -45) next();
     setTouchStart(null);
