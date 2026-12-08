@@ -4,14 +4,12 @@ import Header from '../../../components/Header';
 import BottomNav from '../../../components/BottomNav';
 import ReportButton from '../../../components/ReportButton';
 import ListingImageGallery from '../../../components/ListingImageGallery';
-import SafetyBanner from '../../../components/SafetyBanner';
 import SaveListingButton from '../../../components/SaveListingButton';
 import SponsoredListingManager from '../../../components/SponsoredListingManager';
 import AddToCartButton from '../../../components/AddToCartButton';
 import { getListingById } from '../../../lib/listings';
 import HelpContactAction from '../../../components/HelpContactAction';
 import { isValidUuid } from '../../../lib/validation';
-import { getCheckoutConfig } from '../../../lib/orders';
 
 export const dynamic = 'force-dynamic';
 
@@ -112,8 +110,6 @@ export default async function ListingPage({ params }: Props) {
   });
   const mediaUrls = Array.isArray(listing.media_urls) ? listing.media_urls : [];
   const productImages = mediaUrls.filter((item): item is string => typeof item === 'string' && (item.startsWith('https://') || item.startsWith('http://')));
-  const { data: checkoutConfig } = await getCheckoutConfig();
-  const deliveryZones = checkoutConfig?.delivery_zones || [];
   const conditionUrl = listing.condition === 'new'
     ? 'https://schema.org/NewCondition'
     : listing.condition === 'refurbished'
@@ -182,7 +178,6 @@ export default async function ListingPage({ params }: Props) {
                   <video src={listing.video_url} controls className="w-full rounded-2xl bg-black" />
                 ) : null}
 
-                <SafetyBanner compact />
               </div>
 
               <div className="space-y-6">
@@ -226,33 +221,12 @@ export default async function ListingPage({ params }: Props) {
                   </div>
                 ) : null}
 
-                <section className="rounded-2xl border border-gray-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900" aria-labelledby="delivery-returns-heading">
-                  <h2 id="delivery-returns-heading" className="font-semibold text-gray-900 dark:text-white">Delivery, inspection & returns</h2>
-                  <div className="mt-3 space-y-3 text-sm leading-6 text-gray-600 dark:text-zinc-300">
-                    <div>
-                      <p className="font-semibold text-gray-900 dark:text-white">Delivery cost</p>
-                      {deliveryZones.length > 0 ? (
-                        <ul className="mt-1 space-y-1">
-                          {deliveryZones.map((zone) => <li key={zone.zone_code}>{zone.display_name}: KSh {zone.delivery_fee.toLocaleString('en-KE')}</li>)}
-                        </ul>
-                      ) : <p className="mt-1">Confirm the exact delivery fee for your location on WhatsApp before paying.</p>}
-                    </div>
-                    <div>
-                      <p className="font-semibold text-gray-900 dark:text-white">Estimated delivery</p>
-                      <p>{listing.estimated_delivery || 'CampusTrader will confirm rider availability and the estimated delivery time before payment.'}</p>
-                    </div>
-                    <div>
-                      <p className="font-semibold text-gray-900 dark:text-white">Inspection & returns</p>
-                      <p>{listing.return_policy || 'Inspect the item before paying where possible. Agree on any return conditions in writing before payment. CampusTrader will confirm the applicable inspection and return terms before payment.'}</p>
-                    </div>
-                  </div>
-                </section>
+
 
                 <SponsoredListingManager listingId={listing.id} isSponsored={listing.is_sponsored === true} />
 
                 <div className="flex flex-col gap-3">
                   {listing.status === 'sold' ? <button type="button" disabled className="w-full cursor-not-allowed rounded-xl bg-slate-200 px-5 py-4 text-sm font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">Sold out</button> : <AddToCartButton listing={{ id: listing.id, title: listing.title, price: listing.price, image: productImages[0] || null, condition: listing.condition, category: listing.category }} />}
-                  <p className="text-xs leading-5 text-gray-500 dark:text-zinc-500">CampusTrader manages the order, supplier coordination and delivery.</p>
                   <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4 dark:border-blue-400/15 dark:bg-blue-400/[0.07]"><p className="text-sm font-semibold">Need help checking this item or arranging delivery?</p><HelpContactAction /></div>
                   <SaveListingButton listingId={listing.id} />
                   <ReportButton targetType="listing" targetId={listing.id} />
