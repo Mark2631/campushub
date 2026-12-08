@@ -41,7 +41,7 @@ test('admin authorization migration binds membership to verified Auth user IDs',
 test('WhatsApp enquiry inserts are column-restricted and server-canonicalized', async () => {
   const sql = await read('../supabase/migrations/20261208055442_secure_order_enquiry_creation.sql');
   const cart = await read('../app/cart/page.tsx');
-  assert.match(sql, /GRANT INSERT \\(user_id, idempotency_key, items, item_count, displayed_subtotal, currency\\)/i);
+  assert.match(sql, /GRANT INSERT \(user_id, idempotency_key, items, item_count, displayed_subtotal, currency\)/i);
   assert.match(sql, /CREATE OR REPLACE FUNCTION private\.canonicalize_whatsapp_order_enquiry/i);
   assert.match(sql, /NEW\.status := 'new'/i);
   assert.match(sql, /NEW\.admin_note := NULL/i);
@@ -127,6 +127,6 @@ test('admin demotion removes the administrator badge as well as database members
 test('supplier submissions grant insert only on supplier-controlled columns', async () => {
   const sql = await read('../supabase/migrations/20261208062343_restrict_supplier_submission_insert_columns.sql');
   assert.match(sql, /REVOKE ALL ON TABLE public\.supplier_submissions FROM PUBLIC, anon, authenticated/i);
-  assert.match(sql, /GRANT INSERT \\([\\s\\S]*media_paths[\\s\\S]*\\)\\s+ON/i);
+  assert.match(sql, /GRANT INSERT \([\s\S]*media_paths[\s\S]*\)\s+ON/i);
   assert.doesNotMatch(sql, /GRANT INSERT \([\s\S]*status|admin_note|customer_price/i);
 });
