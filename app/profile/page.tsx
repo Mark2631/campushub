@@ -441,7 +441,7 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
             <section className="mb-5 rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-white/[0.07] dark:bg-[#0f172a] dark:shadow-none">
               <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-4">
-                  <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-slate-600 to-slate-800 text-2xl font-semibold text-white ring-4 ring-slate-100 dark:ring-slate-800">
+                  <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-700 text-2xl font-semibold text-white ring-4 ring-slate-100 dark:ring-slate-800">
                     {avatarPreview || profile?.avatar_url ? (
                       <Image src={avatarPreview || profile?.avatar_url || ''} alt="" width={80} height={80} className="h-full w-full object-cover" />
                     ) : (
