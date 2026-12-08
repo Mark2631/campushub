@@ -489,8 +489,6 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
                 ))}
               </div>
 
-              <div  
-
               <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950">
                 {verificationStatus === 'verified' ? (
                   <div className="flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-200">
