@@ -44,7 +44,6 @@ export default function AdminSuppliersPage() {
 
   const loadRows = useCallback(async () => {
     if (!isAdmin) return;
-    setLoadingRows(true);
     const { data, error: queryError } = await supabase
       .from('supplier_submissions')
       .select('id,supplier_id,contact_name,contact_phone,title,category,supplier_price,negotiable,condition,description,item_location,media_paths,status,admin_note,customer_price,created_at')
@@ -151,7 +150,7 @@ export default function AdminSuppliersPage() {
         </div>
         <div className="mb-4 flex items-center justify-between">
           <p className="text-sm text-slate-400">{rows.length} recent submissions</p>
-          <button type="button" onClick={() => void loadRows()} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold hover:bg-slate-900">Refresh</button>
+          <button type="button" onClick={() => { setLoadingRows(true); void loadRows(); }} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold hover:bg-slate-900">Refresh</button>
         </div>
         {error ? <p role="alert" className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">{error}</p> : null}
         {loadingRows ? <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400">Loading supplier submissions…</div> : rows.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-700 p-10 text-center text-sm text-slate-400">No supplier submissions have been received.</div> : (
