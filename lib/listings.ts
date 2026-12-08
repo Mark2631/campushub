@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { storageBuckets, uploadPublicFile, withTimeout } from './storage';
+import { compressImageFile, storageBuckets, uploadPublicFile, validateUploadFile, withTimeout } from './storage';
 import { normalizeCategory as normalizeSharedCategory } from './categories';
 import {
   DEFAULT_CAMPUS,
@@ -683,14 +683,17 @@ export async function updateListing(
 export async function uploadListingMedia(bucket: string, userId: string, file: File) {
   void bucket;
   const kind = file.type.startsWith('video/') ? 'video' : 'image';
-  if (kind === 'image' && file.size > 5 * 1024 * 1024) {
-    return { publicUrl: null, error: UPLOAD_ERROR };
-  }
-  if (kind === 'video' && file.size > 20 * 1024 * 1024) {
+  let uploadFile = file;
+
+  if (kind === 'image') {
+    const validationError = validateUploadFile(file, 'image');
+    if (validationError) return { publicUrl: null, error: validationError };
+    uploadFile = await compressImageFile(file, 1600);
+  } else if (file.size > 20 * 1024 * 1024) {
     return { publicUrl: null, error: UPLOAD_ERROR };
   }
 
-  const { publicUrl, error } = await uploadPublicFile(storageBuckets.listingMedia, userId, file, {
+  const { publicUrl, error } = await uploadPublicFile(storageBuckets.listingMedia, userId, uploadFile, {
     timeoutMs: 25000,
     upsert: false,
   });
