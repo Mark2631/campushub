@@ -95,7 +95,7 @@ export default function RequestPage() {
           <ArrowLeft className="size-4" aria-hidden="true" /> Back to shop
         </Link>
 
-        <section className="mt-5 overflow-hidden rounded-[26px] border border-white/[0.08] bg-gradient-to-br from-[#151e30] via-[#17162d] to-[#211631] p-5 text-white shadow-[0_18px_48px_rgba(20,23,50,0.22)] sm:p-7">
+        <section className="mt-5 overflow-hidden rounded-[26px] border border-white/[0.08] bg-[#020617] p-5 text-white shadow-[0_18px_48px_rgba(20,23,50,0.22)] sm:p-7">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.07] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.17em] text-blue-200">
             <MessageCircle className="size-3.5" aria-hidden="true" /> CampusTrader request desk
           </span>
@@ -122,7 +122,7 @@ export default function RequestPage() {
                   onClick={() => setKind(value)}
                   className={`flex min-h-[76px] flex-col items-start justify-between rounded-2xl border p-3 text-left transition ${
                     kind === value
-                      ? 'border-transparent bg-blue-600 text-white shadow-[0_6px_20px_rgba(106,83,255,0.2)]'
+                      ? 'border-transparent bg-blue-600 text-white shadow-sm'
                       : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-blue-300 dark:border-white/[0.08] dark:bg-[#0b111b] dark:text-slate-300 dark:hover:border-blue-500/40'
                   }`}
                 >
@@ -165,7 +165,7 @@ export default function RequestPage() {
           </div>
 
           {error ? <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700 dark:border-rose-400/20 dark:bg-rose-400/[0.07] dark:text-rose-200">{error}</p> : null}
-          <button type="submit" className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white shadow-[0_8px_22px_rgba(106,83,255,0.22)] transition hover:brightness-110">
+          <button type="submit" className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:brightness-110">
             Continue in WhatsApp <ArrowRight className="size-4" aria-hidden="true" />
           </button>
           <p className="text-center text-[10px] leading-5 text-slate-500 dark:text-slate-500">
