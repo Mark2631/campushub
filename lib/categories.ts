@@ -7,15 +7,19 @@ type ListingCategoryInput = {
 export function normalizeCategory(value?: string | null) {
   const raw = String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 
-  if (['service', 'services', 'campus services', 'skill', 'skills'].includes(raw)) return 'Services';
-  if (['electronic', 'electronics', 'gadget', 'gadgets'].includes(raw)) return 'Electronics';
-  if (['book', 'books', 'notes', 'study'].includes(raw)) return 'Books';
-  if (['fashion', 'clothes', 'clothing', 'cloth designs'].includes(raw)) return 'Fashion';
-  if (['furniture', 'room items'].includes(raw)) return 'Furniture';
-  if (['food', 'meals', 'snacks'].includes(raw)) return 'Food';
-  if (['business', 'business offers'].includes(raw)) return 'Business';
-  if (['refurbished', 'refurb'].includes(raw)) return 'Refurbished';
-  if (['other', 'others'].includes(raw)) return 'Other';
+  if (['electronics', 'electronic', 'gadget', 'gadgets', 'technology', 'tech'].includes(raw)) return 'Electronics';
+  if (['fashion', 'clothes', 'clothing', 'cloth designs', 'shoes', 'accessories'].includes(raw)) return 'Fashion';
+  if (['furniture', 'room items', 'home', 'home and living', 'home & living', 'household'].includes(raw)) return 'Home & Living';
+  if (['books', 'book', 'notes', 'study', 'stationery', 'books and stationery', 'books & stationery'].includes(raw)) return 'Books & Stationery';
+  if (['food', 'meals', 'snacks', 'food and drinks', 'food & drinks', 'drinks'].includes(raw)) return 'Food & Drinks';
+  if (['accommodation', 'rentals', 'rental', 'room share', 'rooms', 'housing', 'accommodation and rentals', 'accommodation & rentals'].includes(raw)) return 'Accommodation & Rentals';
+  if (['service', 'services', 'campus services', 'skill', 'skills', 'repairs', 'laundry', 'printing', 'tutoring'].includes(raw)) return 'Services';
+  if (['beauty', 'personal care', 'beauty and personal care', 'beauty & personal care', 'grooming'].includes(raw)) return 'Beauty & Personal Care';
+  if (['sports', 'outdoors', 'sports and outdoors', 'sports & outdoors', 'fitness'].includes(raw)) return 'Sports & Outdoors';
+  if (['business', 'business offers', 'business offer'].includes(raw)) return 'Business Offers';
+
+  // Refurbished is a product condition, not a product category.
+  if (['refurbished', 'refurb', 'other', 'others', ''].includes(raw)) return 'Other';
 
   return 'Other';
 }
@@ -28,22 +32,20 @@ export function listingBelongsToCategory(listing: ListingCategoryInput, category
     return normalizedCategory === 'Services' || condition === 'service';
   }
 
-  if (category === 'Refurbished') {
-    return normalizedCategory === 'Refurbished' || condition === 'refurbished';
-  }
-
   return normalizedCategory === category;
 }
 
 export const STANDARD_CATEGORIES = [
   'Electronics',
   'Fashion',
-  'Furniture',
-  'Books',
-  'Food',
+  'Home & Living',
+  'Books & Stationery',
+  'Food & Drinks',
+  'Accommodation & Rentals',
   'Services',
-  'Refurbished',
-  'Business',
+  'Beauty & Personal Care',
+  'Sports & Outdoors',
+  'Business Offers',
   'Other',
 ] as const;
 

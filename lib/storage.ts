@@ -86,7 +86,6 @@ export function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: str
 
 export async function compressImageFile(file: File, maxWidth = 1600) {
   if (typeof window === 'undefined' || !file.type.startsWith('image/')) return file;
-  if (file.size < 750 * 1024) return file;
 
   const imageUrl = URL.createObjectURL(file);
   try {
@@ -97,19 +96,29 @@ export async function compressImageFile(file: File, maxWidth = 1600) {
       img.src = imageUrl;
     });
 
-    if (image.width <= maxWidth) return file;
+    const longestEdge = Math.max(image.width, image.height);
+    const needsResize = longestEdge > maxWidth;
+    const needsCompression = file.size > 450 * 1024;
+    if (!needsResize && !needsCompression) return file;
 
-    const scale = maxWidth / image.width;
+    const scale = Math.min(1, maxWidth / longestEdge);
     const canvas = document.createElement('canvas');
-    canvas.width = maxWidth;
-    canvas.height = Math.round(image.height * scale);
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
     const context = canvas.getContext('2d');
     if (!context) return file;
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.82));
+    let outputType = 'image/webp';
+    let blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, outputType, 0.86));
+    if (!blob) {
+      outputType = 'image/jpeg';
+      blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, outputType, 0.86));
+    }
     if (!blob) return file;
-    return new File([blob], file.name, { type: blob.type || file.type, lastModified: Date.now() });
+
+    const outputName = file.name.replace(/\.[^.]+$/, outputType === 'image/webp' ? '.webp' : '.jpg');
+    return new File([blob], outputName, { type: outputType, lastModified: Date.now() });
   } catch (error) {
     console.error('Image compression failed:', error);
     return file;
@@ -117,7 +126,6 @@ export async function compressImageFile(file: File, maxWidth = 1600) {
     URL.revokeObjectURL(imageUrl);
   }
 }
-
 function formatStorageError(error: unknown) {
   if (error instanceof Error) return error.message;
   if (typeof error === 'object' && error && 'message' in error) {

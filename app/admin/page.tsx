@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import BottomNav from '../../components/BottomNav';
 import Header from '../../components/Header';
 import AdminTransactionDesk from '../../components/AdminTransactionDesk';
@@ -590,6 +591,7 @@ export default function AdminPage() {
             <p className="text-sm font-semibold uppercase tracking-wide text-blue-300">CampusTrader Admin</p>
             <h1 className="mt-2 text-2xl font-bold sm:text-3xl">Moderation dashboard</h1>
             <p className="mt-2 text-sm text-zinc-400">Control users, businesses, listings, verification, and handle reports.</p>
+            <Link href="/admin/enquiries" className="mt-3 inline-flex rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-2 text-xs font-semibold text-blue-200 hover:bg-blue-500/15">WhatsApp order enquiries</Link>
           </div>
           <button
             onClick={loadDashboard}

@@ -15,7 +15,7 @@ export default function OrdersPageContent({ initialView }: Props) {
   const [activeTab, setActiveTab] = useState(initialView);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 pb-24 text-gray-900 dark:from-black dark:to-zinc-950 dark:text-white">
+    <div className="min-h-screen bg-slate-50 pb-28 text-slate-950 dark:bg-[#020617] dark:text-white">
       <Header />
       <main className="mx-auto max-w-3xl px-4 py-5 sm:py-8">
         <Link href="/profile" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-blue-600 dark:text-zinc-400 dark:hover:text-blue-300">
@@ -24,28 +24,28 @@ export default function OrdersPageContent({ initialView }: Props) {
         <div className="mt-5">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-600 dark:text-blue-300">Manage · Payments & orders</p>
           <h1 className="mt-2 text-3xl font-bold">Orders</h1>
-          <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-zinc-400">Track purchases, sales, payment verification, fulfilment, and receipt confirmation.</p>
+          <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-zinc-400">Your purchase requests, payment verification and fulfillment updates in one place.</p>
         </div>
 
         {user ? (
-          <section className="mt-5 rounded-3xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+          <section className="mt-5 rounded-3xl border border-slate-200 bg-white p-5 dark:border-white/[0.07] dark:bg-[#0f172a]">
             <div className="flex items-center gap-3">
               <ShieldCheck className="size-5 text-blue-500" aria-hidden="true" />
-              <h2 className="font-bold">Protected payment status</h2>
+              <h2 className="font-bold">How order status works</h2>
             </div>
-            <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-zinc-400">An M-PESA request is not proof of payment. Orders show Payment secured only after backend verification. Seller settlement is manually handled and is never inferred from a receipt or screenshot.</p>
+            <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-zinc-400">CampusTrader coordinates supplier availability and delivery. A payment request or screenshot is not proof of payment; an order is marked secured only after the payment is verified by the backend.</p>
           </section>
         ) : null}
 
         {user ? (
           <section aria-label="Request shortcuts" className="mt-5 grid grid-cols-2 gap-3">
-            <button type="button" onClick={() => setActiveTab('buying')} className="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-left transition hover:border-blue-400 dark:border-blue-950 dark:bg-blue-950/30">
+            <button type="button" onClick={() => setActiveTab('buying')} className="rounded-2xl border border-blue-100 bg-blue-50 p-4 text-left transition hover:border-blue-300 dark:border-blue-400/15 dark:bg-blue-400/[0.07]">
               <span className="block text-sm font-bold text-blue-700 dark:text-blue-200">My requests</span>
               <span className="mt-1 block text-xs leading-5 text-blue-700/70 dark:text-blue-200/70">Orders you placed</span>
             </button>
-            <button type="button" onClick={() => setActiveTab('selling')} className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-left transition hover:border-emerald-400 dark:border-emerald-950 dark:bg-emerald-950/30">
-              <span className="block text-sm font-bold text-emerald-700 dark:text-emerald-200">Incoming requests</span>
-              <span className="mt-1 block text-xs leading-5 text-emerald-700/70 dark:text-emerald-200/70">Requests for your listings</span>
+            <button type="button" onClick={() => setActiveTab('selling')} className="rounded-2xl border border-blue-100 bg-blue-50 p-4 text-left transition hover:border-blue-300 dark:border-blue-400/15 dark:bg-blue-400/[0.07]">
+              <span className="block text-sm font-bold text-blue-700 dark:text-blue-200">Incoming requests</span>
+              <span className="mt-1 block text-xs leading-5 text-blue-700/70 dark:text-blue-200/70">Requests for your listings</span>
             </button>
           </section>
         ) : null}
@@ -60,7 +60,7 @@ export default function OrdersPageContent({ initialView }: Props) {
               aria-selected={activeTab === tab}
               aria-controls="orders-panel"
               onClick={() => setActiveTab(tab)}
-              className={`rounded-xl px-3 py-3 text-sm font-semibold capitalize ${activeTab === tab ? 'bg-blue-600 text-white' : 'text-slate-500 dark:text-zinc-400'}`}
+              className={`rounded-xl px-3 py-3 text-sm font-semibold capitalize ${activeTab === tab ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-500 dark:text-zinc-400'}`}
             >
               {tab}
             </button>

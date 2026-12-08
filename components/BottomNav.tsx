@@ -2,83 +2,79 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, PlusCircle, ShoppingCart, User, Users } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Home, LayoutGrid, PackageCheck, Heart, UserRound } from 'lucide-react';
+import { useState } from 'react';
 import useUser from '../hooks/useUser';
 import AuthPromptModal from './AuthPromptModal';
 
 const navItems = [
   { href: '/', label: 'Home', Icon: Home },
-  { href: '/sell', label: 'Sell', Icon: PlusCircle },
-  { href: '/cart', label: 'Cart', Icon: ShoppingCart },
-  { href: '/community', label: 'Community', Icon: Users },
-  { href: '/profile', label: 'My Activity', Icon: User },
+  { href: '/explore', label: 'Categories', Icon: LayoutGrid },
+  { href: '/orders', label: 'Orders', Icon: PackageCheck },
+  { href: '/saved', label: 'Wishlist', Icon: Heart },
+  { href: '/profile', label: 'Profile', Icon: UserRound },
 ];
 
 export default function BottomNav() {
   const pathname = usePathname();
   const { user, loading } = useUser();
   const [authPrompt, setAuthPrompt] = useState<string | null>(null);
-  const [cartCount, setCartCount] = useState(0);
-
-  useEffect(() => {
-    const updateCartCount = () => {
-      try {
-        const items = JSON.parse(localStorage.getItem('campustrader-cart') || '[]');
-        setCartCount(Array.isArray(items) ? items.reduce((sum, item) => sum + (Number.isInteger(item?.quantity) && item.quantity > 0 ? item.quantity : 0), 0) : 0);
-      } catch {
-        setCartCount(0);
-      }
-    };
-    const frame = window.requestAnimationFrame(updateCartCount);
-    window.addEventListener('campustrader:cart-updated', updateCartCount);
-    window.addEventListener('storage', updateCartCount);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener('campustrader:cart-updated', updateCartCount);
-      window.removeEventListener('storage', updateCartCount);
-    };
-  }, []);
 
   return (
     <>
-      <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 shadow-lg backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 dark:shadow-black/50">
-        <div className="mx-auto max-w-6xl px-2 sm:px-4">
-          <div className="flex items-center justify-around">
-            {navItems.map((item) => {
-              const isActive = item.href === pathname || (item.href !== '/' && pathname.startsWith(item.href));
-              const Icon = item.Icon;
-              const isProtected = item.href === '/cart' || item.href === '/profile';
-              const className = `flex-1 px-1 py-3 text-center transition-colors sm:py-4 ${
-                isActive
-                  ? 'text-blue-600 dark:text-blue-400 border-t-2 border-blue-600 dark:border-blue-400'
-                  : 'text-slate-600 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400'
-              }`;
-              const content = (
-                <>
-                  <span className="relative mx-auto flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-slate-700 sm:h-8 sm:w-8 dark:bg-slate-900 dark:text-slate-200">
-                    <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
-                    {item.href === '/cart' && cartCount > 0 ? <span className="absolute -right-2 -top-2 min-w-4 rounded-full bg-blue-600 px-1 text-[9px] font-bold leading-4 text-white">{cartCount > 9 ? '9+' : cartCount}</span> : null}
-                  </span>
-                  <p className="mt-1 text-[11px] font-medium sm:text-xs">{item.label}</p>
-                </>
-              );
+      <nav
+        aria-label="Main navigation"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 shadow-[0_-10px_35px_rgba(15,23,42,0.08)] backdrop-blur-xl dark:border-white/[0.07] dark:bg-[#020617]/95 dark:shadow-[0_-12px_36px_rgba(0,0,0,0.35)]"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      >
+        <div className="mx-auto flex max-w-5xl items-center justify-around px-2 pb-1 pt-2 sm:px-6">
+          {navItems.map((item) => {
+            const isActive = item.href === '/'
+              ? pathname === '/'
+              : pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const Icon = item.Icon;
+            const isProtected = ['/orders', '/saved', '/profile'].includes(item.href);
+            const content = (
+              <>
+                <span className={`relative mx-auto flex size-9 items-center justify-center rounded-[14px] transition-all duration-200 sm:size-10 ${
+                  isActive
+                    ? 'bg-blue-600 text-white shadow-sm'
+                    : 'bg-transparent text-slate-500 group-hover:bg-slate-100 group-hover:text-slate-900 dark:text-slate-500 dark:group-hover:bg-white/[0.06] dark:group-hover:text-slate-200'
+                }`}>
+                  <Icon className="size-[19px] sm:size-5" strokeWidth={isActive ? 2.35 : 1.8} aria-hidden="true" />
+                </span>
+                <span className={`mt-1 text-[10px] font-medium tracking-wide sm:text-[11px] ${
+                  isActive ? 'text-blue-700 dark:text-blue-300' : 'text-slate-500 dark:text-slate-500'
+                }`}>
+                  {item.label}
+                </span>
+              </>
+            );
 
-              if (isProtected && !loading && !user) {
-                return (
-                  <button key={item.href} type="button" onClick={() => setAuthPrompt(item.href)} className={className}>
-                    {content}
-                  </button>
-                );
-              }
-
+            if (isProtected && !loading && !user) {
               return (
-                <Link key={item.href} href={item.href} className={className}>
+                <button
+                  key={item.href}
+                  type="button"
+                  onClick={() => setAuthPrompt(item.href)}
+                  className="group flex min-w-0 flex-1 flex-col items-center justify-center py-0.5"
+                >
                   {content}
-                </Link>
+                </button>
               );
-            })}
-          </div>
+            }
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={isActive ? 'page' : undefined}
+                className="group flex min-w-0 flex-1 flex-col items-center justify-center py-0.5"
+              >
+                {content}
+              </Link>
+            );
+          })}
         </div>
       </nav>
       <AuthPromptModal open={Boolean(authPrompt)} next={authPrompt || '/'} onClose={() => setAuthPrompt(null)} />

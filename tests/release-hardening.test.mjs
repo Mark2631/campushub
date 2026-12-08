@@ -263,15 +263,25 @@ test('Google favicon links use the same crawlable PNG artwork as the installed P
 });
 
 
-test('homepage describes the managed CampusTrader shopping model', async () => {
-  const [source, help] = await Promise.all([
+test('homepage uses two-row horizontal category shelves with real sponsored, business and recent listings', async () => {
+  const [source, categories, help] = await Promise.all([
     read('../app/page.tsx'),
+    read('../lib/categories.ts'),
     read('../app/help/page.tsx'),
   ]);
-  assert.ok(source.includes('Shop curated campus deals'));
-  assert.ok(source.includes('CT reviews supplier submissions'));
+  assert.ok(source.includes('flex w-max gap-3 sm:gap-4'));
+  assert.match(source, /filter\(\(section\) => section\.listings\.length > 0\)/);
+  assert.ok(source.includes('categorySections.map'));
+  assert.ok(source.includes('isSponsoredPlacementActive'));
+  assert.ok(source.includes("listing.sellerType === 'business'"));
+  assert.ok(source.includes('isRecentlyAdded'));
   assert.ok(source.includes('href="/help"'));
-  assert.ok(!source.includes('What students are looking for'));
+  assert.ok(categories.includes("'Accommodation & Rentals'"));
+  assert.ok(categories.includes("'Books & Stationery'"));
+  assert.ok(!source.includes('Campus shopping'));
+  assert.ok(!source.includes('Products and services for campus life.'));
+  assert.ok(!source.includes('Browse available listings.'));
+  assert.ok(!source.includes('CampusTrader-managed shopping'));
   assert.ok(help.includes('How CampusTrader works'));
 });
 
