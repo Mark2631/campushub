@@ -20,7 +20,7 @@ export default function AdvertiseWithUs() {
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat with us on WhatsApp about advertising"
-        className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white shadow-[0_5px_18px_rgba(106,83,255,0.22)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
+        className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
       >
         <MessageCircle className="h-4 w-4" aria-hidden="true" />
         <span>Chat with me</span>
