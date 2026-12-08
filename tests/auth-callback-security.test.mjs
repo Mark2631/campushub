@@ -130,3 +130,12 @@ test('supplier submissions grant insert only on supplier-controlled columns', as
   assert.match(sql, /GRANT INSERT \([\s\S]*media_paths[\s\S]*\)\s+ON/i);
   assert.doesNotMatch(sql, /GRANT INSERT \([\s\S]*status|admin_note|customer_price/i);
 });
+
+test('verification documents remain private in a clean migration replay', async () => {
+  const sql = await read('../supabase/migrations/20261208063700_secure_verification_media_private_bucket.sql');
+  assert.match(sql, /UPDATE storage\.buckets[\s\S]*public = false/i);
+  assert.match(sql, /DROP POLICY IF EXISTS "Users can view verification media"/i);
+  assert.match(sql, /CREATE POLICY campustrader_verification_media_select_owner_admin/i);
+  assert.match(sql, /OR \(SELECT public\.is_admin\(\)\)/i);
+  assert.doesNotMatch(sql, /TO public/i);
+});
