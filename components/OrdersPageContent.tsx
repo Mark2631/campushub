@@ -60,7 +60,7 @@ export default function OrdersPageContent({ initialView }: Props) {
               aria-selected={activeTab === tab}
               aria-controls="orders-panel"
               onClick={() => setActiveTab(tab)}
-              className={`rounded-xl px-3 py-3 text-sm font-semibold capitalize ${activeTab === tab ? 'bg-blue-600 text-white shadow-[0_5px_18px_rgba(106,83,255,0.22)]' : 'text-slate-500 dark:text-zinc-400'}`}
+              className={`rounded-xl px-3 py-3 text-sm font-semibold capitalize ${activeTab === tab ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-500 dark:text-zinc-400'}`}
             >
               {tab}
             </button>
