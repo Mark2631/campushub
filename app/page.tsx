@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import Header from '../components/Header';
+import AdvertiseWithUs from '../components/AdvertiseWithUs';
 import BottomNav from '../components/BottomNav';
 import ListingCard from '../components/ListingCard';
 import SafetyBanner from '../components/SafetyBanner';
@@ -313,10 +314,10 @@ export default function Home() {
                 <Sparkles className="size-3" aria-hidden="true" /> The campus shop
               </span>
               <h2 className="mt-3 max-w-md text-[23px] font-bold leading-[1.12] tracking-tight sm:text-[31px]">Good finds. Less hassle.</h2>
-              <p className="mt-2 max-w-md text-xs leading-5 text-slate-300 sm:text-sm sm:leading-6">Browse a curated catalogue. CampusTrader reviews supplier submissions, confirms availability and coordinates delivery.</p>
+              <p className="mt-2 max-w-md text-xs leading-5 text-slate-300 sm:text-sm sm:leading-6">Browse a curated catalogue. CT reviews supplier submissions, confirms availability and coordinates delivery.</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <a href="#catalogue" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-[#3978ff] to-[#984dff] px-4 text-xs font-semibold text-white shadow-[0_5px_18px_rgba(106,83,255,0.25)] transition hover:brightness-110">
-                  Shop products <ArrowRight className="size-3.5" aria-hidden="true" />
+                  Shop curated campus deals <ArrowRight className="size-3.5" aria-hidden="true" />
                 </a>
                 <Link href="/request" className="inline-flex min-h-10 items-center rounded-xl border border-white/15 bg-white/[0.06] px-4 text-xs font-semibold text-white transition hover:bg-white/[0.1]">
                   Request something
@@ -460,6 +461,8 @@ export default function Home() {
         <div className="mb-6">
           <SafetyBanner />
         </div>
+
+        <AdvertiseWithUs />
 
         <footer className="border-t border-slate-200 py-5 dark:border-white/[0.07]">
           <p className="text-sm font-semibold text-slate-900 dark:text-white">CampusTrader</p>
