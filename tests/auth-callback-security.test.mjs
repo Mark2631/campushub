@@ -117,3 +117,9 @@ test('unreleased buyer checkout, seller and rider RPCs are disabled', async () =
   assert.match(admin, /REVOKE ALL ON FUNCTION public\.admin_record_manual_payout/i);
   assert.match(admin, /REVOKE ALL ON FUNCTION public\.admin_verify_manual_payment/i);
 });
+
+test('admin demotion removes the administrator badge as well as database membership', async () => {
+  const sql = await read('../supabase/migrations/20261208062149_clear_admin_badge_on_demotion.sql');
+  assert.match(sql, /WHEN badge_type = 'admin'::public\.badge_type THEN 'none'::public\.badge_type/i);
+  assert.match(sql, /DELETE FROM public\.admins WHERE user_id = target_user_id/i);
+});
