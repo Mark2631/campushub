@@ -232,7 +232,7 @@ export default function Home() {
         return priorityDifference || new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
       });
     return { category, listings: categoryRows };
-  }), [filteredListings]);
+  }).filter((section) => section.listings.length > 0), [filteredListings]);
 
   const categoryOptions = ['All', ...STANDARD_CATEGORIES];
 
@@ -362,20 +362,15 @@ export default function Home() {
                 </div>
                 {categoryRows.length > 0 ? (
                   <div className="-mx-3 overflow-x-auto px-3 pb-2 [scrollbar-width:thin]" aria-label={`${category} listings`}>
-                    <div className="grid w-max grid-flow-col grid-rows-2 gap-3 sm:gap-4">
+                    <div className="flex w-max gap-3 sm:gap-4">
                       {categoryRows.map((listing) => (
-                        <div key={listing.id} className="h-full w-[min(44vw,220px)]">
+                        <div key={listing.id} className="w-[min(44vw,220px)] shrink-0">
                           <ListingCard listing={listing} recentlyAdded={isRecentlyAdded(listing)} />
                         </div>
                       ))}
                     </div>
                   </div>
-                ) : (
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-3 dark:border-white/[0.1] dark:bg-[#0f172a]">
-                    <p className="text-xs text-slate-500 dark:text-slate-400">No active listings in this category yet.</p>
-                    <Link href="/request" className="text-xs font-semibold text-blue-700 hover:underline dark:text-blue-300">Request something</Link>
-                  </div>
-                )}
+)}
               </section>
             ))
           ) : (
