@@ -14,14 +14,15 @@ CREATE TABLE IF NOT EXISTS public.supplier_submissions (
   item_location text,
   media_paths text[] NOT NULL DEFAULT '{}',
   status text NOT NULL DEFAULT 'submitted'
-    CHECK (status IN ('submitted','reviewing','approved','rejected','published')),
+    CHECK (status IN ('submitted','reviewing','approved','rejected')),
   admin_note text,
   customer_price numeric(12,2) CHECK (customer_price IS NULL OR customer_price > 0),
   reviewed_by uuid REFERENCES auth.users(id),
   reviewed_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT supplier_submissions_media_count CHECK (cardinality(media_paths) BETWEEN 1 AND 6)
+  CONSTRAINT supplier_submissions_media_count CHECK (cardinality(media_paths) BETWEEN 1 AND 6),
+  CONSTRAINT supplier_submissions_approved_price CHECK (status <> 'approved' OR customer_price IS NOT NULL)
 );
 
 CREATE INDEX IF NOT EXISTS supplier_submissions_status_created_idx
@@ -51,8 +52,8 @@ WITH CHECK (
   AND cardinality(media_paths) BETWEEN 1 AND 6
   AND NOT EXISTS (
     SELECT 1
-    FROM unnest(media_paths) AS media_path
-    WHERE media_path !~ (
+    FROM unnest(media_paths) AS media(path)
+    WHERE media.path !~ (
       '^' || (SELECT auth.uid())::text || '/' || id::text || '/[A-Za-z0-9._-]+$'
     )
   )
