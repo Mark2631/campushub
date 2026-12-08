@@ -162,7 +162,6 @@ export default function AdminEnquiriesPage() {
                   </div>
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><p className="text-sm font-bold">Database-verified subtotal: {money(Number(row.displayed_subtotal))}</p><div className="flex flex-wrap gap-2">
                     {row.status === 'new' ? <button disabled={busyId === row.id} onClick={() => void updateStatus(row,'contacted')} className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold disabled:opacity-50">Mark contacted</button> : null}
-                    {row.status !== 'converted' && row.status !== 'closed' ? <button disabled={busyId === row.id} onClick={() => void updateStatus(row,'converted')} className="rounded-lg border border-blue-500/40 px-3 py-2 text-xs font-semibold text-blue-200 disabled:opacity-50">Mark converted</button> : null}
                     {row.status !== 'closed' ? <button disabled={busyId === row.id} onClick={() => void updateStatus(row,'closed')} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold disabled:opacity-50">Close</button> : <button disabled={busyId === row.id} onClick={() => void updateStatus(row,'new')} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold disabled:opacity-50">Reopen</button>}
                   </div></div>
                   <div className="mt-4">
