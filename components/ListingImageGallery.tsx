@@ -79,8 +79,8 @@ export default function ListingImageGallery({ images, title }: Props) {
                 aria-pressed={activeIndex === index}
                 className={`relative size-[68px] shrink-0 overflow-hidden rounded-xl border bg-slate-100 transition sm:size-[76px] dark:bg-[#0b111b] ${
                   activeIndex === index
-                    ? 'border-indigo-500 ring-2 ring-indigo-500/20 dark:border-violet-400 dark:ring-violet-400/20'
-                    : 'border-slate-200 hover:border-indigo-300 dark:border-white/[0.08] dark:hover:border-violet-400/50'
+                    ? 'border-blue-500 ring-2 ring-blue-500/20 dark:border-blue-400 dark:ring-blue-400/20'
+                    : 'border-slate-200 hover:border-blue-300 dark:border-white/[0.08] dark:hover:border-blue-400/50'
                 }`}
               >
                 <Image src={url} alt="" fill sizes="76px" quality={75} className="object-contain p-1.5" />
