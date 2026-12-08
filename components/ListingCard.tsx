@@ -26,7 +26,7 @@ export default function ListingCard({ listing }: { listing: Listing }) {
       <Link
         href={`/listing/${listing.id}`}
         prefetch={false}
-        aria-label={`View ${listing.title}, ${listing.price != null && listing.price > 0 ? `KSh ${listing.price.toLocaleString('en-KE')}` : 'price on request'}`}
+        aria-label={`View listing: ${listing.title}, ${listing.price != null && listing.price > 0 ? `KSh ${listing.price.toLocaleString('en-KE')}` : 'price on request'}`}
         className="block min-w-0"
       >
         <div className="relative aspect-square overflow-hidden bg-slate-100 dark:bg-[#0c111a]">
