@@ -45,16 +45,19 @@ test('product detail uses managed cart flow and does not expose peer seller acti
 });
 
 test('cart is account-gated and persists cart contents locally', async () => {
-  const [cart, button, nav] = await Promise.all([
+  const [cart, button, header, nav] = await Promise.all([
     read('../app/cart/page.tsx'),
     read('../components/AddToCartButton.tsx'),
+    read('../components/Header.tsx'),
     read('../components/BottomNav.tsx'),
   ]);
   assert.match(cart, /Sign in or create a free account/);
   assert.match(cart, /writeCart/);
   assert.match(button, /campustrader-cart/);
   assert.match(button, /signin\?next=/);
-  assert.match(nav, /label: 'Cart'/);
+  assert.match(header, /href="\\/cart"/);
+  assert.match(header, /aria-label="Shopping cart"/);
+  assert.doesNotMatch(nav, /label: 'Cart'/);
   assert.doesNotMatch(nav, /label: 'Messages'/);
 });
 
