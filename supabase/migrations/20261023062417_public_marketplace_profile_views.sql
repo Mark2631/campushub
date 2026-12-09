@@ -42,3 +42,4 @@ grant select on public.marketplace_businesses to anon, authenticated;
 
 notify pgrst, 'reload schema';
 commit;
+

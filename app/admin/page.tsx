@@ -4,8 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import BottomNav from '../../components/BottomNav';
 import Header from '../../components/Header';
-import AdminTransactionDesk from '../../components/AdminTransactionDesk';
-import ManualDeliveryRequests from '../../components/ManualDeliveryRequests';
 import Logo from '../../components/Logo';
 import useUser from '../../hooks/useUser';
 import {
@@ -162,7 +160,7 @@ export default function AdminPage() {
   const [loadingDashboard, setLoadingDashboard] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [workingId, setWorkingId] = useState<string | null>(null);
-  const [tab, setTab] = useState<'overview' | 'users' | 'businesses' | 'listings' | 'payments' | 'delivery' | 'service-delivery' | 'verifications' | 'reports' | 'communities'>('overview');
+  const [tab, setTab] = useState<'overview' | 'users' | 'businesses' | 'listings' | 'verifications' | 'reports' | 'communities'>('overview');
   const [modalState, setModalState] = useState<ModalState>({ type: null });
   const [modalNotes, setModalNotes] = useState('');
   const [modalTitle, setModalTitle] = useState('');
@@ -591,7 +589,10 @@ export default function AdminPage() {
             <p className="text-sm font-semibold uppercase tracking-wide text-blue-300">CampusTrader Admin</p>
             <h1 className="mt-2 text-2xl font-bold sm:text-3xl">Moderation dashboard</h1>
             <p className="mt-2 text-sm text-zinc-400">Control users, businesses, listings, verification, and handle reports.</p>
-            <Link href="/admin/enquiries" className="mt-3 inline-flex rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-2 text-xs font-semibold text-blue-200 hover:bg-blue-500/15">WhatsApp order enquiries</Link>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link href="/admin/enquiries" className="inline-flex rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-2 text-xs font-semibold text-blue-200 hover:bg-blue-500/15">WhatsApp order enquiries</Link>
+              <Link href="/admin/suppliers" className="inline-flex rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-slate-200 hover:border-blue-500">Supplier submissions</Link>
+            </div>
           </div>
           <button
             onClick={loadDashboard}
@@ -627,7 +628,7 @@ export default function AdminPage() {
 
         {/* Tab Navigation */}
         <div className="mb-6 flex gap-2 overflow-x-auto border-b border-zinc-800 pb-0">
-          {(['overview', 'users', 'businesses', 'listings', 'payments', 'delivery', 'service-delivery', 'verifications', 'reports', 'communities'] as const).map((t) => (
+          {(['overview', 'users', 'businesses', 'listings', 'verifications', 'reports', 'communities'] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -635,7 +636,7 @@ export default function AdminPage() {
                 tab === t ? 'border-b-2 border-blue-500 text-blue-300' : 'text-zinc-400 hover:text-zinc-300'
               }`}
             >
-              {t === 'payments' ? 'Escrow' : t === 'delivery' ? 'D-Delivery' : t === 'service-delivery' ? 'Service delivery' : formatStatus(t)}
+              {formatStatus(t)}
             </button>
           ))}
         </div>
@@ -1293,11 +1294,6 @@ export default function AdminPage() {
           </section>
         )}
 
-        {tab === 'payments' && <AdminTransactionDesk mode="escrow" />}
-
-  {tab === 'delivery' && <AdminTransactionDesk mode="delivery" />}
-
-  {tab === 'service-delivery' && <ManualDeliveryRequests />}
 
   {/* Backend audit data remains loaded for troubleshooting, but is intentionally not a visible admin navigation section. */}
   {false && (

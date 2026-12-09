@@ -314,7 +314,7 @@ function SignInPageContent() {
               </h1>
               <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
                 {mode === 'signup'
-                  ? 'Buy, sell, and connect across universities and technical institutions.'
+                  ? 'Browse campus products, then send order enquiries to CampusTrader.'
                   : 'Welcome back.'}
               </p>
             </div>
@@ -370,7 +370,7 @@ function SignInPageContent() {
                   className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-950 outline-none transition focus:border-blue-500 dark:border-slate-800 dark:bg-slate-950 dark:text-white"
                   aria-describedby="phone-format"
                   />
-                  <span id="phone-format" className="mt-1 block text-xs text-slate-500">Optional. If added, this WhatsApp number appears automatically on your profile.</span>
+                  <span id="phone-format" className="mt-1 block text-xs text-slate-500">Optional. CampusTrader uses this number for supplier follow-up. It is not shown publicly.</span>
               </label>
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
                 Email

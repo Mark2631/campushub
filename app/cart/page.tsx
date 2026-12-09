@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, Minus, Package, Plus, ShoppingCart, Trash2 } from 'lucide-react';
@@ -12,11 +12,23 @@ import { readCart, writeCart, type CartItem } from '../../lib/cart';
 
 const kes = (value: number) => `KSh ${value.toLocaleString('en-KE')}`;
 
+type EnquiryItem = {
+  listing_id: string;
+  title: string;
+  category: string;
+  condition: string;
+  quantity: number;
+  unit_price: number | null;
+  line_total: number | null;
+};
+
 export default function CartPage() {
   const { user, loading } = useUser();
   const [items, setItems] = useState<CartItem[]>([]);
   const [enquiryError, setEnquiryError] = useState('');
   const [submittingEnquiry, setSubmittingEnquiry] = useState(false);
+  const submittingRef = useRef(false);
+  const idempotencyKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     const sync = () => setItems(readCart());
@@ -35,52 +47,60 @@ export default function CartPage() {
   const update = (next: CartItem[]) => {
     setItems(next);
     writeCart(next);
+    idempotencyKeyRef.current = null;
   };
 
   async function continueInWhatsApp() {
-    if (!user || items.length === 0 || submittingEnquiry) return;
+    if (!user || items.length === 0 || submittingRef.current) return;
+    submittingRef.current = true;
     setSubmittingEnquiry(true);
     setEnquiryError('');
-    const enquiryItems = items.map((item) => ({
-      listing_id: item.id, title: item.title, category: item.category, condition: item.condition,
-      quantity: item.quantity, unit_price: item.price && item.price > 0 ? item.price : null,
-      line_total: item.price && item.price > 0 ? item.price * item.quantity : null,
-    }));
+    const idempotencyKey = idempotencyKeyRef.current ?? globalThis.crypto.randomUUID();
+    idempotencyKeyRef.current = idempotencyKey;
+
     try {
-      const { data: enquiry, error } = await supabase.from('whatsapp_order_enquiries').insert({
-        user_id: user.id,
-        idempotency_key: globalThis.crypto.randomUUID(),
-        items: enquiryItems,
-        item_count: items.reduce((sum, item) => sum + item.quantity, 0),
-        displayed_subtotal: total,
-        currency: 'KES',
-      }).select('id').single();
-      if (error || !enquiry?.id) {
+      const { data, error } = await supabase.rpc('create_whatsapp_order_enquiry', {
+        p_idempotency_key: idempotencyKey,
+        p_items: items.map((item) => ({ listing_id: item.id, quantity: item.quantity })),
+      });
+      const enquiry = Array.isArray(data) ? data[0] : data;
+      const canonicalItems = (enquiry?.items || []) as EnquiryItem[];
+      const canonicalSubtotal = Number(enquiry?.displayed_subtotal ?? 0);
+
+      if (error || !enquiry?.id || canonicalItems.length === 0) {
         console.error('Could not save WhatsApp order enquiry:', error);
-        setEnquiryError('We could not save your enquiry. Please try again before opening WhatsApp.');
+        setEnquiryError('We could not save your enquiry. Please check that the items are still available and try again.');
+        submittingRef.current = false;
         setSubmittingEnquiry(false);
         return;
       }
+
       const reference = 'CT-' + String(enquiry.id).slice(0, 8).toUpperCase();
-      const lines = items.map((item, index) => {
-        const unitPrice = item.price && item.price > 0 ? kes(item.price) : 'Price to be confirmed';
-        const lineTotal = item.price && item.price > 0 ? kes(item.price * item.quantity) : 'To be confirmed';
+      const lines = canonicalItems.map((item, index) => {
+        const unitPrice = item.unit_price && item.unit_price > 0 ? kes(item.unit_price) : 'Price to be confirmed';
+        const lineTotal = item.line_total != null ? kes(item.line_total) : 'To be confirmed';
         return (index + 1) + '. ' + item.title + '\n   Quantity: ' + item.quantity + '\n   Unit price: ' + unitPrice + '\n   Line total: ' + lineTotal;
       });
       const message = [
         'Hello CampusTrader. I would like to enquire about ordering these items:',
         'Enquiry reference: ' + reference, '', ...lines, '',
-        'Displayed items subtotal: ' + kes(total),
+        'Database-verified displayed subtotal: ' + kes(canonicalSubtotal),
         'Please confirm current availability, any price changes, delivery or collection options, and the final amount before I pay.',
         'I understand this WhatsApp message is an order enquiry, not a confirmed order or proof of payment.',
       ].join('\n');
+
+      writeCart([]);
+      setItems([]);
+      idempotencyKeyRef.current = null;
       window.location.assign('https://wa.me/254745706087?text=' + encodeURIComponent(message));
     } catch (error) {
       console.error('Could not save WhatsApp order enquiry:', error);
       setEnquiryError('We could not save your enquiry. Please check your connection and try again.');
+      submittingRef.current = false;
       setSubmittingEnquiry(false);
     }
   }
+
   return (
     <div className="min-h-screen bg-slate-50 pb-28 text-slate-950 dark:bg-[#020617] dark:text-white">
       <Header />
@@ -128,7 +148,7 @@ export default function CartPage() {
                       <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-white/[0.08] dark:bg-[#0b111b]">
                         <button type="button" onClick={() => update(items.map((entry) => entry.id === item.id ? { ...entry, quantity: Math.max(1, entry.quantity - 1) } : entry))} className="flex size-8 items-center justify-center rounded-lg text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-white/[0.06]" aria-label="Decrease quantity"><Minus className="size-3.5" aria-hidden="true" /></button>
                         <span className="min-w-7 text-center text-xs font-semibold tabular-nums">{item.quantity}</span>
-                        <button type="button" onClick={() => update(items.map((entry) => entry.id === item.id ? { ...entry, quantity: Math.min(10, entry.quantity + 1) } : entry))} className="flex size-8 items-center justify-center rounded-lg text-slate-600 hover:bg-white disabled:opacity-40 dark:text-slate-300 dark:hover:bg-white/[0.06]" aria-label="Increase quantity" disabled={item.quantity >= 10}><Plus className="size-3.5" aria-hidden="true" /></button>
+                        <button type="button" onClick={() => update(items.map((entry) => entry.id === item.id ? { ...entry, quantity: Math.min(10, entry.quantity + 1) } : entry))} className="flex size-8 items-center justify-center rounded-lg text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-white/[0.06]" aria-label="Increase quantity" disabled={item.quantity >= 10}><Plus className="size-3.5" aria-hidden="true" /></button>
                       </div>
                       <button type="button" onClick={() => update(items.filter((entry) => entry.id !== item.id))} className="ml-auto inline-flex items-center gap-1 text-[10px] font-semibold text-rose-600 transition hover:text-rose-700 dark:text-rose-300"><Trash2 className="size-3.5" aria-hidden="true" /> Remove</button>
                     </div>
@@ -141,8 +161,8 @@ export default function CartPage() {
               <div className="flex items-center justify-between text-sm"><span className="text-slate-500 dark:text-slate-400">Items subtotal</span><strong className="text-lg font-bold">{kes(total)}</strong></div>
               <p className="mt-2 text-[11px] leading-5 text-slate-500 dark:text-slate-400">Delivery is not included. CampusTrader will reconfirm availability, any price changes, delivery or collection, and the final amount.</p>
               {hasUnpricedItems ? <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[10px] leading-5 text-amber-800 dark:bg-amber-400/[0.07] dark:text-amber-200">Some items have no displayed price. The team will quote these in WhatsApp before you commit.</p> : null}
-              <button type="button" onClick={continueInWhatsApp} disabled={submittingEnquiry} className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white shadow-sm transition hover:brightness-110">
-                Continue in WhatsApp <ArrowRight className="size-4" aria-hidden="true" />
+              <button type="button" onClick={continueInWhatsApp} disabled={submittingEnquiry} className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-60">
+                {submittingEnquiry ? 'Saving enquiry…' : 'Continue in WhatsApp'} <ArrowRight className="size-4" aria-hidden="true" />
               </button>
               {enquiryError ? <p role="alert" className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-xs leading-5 text-rose-700 dark:bg-rose-400/[0.07] dark:text-rose-200">{enquiryError}</p> : null}
               <p className="mt-3 text-center text-[10px] leading-5 text-slate-500 dark:text-slate-500">This sends an order enquiry, not a confirmed order or payment. Your order is only confirmed after CampusTrader verifies stock and agrees the final details with you.</p>

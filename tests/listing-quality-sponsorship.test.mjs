@@ -3,17 +3,21 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('supplier submission is a WhatsApp handoff, not self-publishing', async () => {
-  const sell = await read('../app/sell/page.tsx');
+test('supplier submission is persisted privately for administrator review', async () => {
+  const [sell, migration] = await Promise.all([
+    read('../app/sell/page.tsx'),
+    read('../supabase/migrations/20261208055604_secure_supplier_submissions.sql'),
+  ]);
   assert.match(sell, /Send an item to CampusTrader/);
-  assert.match(sell, /navigator\.share/);
-  assert.match(sell, /navigator\.canShare/);
-  assert.match(sell, /files: images/);
-  assert.match(sell, /Supplier asking price/);
-  assert.match(sell, /Condition/);
-  assert.match(sell, /Send to CampusTrader/);
-  assert.match(sell, /wa\.me\/254745706087/);
-  assert.doesNotMatch(sell, /insertListing|updateListing|stockConfirmed|priceConfirmed|Supplier confirmation/);
+  assert.match(sell, /from\('supplier_submissions'\)\.insert/);
+  assert.match(sell, /from\('supplier-submissions'\)/);
+  assert.match(sell, /Supplier asking price|Your asking price/);
+  assert.match(sell, /Submit for review/);
+  assert.match(sell, /Sign in to submit an item/);
+  assert.doesNotMatch(sell, /navigator\.share|wa\.me\/254745706087/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.supplier_submissions/i);
+  assert.match(migration, /public\.is_admin\(\)/i);
+  assert.match(migration, /public\s*=\s*false/i);
 });
 
 test('sponsored label is the only image overlay and condition is in product details', async () => {
@@ -26,7 +30,7 @@ test('sponsored label is the only image overlay and condition is in product deta
 
 test('sponsored placements remain admin-controlled and time-limited', async () => {
   const [migration, manager] = await Promise.all([
-    read('../supabase/migrations/20261130120000_marketplace_listing_quality_sponsorship.sql'),
+    read('../supabase/migrations/20261130120536_marketplace_listing_quality_sponsorship_20261130.sql'),
     read('../components/SponsoredListingManager.tsx'),
   ]);
   assert.match(migration, /ADD COLUMN IF NOT EXISTS is_sponsored boolean NOT NULL DEFAULT false/);

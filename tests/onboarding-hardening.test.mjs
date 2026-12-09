@@ -4,11 +4,15 @@ import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('legacy business creation derives a missing institution from the authenticated active account', async () => {
-  const sql = await read('../supabase/migrations/20261027150100_business_institution_compatibility_20261027.sql');
-  assert.match(sql, /IF NEW\.institution_id IS NULL THEN[\s\S]*?NEW\.institution_id := private\.current_active_institution_id\(\)/);
-  assert.match(sql, /NEW\.owner_id <> auth\.uid\(\)/);
-  assert.match(sql, /USING ERRCODE = '42501'/);
+test('business profile creation derives institution identity from the authenticated account', async () => {
+  const source = await read('../lib/profiles.ts');
+  const start = source.indexOf('export async function createBusinessProfile(');
+  const end = source.indexOf('export async function getBusinessProfiles(', start);
+  assert.ok(start >= 0 && end > start);
+  const fn = source.slice(start, end);
+  assert.match(fn, /getInstitutionIdForUser\(userId\)/);
+  assert.match(fn, /institution_id: institutionId/);
+  assert.doesNotMatch(fn, /institution_id:\s*business\./);
 });
 
 test('business creation handles request failures and validates required fields', async () => {

@@ -139,24 +139,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
 
     const syncAdmin = async (userToSync: User | null) => {
-      if (!userToSync?.email) {
+      if (!userToSync?.id) {
         setIsAdmin(false);
         setAdminLoading(false);
         return;
       }
 
       setAdminLoading(true);
-      const { isAdmin: nextIsAdmin, error } = await checkIsAdmin(userToSync.email);
-      if (error) {
-        console.error('Admin sync error:', error);
-      }
+      const { isAdmin: nextIsAdmin, error } = await checkIsAdmin();
+      if (error) console.error('Admin sync error:', error);
 
-      // Auto-verify admin profile on login
-      if (nextIsAdmin && userToSync.id) {
-        const { error: verifyError } = await autoVerifyAdminProfile(userToSync.id, userToSync.email);
-        if (verifyError) {
-          console.error('Admin profile auto-verify error:', verifyError);
-        }
+      if (nextIsAdmin) {
+        const { error: verifyError } = await autoVerifyAdminProfile(userToSync.id);
+        if (verifyError) console.error('Admin profile sync error:', verifyError);
       }
 
       if (isMounted) {
@@ -178,36 +173,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
 
     const initAuth = async () => {
-      if (typeof window !== 'undefined') {
-        const params = new URLSearchParams(window.location.search);
-        const accessToken = params.get('access_token');
-        const refreshToken = params.get('refresh_token');
-        const authCallback = params.get('auth_callback');
-
-        if (authCallback === 'success' && accessToken && refreshToken) {
-          const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
-            access_token: accessToken,
-            refresh_token: refreshToken,
-          });
-
-          if (sessionError) {
-            console.error('Auth callback session error:', sessionError);
-          }
-
-          const cleanUrl = `${window.location.origin}${window.location.pathname}`;
-          window.history.replaceState({}, '', cleanUrl);
-
-          if (sessionData.session && isMounted) {
-            setSession(sessionData.session);
-            setLoading(false);
-            void syncProfile(sessionData.session.user);
-            void syncAdmin(sessionData.session.user);
-            void syncNotifications(sessionData.session.user);
-            return;
-          }
-        }
-      }
-
       const { data, error } = await withAuthTimeout(
         supabase.auth.getSession(),
         { data: { session: null }, error: null },
@@ -215,8 +180,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       );
       if (!isMounted) return;
 
-      if (error) {
-        console.error('Auth session error:', error);
+      if (error) console.error('Auth session error:', error);
+
+      if (typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('auth_callback')) {
+          url.searchParams.delete('auth_callback');
+          window.history.replaceState({}, '', url.toString());
+        }
       }
 
       setSession(data.session ?? null);

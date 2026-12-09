@@ -139,3 +139,4 @@ COMMENT ON TABLE public.delivery_service_requests IS
   'Manual delivery coordination requests. No payment, rider booking, or dispatch is performed automatically.';
 COMMENT ON COLUMN public.businesses.delivery_available IS
   'Business can accept a request for CampusTrader to manually coordinate delivery. Does not imply an automatic booking.';
+

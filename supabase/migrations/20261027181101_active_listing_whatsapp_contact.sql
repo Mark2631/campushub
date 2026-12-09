@@ -20,3 +20,4 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.get_listing_seller_whatsapp(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_listing_seller_whatsapp(uuid) TO anon, authenticated;
+

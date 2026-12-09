@@ -14,63 +14,55 @@ test('product cards no longer expose seller verification or account badges', asy
   assert.ok(!detail.includes('>Admin<'));
 });
 
-test('admin dashboard waits for authorization and denies non-admin sessions', async () => {
+test('administrator access is checked through the verified Auth user-ID RPC', async () => {
   const [page, auth] = await Promise.all([
     read('../app/admin/page.tsx'),
     read('../lib/admins.ts'),
   ]);
   assert.match(page, /if \(userLoading \|\| adminLoading\)/);
   assert.match(page, /if \(!isAdmin\)/);
-  assert.match(auth, /\.from\('admins'\)/);
-  assert.match(auth, /\.eq\('email', normalizedEmail\)/);
+  assert.match(auth, /supabase\.rpc\('is_admin'\)/);
+  assert.doesNotMatch(auth, /\.from\('admins'\)[\s\S]*?\.eq\('email'/);
 });
 
-test('buyer and seller order actions use backend-authoritative RPCs', async () => {
-  const orders = await read('../lib/orders.ts');
-  for (const rpc of [
-    'create_marketplace_order',
-    'buyer_confirm_order_receipt',
-    'seller_accept_marketplace_order',
-    'seller_decline_marketplace_order',
-    'cancel_marketplace_order',
-    'open_order_dispute',
-  ]) {
-    assert.ok(orders.includes(rpc), `Expected order workflow RPC: ${rpc}`);
-  }
-  assert.match(orders, /p_idempotency_key: input\.idempotencyKey/);
-  assert.match(orders, /p_payment_option: input\.paymentPreference === 'protected' \? 'CAMPUS_TRADER_PROTECTED' : 'DIRECT'/);
-});
-
-test('admin escrow controls separate dispute decisions from real money movement', async () => {
-  const [desk, orders] = await Promise.all([
-    read('../components/AdminTransactionDesk.tsx'),
-    read('../lib/orders.ts'),
+test('customer checkout and direct buyer-seller messaging are disabled for the enquiry-led release', async () => {
+  const [orderRoute, messages, conversation, sql] = await Promise.all([
+    read('../app/orders/new/page.tsx'),
+    read('../app/messages/page.tsx'),
+    read('../app/messages/[id]/page.tsx'),
+    read('../supabase/migrations/20261208061720_retire_unreleased_checkout_and_fulfilment_rpcs.sql'),
   ]);
-  assert.match(desk, /adminResolveOrderDispute\(dispute\.id, disputeDecision, disputeNote\.trim\(\)\)/);
-  assert.match(desk, /does not send a refund or payout/);
-  assert.match(desk, /admin_record_manual_payout/);
-  assert.match(desk, /adminRecordManualRefund/);
-  assert.match(orders, /admin_resolve_order_dispute/);
-  assert.match(orders, /admin_record_manual_refund/);
+  assert.match(orderRoute, /redirect\('\/cart'\)/);
+  assert.match(messages, /redirect\('\/orders'\)/);
+  assert.match(conversation, /redirect\('\/orders'\)/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.create_marketplace_order/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.request_order_payment/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.seller_accept_marketplace_order/i);
 });
 
-test('admin delivery assignment requires rider details and an auditable operator note', async () => {
-  const desk = await read('../components/AdminTransactionDesk.tsx');
-  assert.match(desk, /if \(!operatorNote\)/);
-  assert.match(desk, /if \(requiresRider && \(!riderName \|\| !riderPhone\)\)/);
-  assert.match(desk, /normalizeKenyanPhone\(rawRiderPhone\)/);
-  assert.match(desk, /adminUpdateManualDelivery\(/);
-  assert.match(desk, /deliveryState: draft\.deliveryState/);
-});
-
-test('service-delivery requests remain separate from checkout and are institution-scoped', async () => {
-  const [button, sql] = await Promise.all([
-    read('../components/DeliveryRequestButton.tsx'),
-    read('../supabase/migrations/20261027103500_business_delivery_requests_20261027.sql'),
+test('admin dashboard no longer exposes escrow and rider operations', async () => {
+  const [page, sql] = await Promise.all([
+    read('../app/admin/page.tsx'),
+    read('../supabase/migrations/20261208061759_retire_legacy_admin_payment_and_rider_rpcs.sql'),
   ]);
-  assert.match(button, /\.from\('delivery_service_requests'\)/);
-  assert.match(button, /No rider has been booked and no payment has been made/);
-  assert.match(sql, /requester_id = \(SELECT auth\.uid\(\)\)/i);
-  assert.match(sql, /private\.current_active_institution_id\(\)/i);
-  assert.match(sql, /COALESCE\(public\.is_admin\(\), false\)/i);
+  assert.match(page, /\['overview', 'users', 'businesses', 'listings', 'verifications', 'reports', 'communities'\]/);
+  assert.match(page, /href="\/admin\/enquiries"/);
+  assert.match(page, /href="\/admin\/suppliers"/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.admin_record_manual_payout/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.admin_verify_manual_payment/i);
+});
+
+test('supplier review and customer enquiry queues expose the information needed for manual operations', async () => {
+  const [suppliers, enquiries] = await Promise.all([
+    read('../app/admin/suppliers/page.tsx'),
+    read('../app/admin/enquiries/page.tsx'),
+  ]);
+  assert.match(suppliers, /contact_phone/);
+  assert.match(suppliers, /customerPrice/);
+  assert.match(suppliers, /createSignedUrl/);
+  assert.match(suppliers, /Approval does not automatically publish/);
+  assert.match(enquiries, /profiles/);
+  assert.match(enquiries, /phone_number/);
+  assert.match(enquiries, /Internal note/);
+  assert.match(enquiries, /Mark contacted/);
 });

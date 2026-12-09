@@ -1,169 +1,106 @@
 # CampusTrader
 
-CampusTrader is a MUST-focused campus marketplace for Meru University of Science and Technology students and nearby businesses. It helps students discover local deals, list items and services, post requests, message safely, and follow official campus communities.
+CampusTrader is a managed campus marketplace for MUST students. Students browse a curated catalogue; suppliers submit products to CampusTrader; the CampusTrader team reviews supplier details, confirms availability, sets the customer price and coordinates fulfilment.
 
-The current launch scope is intentionally narrow: CampusTrader is for MUST first. Multi-campus expansion and payments are planned for later, but they are not active in this build.
+CampusTrader is not intended to be a direct buyer-to-seller classifieds platform. Supplier contact details and submission photos are private to the supplier and authorized administrators.
 
-## Product Focus
+## Current customer workflow
 
-- Default campus: `MUST`
-- Audience: MUST students, student sellers, nearby businesses, and marketplace admins
-- Core promise: find campus deals you can inspect before paying
-- Safety stance: meet in public, inspect first, avoid advance payments, and keep early conversation in-app
+1. Browse the catalogue without creating an account.
+2. Sign in when adding items to a cart and sending an enquiry.
+3. CampusTrader stores the enquiry and recalculates item snapshots and displayed prices from active listings in the database.
+4. The customer is taken to WhatsApp with an enquiry reference and the verified item snapshot.
+5. CampusTrader confirms stock, final price, delivery or collection details manually before an order is accepted.
 
-## Main Features
+A WhatsApp message or saved enquiry is **not** a confirmed order, proof of payment or delivery booking. M-Pesa STK Push, protected checkout, escrow and automated order tracking are not active in this release.
 
-- Home discovery with search, category filters, safety messaging, and a clear account CTA for guests.
-- Sell tab with three focused sections: sell an item/service, post a request, and a short selling guide.
-- Requests inside the Sell tab so buyers can post what they are looking for without cluttering Home.
-- Profile as a clean identity and marketplace summary page, with settings moved into a focused modal.
-- Persistent profile photos through the public `profile-media` bucket and `profiles.avatar_url`.
-- Messages with the other user's identity, listing context, unread counts, and clean guest prompts.
-- MUST Communities with official groups, useful links, group posting modes, comments, reactions, and admin moderation.
-- Admin dashboard for verification, reports, listing moderation, business review, business post payment review, complaints, admin invites, and community management.
-- Manual business post review: businesses pay KSh 60 to Till `6362615` (`Newton Mwangi`), then admins approve the post before it goes live.
-- PWA metadata, app icons, favicon, Apple touch icon, and Open Graph preview assets.
+## Supplier workflow
 
-## Communities
+1. A supplier signs in and submits product details, an asking price, contact number and product photos through `/sell`.
+2. The submission and photos are stored privately.
+3. An administrator reviews the details, sets the customer price and records an approval or rejection.
+4. Approval means the item is ready for catalogue creation. It does not automatically publish a listing; an administrator still creates and checks the public listing.
 
-Communities are official MUST groups. Admins create and manage the groups, but each group has a posting mode:
+Administrator routes:
+- `/admin` — moderation and platform administration
+- `/admin/enquiries` — saved WhatsApp enquiries and customer follow-up
+- `/admin/suppliers` — supplier intake and review
 
-- `everyone`: signed-in users can create group posts, comment, and react.
-- `admin_only`: admins create official posts; signed-in users can still comment and react.
+Customer route:
+- `/orders` — enquiry history, not a confirmed-order tracker
 
-Default communities:
+## Security model
 
-- MUST Marketplace Updates
-- Campus Deals
-- Lost & Found
-- Services Around Campus
-- School Updates & Useful Links
+- Supabase Auth sessions use `@supabase/ssr` cookie storage and a server-side PKCE callback. Access and refresh tokens must never be added to redirect URLs.
+- Administrator membership is bound to `auth.users.id` in `public.admins.user_id`. `public.is_admin()` checks the current Auth user ID and requires a confirmed email.
+- Admin role changes go through `public.admin_set_user_role`, which validates the caller and the target user's confirmed Auth email.
+- Row Level Security is enabled on application data. Anonymous access is limited to intentionally public catalogue projections and public media.
+- Enquiry items and prices are canonicalized by a database trigger/RPC. Customers cannot insert enquiry status or administrator notes.
+- Supplier submissions and their images are private and scoped to the supplier and administrators.
 
-Admins can create communities, choose posting mode, publish and pin posts, upload media, archive communities, hide posts, and moderate comments. Guests can view active communities and posts. Guests are prompted to create a free account before following, posting, commenting, or reacting.
+### Storage buckets
 
-## Useful MUST Links
+| Bucket | Visibility | Purpose |
+|---|---|---|
+| `listing-media` | Public | Approved catalogue images and videos |
+| `profile-media` | Public | Profile avatars |
+| `community-media` | Public | Community images |
+| `verification-media` | Private | Identity and verification documents |
+| `supplier-submissions` | Private | Unpublished supplier product photos |
+| `order-dispute-evidence` | Private | Dispute evidence |
 
-The Community tab includes quick links for:
+Never place identity documents, private supplier photos or dispute evidence in a public bucket.
 
-- MUST official website
-- MUST student portal
-- MUST service center
-- MUST library
-- MUST LMS / eLearning
-- Okoa Sem
-- Studocu
-- Nation
-- Tuko
+## Supabase migrations
 
-External links open in a new tab with `rel="noopener noreferrer"`.
+The authoritative database history is `supabase/migrations/`. The repository contains the 48 migrations recorded in the connected production project's `supabase_migrations.schema_migrations` ledger as of 8 December 2026, with their recorded SQL statements.
 
-## Security Model
+All standalone SQL scripts under `supabase/` are disabled historical artifacts. **Do not execute them.** They may contain obsolete policies or settings that conflict with the current database.
 
-Client code never assumes user input is safe. Form fields, UUIDs, enum-like values, and uploads are validated before Supabase calls. User-facing errors stay clean, while technical details are logged with `console.error`.
+See [Supabase migration and recovery notes](docs/SUPABASE_MIGRATIONS.md) before making database changes. Do not reset or replay migrations against production. A clean-room rebuild must first be tested against a separate staging project and compared with the live schema.
 
-Important rules:
+## Environment variables
 
-- Service role keys must never be exposed in the client.
-- Normal users cannot perform admin actions.
-- Admin actions check the `admins` table.
-- Users can only update their own profile, listings, messages, and membership actions.
-- Listings are hidden or marked sold instead of hard-deleted from client flows.
-- Uploads validate file type and size before storage writes.
-- Raw Supabase errors should not be rendered to users.
-
-## Supabase Setup
-
-Required environment variables:
+Required:
 
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your_supabase_publishable_key
-# or continue using the common public anon key name:
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_project_anon_key
 ```
 
-For Google OAuth, configure the Supabase provider and your Google Cloud consent screen:
-- Add the CampusTrader app name, logo, and authorized domains.
-- Add the redirect URI exactly as `https://<your-app-domain>/auth/callback`.
-- Confirm the OAuth consent screen is published for external access.
+The legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` name is also supported where already configured.
 
-Required public storage buckets:
-
-- `listing-media`
-- `profile-media`
-- `verification-media`
-- `community-media`
-
-Run the SQL in Supabase after the core policy scripts:
+For Google OAuth, configure the Supabase provider and allow the exact callback URL:
 
 ```text
-supabase/final-required-policies.sql
-supabase/must-community-launch.sql
-supabase/final-launch-polish.sql
+https://<your-app-domain>/auth/callback
 ```
 
-`supabase/must-community-launch.sql` creates or aligns the community tables, seeds official MUST communities, adds campus defaults where safe, creates the `community-media` bucket, and adds RLS policies for guests, authenticated users, and admins.
-
-`supabase/final-launch-polish.sql` adds the final launch columns and policies for email trust status, business post payment review, conversation hiding, public marketplace seller views, community posting mode enforcement, admin invites, and community media uploads.
-
-Auth note: if Supabase Auth email confirmation is enabled, users must confirm through the email link before password sign-in succeeds. If you want users to access the app before email confirmation, disable "Confirm email" in Supabase Auth settings; the app will still record `profiles.email_verified` when Supabase marks the email as confirmed.
-
-## Local Development
-
-Install dependencies:
+## Local development
 
 ```bash
 npm install
-```
-
-Start the app:
-
-```bash
 npm run dev
 ```
 
-Open:
+Open `http://localhost:3000`.
 
-```text
-http://localhost:3000
-```
-
-## Build Checks
-
-Before launch, run:
+Before submitting a change:
 
 ```bash
-npm run build
+npm run lint
 npx tsc --noEmit
+npm run build
+node --test tests/*.test.mjs
 ```
 
-Manual smoke checks:
+## Known release limitations
 
-- Home loads and shows listings or a polished empty state.
-- Services category works.
-- Sell opens directly to the listing form.
-- Requests are inside Sell.
-- Profile is clean and Settings holds secondary actions.
-- Verified users do not see repeated verification forms.
-- Profile photo persists after upload and refresh.
-- Messages show the other user's avatar/name and listing context.
-- Community groups load, open cleanly, and respect posting mode.
-- Signed-in users can post in open communities; admins can remove posts.
-- Admin can create communities, upload cover images, and moderate posts.
-- Business posts stay pending until payment review is approved.
-- Guests can view communities but must sign in to participate.
-- PWA icons and Open Graph image use the current logo.
+- WhatsApp enquiries are manually confirmed by CampusTrader.
+- No automated payment verification, escrow, STK Push or money movement is active.
+- There is no inventory reservation; administrators must reconfirm stock.
+- Delivery fees and fulfilment details are agreed manually.
+- Supplier approval does not auto-publish a listing.
+- The existing codebase still contains legacy peer-to-peer messaging, order and delivery components; they must not be treated as supported customer workflows until explicitly re-enabled and audited.
 
-## Deployment Notes
-
-- Add the Supabase environment variables to the deployment platform.
-- Add the deployed URL to Supabase Auth redirect URLs.
-- Confirm storage buckets and policies exist.
-- Confirm the `admins` table contains the approved admin email addresses.
-- Confirm the Open Graph image and app icons are reachable from production URLs.
-
-## Not Active Yet
-
-Full checkout, escrow, protected payments, and M-Pesa STK Push are not active yet. This build only includes manual business-post payment review for KSh 60 posts. Future monetization work may include business verification fees, boosted listings, featured business cards, vendor subscriptions, urgent request boosts, sponsored category/community placements, protected payments, escrow, M-Pesa STK Push, and premium seller badges.
-
-Multi-university expansion is also not active yet. The code and schema are prepared around the `campus` default, but users do not choose campuses in the current MUST launch.
+Production domain: https://campus-trader.vercel.app

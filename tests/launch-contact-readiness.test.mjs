@@ -3,15 +3,15 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const read = async (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('supplier submission packages listing details and selected images for WhatsApp handoff', async () => {
+test('supplier submission stores details and photos privately for review', async () => {
   const sell = await read('../app/sell/page.tsx');
-  assert.match(sell, /CAMPUS_TRADER_WHATSAPP|wa\.me\/254745706087/);
-  assert.match(sell, /navigator\.share/);
-  assert.match(sell, /navigator\.canShare/);
-  assert.match(sell, /files: images/);
-  assert.match(sell, /Supplier asking price/);
-  assert.match(sell, /Please review the item/);
-  assert.doesNotMatch(sell, /insertListing|updateListing/);
+  assert.match(sell, /from\('supplier_submissions'\)\.insert/);
+  assert.match(sell, /from\('supplier-submissions'\)/);
+  assert.match(sell, /Supplier asking price|Your asking price/);
+  assert.match(sell, /contactPhone/);
+  assert.match(sell, /review the item and contact you/);
+  assert.match(sell, /Sign in to submit an item/);
+  assert.doesNotMatch(sell, /navigator\.share|wa\.me\/254745706087/);
 });
 
 test('managed product details replace direct seller messaging with add to cart', async () => {
@@ -23,12 +23,13 @@ test('managed product details replace direct seller messaging with add to cart',
   assert.match(button, /signin\?next=/);
 });
 
-test('guest users can browse and submit products but cart requires an account', async () => {
+test('guest users can browse while supplier submissions and cart require an account', async () => {
   const sell = await read('../app/sell/page.tsx');
   const header = await read('../components/Header.tsx');
   const nav = await read('../components/BottomNav.tsx');
   const cart = await read('../app/cart/page.tsx');
-  assert.doesNotMatch(sell, /useUser|Sign in to post|AuthPromptModal/);
+  assert.match(sell, /useUser/);
+  assert.match(sell, /Sign in to submit an item/);
   assert.ok(header.includes('href="/cart"'));
   assert.match(header, /aria-label="Shopping cart"/);
   assert.doesNotMatch(nav, /label: 'Cart'/);

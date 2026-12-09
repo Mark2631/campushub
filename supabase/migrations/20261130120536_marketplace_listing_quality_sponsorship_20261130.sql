@@ -9,7 +9,6 @@ ALTER TABLE public.listings
   ADD COLUMN IF NOT EXISTS is_sponsored boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS sponsored_until timestamptz;
 
--- Existing records use their last edit time as the initial freshness baseline.
 UPDATE public.listings
 SET last_stock_confirmed_at = COALESCE(updated_at, created_at)
 WHERE last_stock_confirmed_at IS NULL;
@@ -18,7 +17,6 @@ CREATE INDEX IF NOT EXISTS listings_active_sponsored_until_idx
   ON public.listings (sponsored_until)
   WHERE status = 'active' AND is_sponsored = true;
 
--- Sellers may update their listing details, but cannot self-award paid placement.
 CREATE OR REPLACE FUNCTION public.guard_listing_sponsorship_fields()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -41,8 +39,6 @@ CREATE TRIGGER guard_listing_sponsorship_fields
   FOR EACH ROW
   EXECUTE FUNCTION public.guard_listing_sponsorship_fields();
 
--- Admins can start or end a fixed-duration sponsored placement without
--- exposing a client-side update path for paid placement fields.
 CREATE OR REPLACE FUNCTION public.admin_set_listing_sponsorship(
   p_listing_id uuid,
   p_duration_days integer

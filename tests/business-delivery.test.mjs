@@ -28,7 +28,7 @@ test('new business profile UI has an explicit delivery opt-in with no automatic 
 test('public listing enrichment exposes only the business delivery flag needed by the listing page', async () => {
   const [listings, view] = await Promise.all([
     read('../lib/listings.ts'),
-    read('../supabase/migrations/20261027103500_business_delivery_requests_20261027.sql'),
+    read('../supabase/migrations/20261027142907_business_delivery_requests_20261027.sql'),
   ]);
   assert.match(listings, /businessDeliveryAvailable: Boolean\(business\?\.delivery_available\)/);
   assert.match(listings, /marketplace_businesses'[\s\S]*?delivery_available/);
@@ -37,7 +37,7 @@ test('public listing enrichment exposes only the business delivery flag needed b
 
 test('manual delivery requests are separately stored and protected by institution-scoped RLS', async () => {
   const [sql, button, adminQueue, adminPage] = await Promise.all([
-    read('../supabase/migrations/20261027103500_business_delivery_requests_20261027.sql'),
+    read('../supabase/migrations/20261027142907_business_delivery_requests_20261027.sql'),
     read('../components/DeliveryRequestButton.tsx'),
     read('../components/ManualDeliveryRequests.tsx'),
     read('../app/admin/page.tsx'),
@@ -51,7 +51,7 @@ test('manual delivery requests are separately stored and protected by institutio
   assert.match(adminQueue, /Private coordination notes/);
   assert.match(sql, /delivery_service_request_admin_notes_admin_select/);
   assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS public.delivery_service_request_admin_notes'));
-  assert.match(adminPage, /tab === 'service-delivery' && <ManualDeliveryRequests \/>/);
+  assert.doesNotMatch(adminPage, /tab === 'service-delivery' && <ManualDeliveryRequests \/>/);
 });
 
 test('manual delivery requests never call checkout or M-Pesa payment code', async () => {

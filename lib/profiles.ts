@@ -1,6 +1,6 @@
 import { User } from '@supabase/supabase-js';
 import { supabase } from './supabase';
-import { safeFileName, storageBuckets, uploadPublicFile, validateUploadFile } from './storage';
+import { safeFileName, storageBuckets, uploadPrivateFile, uploadPublicFile, validateUploadFile } from './storage';
 import { DEFAULT_CAMPUS, GENERIC_ERROR, UPLOAD_ERROR, cleanMultilineText, cleanText, isAllowedValue, isValidUuid, normalizeInstitution } from './validation';
 import { getInstitutionIdForCode, getInstitutionIdForUser } from './institutions';
 
@@ -137,7 +137,6 @@ export async function ensureProfile(user: User) {
     };
   }
 
-  const isKnownAdminEmail = user.email?.toLowerCase() === 'mwanginewton107@gmail.com';
   const payload: Record<string, unknown> = {
     id: user.id,
     email: user.email || null,
@@ -146,17 +145,6 @@ export async function ensureProfile(user: User) {
     campus: institutionCode,
     institution_id: institutionId,
   };
-
-  // The database remains the source of truth for admin membership. These
-  // values are included only for the existing bootstrap admin; trigger-level
-  // admin verification rejects equivalent attempts by ordinary users.
-  if (isKnownAdminEmail) {
-    payload.role = 'admin';
-    payload.verification_status = 'verified';
-    payload.badge_type = 'admin';
-    payload.account_status = 'active';
-    payload.email_verified = Boolean(user.email_confirmed_at);
-  }
 
   const { data, error } = await safeUpsert('profiles', payload);
   if (error) {
@@ -319,24 +307,24 @@ export async function saveProfilePhone(userId: string, phoneNumber: string) {
 
 export async function uploadVerificationDocument(userId: string, file: File) {
   if (!isValidUuid(userId)) {
-    return { publicUrl: null, error: GENERIC_ERROR };
+    return { path: null, error: GENERIC_ERROR };
   }
 
   const validationError = validateUploadFile(file, 'verification-document', 8 * 1024 * 1024);
   if (validationError) {
-    return { publicUrl: null, error: validationError };
+    return { path: null, error: validationError };
   }
 
-  const { publicUrl, error } = await uploadPublicFile(storageBuckets.verificationMedia, userId, file, {
+  const { path, error } = await uploadPrivateFile(storageBuckets.verificationMedia, userId, file, {
     timeoutMs: 25000,
     upsert: false,
   });
 
-  if (error || !publicUrl) {
-    return { publicUrl: null, error: UPLOAD_ERROR };
+  if (error || !path) {
+    return { path: null, error: UPLOAD_ERROR };
   }
 
-  return { publicUrl, error: null };
+  return { path, error: null };
 }
 
 export async function createBusinessProfile(userId: string, business: {

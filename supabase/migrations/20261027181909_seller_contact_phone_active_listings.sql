@@ -10,3 +10,4 @@ SELECT p.id, p.full_name, p.avatar_url,
   p.badge_type, p.verification_status, p.created_at
 FROM public.profiles p
 WHERE COALESCE(p.account_status, 'active'::text) = 'active'::text;
+

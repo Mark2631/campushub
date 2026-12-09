@@ -10,7 +10,7 @@ import AuthPromptModal from './AuthPromptModal';
 const navItems = [
   { href: '/', label: 'Home', Icon: Home },
   { href: '/explore', label: 'Categories', Icon: LayoutGrid },
-  { href: '/orders', label: 'Orders', Icon: PackageCheck },
+  { href: '/orders', label: 'Enquiries', Icon: PackageCheck },
   { href: '/saved', label: 'Wishlist', Icon: Heart },
   { href: '/profile', label: 'Profile', Icon: UserRound },
 ];
