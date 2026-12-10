@@ -16,7 +16,7 @@ test('business profile creation derives institution identity from the authentica
 });
 
 test('business creation handles request failures and validates required fields', async () => {
-  const profile = await read('../app/profile/page.tsx');
+  const profile = await read('../app/settings/page.tsx');
   assert.match(profile, /Business profile request failed/);
   assert.match(profile, /placeholder="Business name" maxLength=\{120\} required/);
   assert.match(profile, /placeholder="Location" maxLength=\{120\} required/);
