@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, LayoutGrid, PackageCheck, Heart, UserRound } from 'lucide-react';
+import { Home, LayoutGrid, PlusCircle, Heart, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import useUser from '../hooks/useUser';
 import AuthPromptModal from './AuthPromptModal';
@@ -10,7 +10,7 @@ import AuthPromptModal from './AuthPromptModal';
 const navItems = [
   { href: '/', label: 'Home', Icon: Home },
   { href: '/explore', label: 'Categories', Icon: LayoutGrid },
-  { href: '/orders', label: 'Enquiries', Icon: PackageCheck },
+  { href: '/sell', label: 'Sell', Icon: PlusCircle },
   { href: '/saved', label: 'Wishlist', Icon: Heart },
   { href: '/profile', label: 'Profile', Icon: UserRound },
 ];

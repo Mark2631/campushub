@@ -36,7 +36,7 @@ test('guest users can browse while supplier submissions and cart require an acco
   assert.match(cart, /Sign in or create a free account/);
 });
 test('verification file selection is displayed and not reset on selection', async () => {
-  const profile = await read('../app/profile/page.tsx');
+  const profile = await read('../app/settings/page.tsx');
   const handler = profile.split('const handleDocumentChange =')[1]?.split('const handleVerificationSubmit =')[0] || '';
   assert.equal(handler.includes("event.currentTarget.value = ''"), false);
   assert.match(profile, /documentFiles\.length > 0/);

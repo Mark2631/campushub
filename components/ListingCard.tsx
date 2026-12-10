@@ -36,14 +36,14 @@ export default function ListingCard({ listing, recentlyAdded = false }: { listin
         aria-label={`View listing: ${listing.title}, ${listing.price != null && listing.price > 0 ? `KSh ${listing.price.toLocaleString('en-KE')}` : 'price on request'}`}
         className="block min-w-0"
       >
-        <div className="relative aspect-square overflow-hidden bg-slate-100 dark:bg-[#0c111a]">
+        <div className="relative aspect-[4/3] overflow-hidden bg-slate-100 dark:bg-[#0c111a]">
           {firstImage && !imageFailed ? (
             <Image
               src={firstImage}
               alt={listing.title}
               fill
               quality={88}
-              sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 22vw"
+              sizes="(max-width: 640px) 50vw, 25vw"
               className="object-contain p-2.5 transition-transform duration-300 group-hover:scale-[1.035] sm:p-3"
               onError={() => setImageFailed(true)}
             />

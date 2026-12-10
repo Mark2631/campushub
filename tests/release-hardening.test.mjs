@@ -390,7 +390,7 @@ test('supplier prices and public catalogue prices are clearly distinguished', as
 
 test('Edit Profile is separated from Manage and includes identity fields', async () => {
   const [profile, profiles] = await Promise.all([
-    read('../app/profile/page.tsx'),
+    read('../app/settings/page.tsx'),
     read('../lib/profiles.ts'),
   ]);
   assert.ok(profile.includes('const [profileEditOpen, setProfileEditOpen]'));
