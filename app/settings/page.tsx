@@ -31,10 +31,10 @@ import { institutionLabel, normalizeInstitution } from '../../lib/validation';
 const businessCategories = ['Campus Services', 'Food', 'Electronics', 'Fashion', 'Books', 'Repairs', 'Other'];
 
 function statusLabel(status?: string | null) {
-  if (!status || status === 'unverified') return 'Not verified';
-  if (status === 'verified') return 'Verified account';
-  if (status === 'pending') return 'Verification under review';
-  if (status === 'rejected') return 'Verification rejected';
+  if (!status || status === 'unverified') return 'Business review pending';
+  if (status === 'verified') return 'Verified business';
+  if (status === 'pending') return 'Business under review';
+  if (status === 'rejected') return 'Business review declined';
   return status.replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
