@@ -41,6 +41,8 @@ test('personal student identity verification is not part of user onboarding or s
   assert.doesNotMatch(settings, /Student ID|National ID|submitVerificationRequest|verification-media|edit-profile-verification/);
   assert.doesNotMatch(profile, /verification_status|Verified seller|Account status/);
   assert.match(settings, /Personal accounts do not require verification/);
+  const authPrompt = await read('../components/AuthPromptModal.tsx');
+  assert.doesNotMatch(authPrompt, /save, verify|verification|verify,/i);
 });
 
 test('business verification remains available to administrators and controls the business badge', async () => {
