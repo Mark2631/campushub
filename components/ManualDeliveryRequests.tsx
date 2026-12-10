@@ -105,7 +105,7 @@ export default function ManualDeliveryRequests() {
   const updateDraft = (id: string, patch: Partial<Draft>) => {
     setDrafts((current) => ({
       ...current,
-      [id]: { ...(current[id] || { status: 'pending', admin_notes: '' }), ...patch },
+      [id]: { ...(current[id] || { status: 'pending', admin_notes: '', rider_name: '', rider_phone: '', rider_availability: 'not_assigned' }), ...patch },
     }));
   };
 
