@@ -66,7 +66,7 @@ export default function ProfilePage() {
   }
 
   if (!user) {
-    return <div className="min-h-screen bg-slate-50 pb-28 text-slate-950 dark:bg-[#020617] dark:text-white"><Header /><main className="mx-auto max-w-xl px-4 py-16"><section className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"><UserRound className="size-8 text-blue-600" /><h1 className="mt-4 text-2xl font-bold">Your account</h1><p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">Sign in to see your enquiries, account status and saved activity.</p><Link href="/signin?next=%2Fprofile" className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white">Sign in</Link></section></main><BottomNav /></div>;
+    return <div className="min-h-screen bg-slate-50 pb-28 text-slate-950 dark:bg-[#020617] dark:text-white"><Header /><main className="mx-auto max-w-xl px-4 py-16"><section className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"><UserRound className="size-8 text-blue-600" /><h1 className="mt-4 text-2xl font-bold">Your account</h1><p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">Sign in to see your enquiries and saved activity.</p><Link href="/signin?next=%2Fprofile" className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white">Sign in</Link></section></main><BottomNav /></div>;
   }
 
   return (
@@ -88,7 +88,7 @@ export default function ProfilePage() {
         <section className="grid grid-cols-2 gap-3">
           <article className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><Package className="size-5 text-blue-600" /><p className="mt-3 text-2xl font-bold tabular-nums">{activeListings}</p><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Active listings</p></article>
           <article className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><ShoppingBag className="size-5 text-blue-600" /><p className="mt-3 text-2xl font-bold tabular-nums">{enquiryCount}</p><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Recent enquiries</p></article>
-          <article className="col-span-2 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:col-span-1"><BadgeCheck className="size-5 text-blue-600" /><p className="mt-3 text-sm font-bold capitalize">{verification.replace(/_/g, ' ')}</p><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Account status</p></article>
+          
         </section>
 
         <section className="rounded-[24px] border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
