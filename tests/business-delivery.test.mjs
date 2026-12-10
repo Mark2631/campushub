@@ -19,7 +19,7 @@ test('business profile creation sends both owner identities and the protected ac
 });
 
 test('new business profile UI has an explicit delivery opt-in with no automatic booking claim', async () => {
-  const source = await read('../app/profile/page.tsx');
+  const source = await read('../app/settings/page.tsx');
   assert.match(source, /delivery_available: false/);
   assert.match(source, /Delivery can be arranged/);
   assert.match(source, /does not book a rider or take payment/);
