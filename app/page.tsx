@@ -139,7 +139,7 @@ export default function Home() {
   const [showHomeActions, setShowHomeActions] = useState(true);
 
   useEffect(() => {
-    try { setShowHomeActions(window.localStorage.getItem('campustrader-home-actions-dismissed') !== 'yes'); } catch { /* keep actions visible */ }
+    try { void Promise.resolve().then(() => setShowHomeActions(window.localStorage.getItem('campustrader-home-actions-dismissed') !== 'yes')); } catch { /* keep actions visible */ }
   }, []);
 
   useEffect(() => {
