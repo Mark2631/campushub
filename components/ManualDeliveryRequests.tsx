@@ -19,8 +19,11 @@ type DeliveryServiceRequest = {
   notes: string | null;
   status: RequestStatus;
   created_at: string;
+  assigned_rider_name: string | null;
+  assigned_rider_phone: string | null;
+  rider_availability: 'not_assigned' | 'available' | 'assigned' | 'unavailable';
 };
-type Draft = { status: RequestStatus; admin_notes: string };
+type Draft = { status: RequestStatus; admin_notes: string; rider_name: string; rider_phone: string; rider_availability: 'not_assigned' | 'available' | 'assigned' | 'unavailable' };
 
 const statuses: Array<{ value: RequestStatus; label: string }> = [
   { value: 'pending', label: 'Pending' },
@@ -49,7 +52,7 @@ export default function ManualDeliveryRequests() {
   const loadRequests = useCallback(async () => {
     const { data, error } = await supabase
       .from('delivery_service_requests')
-      .select('id, requester_role, business_id, listing_id, item_description, pickup_location, dropoff_location, contact_name, contact_phone, notes, status, created_at')
+      .select('id, requester_role, business_id, listing_id, item_description, pickup_location, dropoff_location, contact_name, contact_phone, notes, status, created_at, assigned_rider_name, assigned_rider_phone, rider_availability')
       .order('created_at', { ascending: false })
       .limit(100);
 
@@ -76,7 +79,7 @@ export default function ManualDeliveryRequests() {
       setRequests(next);
       setDrafts(Object.fromEntries(next.map((request) => [
         request.id,
-        { status: request.status, admin_notes: noteByRequest[request.id] || '' },
+        { status: request.status, admin_notes: noteByRequest[request.id] || '', rider_name: request.assigned_rider_name || '', rider_phone: request.assigned_rider_phone || '', rider_availability: request.rider_availability || 'not_assigned' },
       ])));
       if (noteLoadMessage) setMessage({ type: 'error', text: noteLoadMessage });
     }
@@ -109,12 +112,24 @@ export default function ManualDeliveryRequests() {
   const saveRequest = async (requestId: string) => {
     const draft = drafts[requestId];
     if (!draft || busyId) return;
+    const riderPhone = draft.rider_phone.trim() ? normalizeKenyanPhone(draft.rider_phone) : null;
+    if (draft.rider_phone.trim() && !riderPhone) {
+      setMessage({ type: 'error', text: 'Enter a valid Kenyan rider phone number or leave it blank.' });
+      return;
+    }
+    if (draft.status === 'rider_assigned' && (!draft.rider_name.trim() || !riderPhone)) {
+      setMessage({ type: 'error', text: 'Add the assigned rider’s name and valid phone number before marking this request as rider assigned.' });
+      return;
+    }
     setBusyId(requestId);
     setMessage(null);
     const { data, error } = await supabase
       .from('delivery_service_requests')
       .update({
         status: draft.status,
+        assigned_rider_name: draft.rider_name.trim() || null,
+        assigned_rider_phone: riderPhone,
+        rider_availability: draft.rider_availability,
         updated_at: new Date().toISOString(),
       })
       .eq('id', requestId)
@@ -138,7 +153,7 @@ export default function ManualDeliveryRequests() {
 
     setBusyId(null);
     setRequests((current) => current.map((request) => request.id === requestId
-      ? { ...request, status: data.status as RequestStatus }
+      ? { ...request, status: data.status as RequestStatus, assigned_rider_name: draft.rider_name.trim() || null, assigned_rider_phone: riderPhone, rider_availability: draft.rider_availability }
       : request));
     if (noteError) {
       console.error('Private delivery note update failed:', noteError);
@@ -180,7 +195,7 @@ export default function ManualDeliveryRequests() {
       {!loading && requests.length > 0 && visibleRequests.length === 0 ? <div className="rounded-2xl border border-dashed border-zinc-800 p-8 text-center text-sm text-zinc-400">No delivery requests match this search or queue filter.</div> : null}
       <div className="space-y-4">
         {visibleRequests.map((request) => {
-          const draft = drafts[request.id] || { status: request.status, admin_notes: '' };
+          const draft = drafts[request.id] || { status: request.status, admin_notes: '', rider_name: request.assigned_rider_name || '', rider_phone: request.assigned_rider_phone || '', rider_availability: request.rider_availability || 'not_assigned' };
           const normalizedContactPhone = normalizeKenyanPhone(request.contact_phone);
           const contactMessage = ['Hi', request.contact_name, 'this is CampusTrader following up on your delivery request for', request.item_description + '.', 'We are confirming rider availability, fee and timing.'].join(' ');
           return (
@@ -216,6 +231,15 @@ export default function ManualDeliveryRequests() {
                 </div>
               </div>
               {request.notes ? <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-zinc-300">Customer notes: {request.notes}</p> : null}
+              <section className="mt-4 rounded-xl border border-blue-500/20 bg-blue-500/[0.06] p-3">
+                <h4 className="text-sm font-bold text-blue-100">D-Delivery rider details</h4>
+                <p className="mt-1 text-xs leading-5 text-zinc-400">Enter the rider manually after checking with them. Availability is an operational update, not live GPS or automatic dispatch.</p>
+                <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                  <label className="text-xs font-semibold text-zinc-300">Rider name<input value={draft.rider_name} onChange={(event) => updateDraft(request.id, { rider_name: event.target.value })} maxLength={120} placeholder="Rider name" className="mt-1 w-full rounded-lg border border-zinc-700 bg-black px-3 py-3 text-sm font-normal text-white" /></label>
+                  <label className="text-xs font-semibold text-zinc-300">Rider phone<input value={draft.rider_phone} onChange={(event) => updateDraft(request.id, { rider_phone: event.target.value })} maxLength={20} type="tel" inputMode="tel" placeholder="07XXXXXXXX" className="mt-1 w-full rounded-lg border border-zinc-700 bg-black px-3 py-3 text-sm font-normal text-white" /></label>
+                  <label className="text-xs font-semibold text-zinc-300">Availability<select value={draft.rider_availability} onChange={(event) => updateDraft(request.id, { rider_availability: event.target.value as Draft['rider_availability'] })} className="mt-1 w-full rounded-lg border border-zinc-700 bg-black px-3 py-3 text-sm font-normal text-white"><option value="not_assigned">Not assigned</option><option value="available">Available</option><option value="assigned">Assigned to this request</option><option value="unavailable">Unavailable</option></select></label>
+                </div>
+              </section>
               <div className="mt-4 grid gap-3 sm:grid-cols-[220px_1fr]">
                 <label className="text-sm">
                   <span className="mb-1 block font-medium text-zinc-300">Status</span>
