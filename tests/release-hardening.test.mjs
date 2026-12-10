@@ -388,7 +388,7 @@ test('supplier prices and public catalogue prices are clearly distinguished', as
   assert.ok(admin.includes('Ask seller for price'));
 });
 
-test('Edit Profile is separated from Manage and includes identity fields', async () => {
+test('Edit Profile is separated from Manage without requiring personal verification', async () => {
   const [profile, profiles] = await Promise.all([
     read('../app/settings/page.tsx'),
     read('../lib/profiles.ts'),
@@ -397,12 +397,13 @@ test('Edit Profile is separated from Manage and includes identity fields', async
   assert.ok(profile.includes('id="edit-profile-title" className="text-xl font-bold">Edit profile'));
   assert.ok(profile.includes('Request an institution correction'));
   assert.ok(profile.includes('WhatsApp number'));
-  assert.ok(profile.includes('edit-profile-verification'));
+  assert.ok(!profile.includes('edit-profile-verification'));
+  assert.ok(profile.includes('Personal accounts do not require verification'));
+  assert.ok(profile.includes('Business profiles are reviewed separately'));
   assert.ok(profile.includes('Manage areas'));
   assert.ok(profile.includes('How CampusTrader works'));
   assert.ok(profiles.includes('export async function saveProfileName'));
 });
-
 test('Google favicon uses the stable PNG endpoint and remains crawlable by HTTP smoke test', async () => {
   const [layout, route, smoke] = await Promise.all([
     read('../app/layout.tsx'),
