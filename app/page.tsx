@@ -139,7 +139,7 @@ export default function Home() {
   const [showHomeActions, setShowHomeActions] = useState(true);
 
   useEffect(() => {
-    try { void Promise.resolve().then(() => setShowHomeActions(window.localStorage.getItem('campustrader-home-actions-dismissed') !== 'yes')); } catch { /* keep actions visible */ }
+    try { void Promise.resolve().then(() => setShowHomeActions(window.sessionStorage.getItem('campustrader-home-actions-dismissed') !== 'yes')); } catch { /* keep actions visible */ }
   }, []);
 
   useEffect(() => {
@@ -315,7 +315,7 @@ export default function Home() {
           <section aria-label="CampusTrader quick actions" className="mb-5">
             <div className="mb-2 flex items-center justify-between gap-3">
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Need a hand?</p>
-              <button type="button" onClick={() => { setShowHomeActions(false); try { window.localStorage.setItem('campustrader-home-actions-dismissed', 'yes'); } catch { /* local state still dismisses */ } }} aria-label="Close quick actions" className="inline-flex size-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-200 dark:text-slate-400 dark:hover:bg-slate-800"><X className="size-4" aria-hidden="true" /></button>
+              <button type="button" onClick={() => { setShowHomeActions(false); try { window.sessionStorage.setItem('campustrader-home-actions-dismissed', 'yes'); } catch { /* local state still dismisses */ } }} aria-label="Close quick actions" className="inline-flex size-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-200 dark:text-slate-400 dark:hover:bg-slate-800"><X className="size-4" aria-hidden="true" /></button>
             </div>
             <div className="grid gap-3 sm:grid-cols-[1.2fr_0.8fr]">
               <Link href="/request" className="group flex min-h-[104px] items-center justify-between gap-4 rounded-[22px] border border-blue-200 bg-blue-50 p-4 transition hover:border-blue-400 dark:border-blue-400/20 dark:bg-blue-400/[0.07]">
