@@ -35,9 +35,12 @@ test('guest users can browse while supplier submissions and cart require an acco
   assert.doesNotMatch(nav, /label: 'Cart'/);
   assert.match(cart, /Sign in or create a free account/);
 });
-test('verification file selection is displayed and not reset on selection', async () => {
-  const profile = await read('../app/settings/page.tsx');
-  const handler = profile.split('const handleDocumentChange =')[1]?.split('const handleVerificationSubmit =')[0] || '';
-  assert.equal(handler.includes("event.currentTarget.value = ''"), false);
-  assert.match(profile, /documentFiles\.length > 0/);
+test('personal accounts do not need identity verification while business review remains available', async () => {
+  const [profile, admin] = await Promise.all([
+    read('../app/settings/page.tsx'),
+    read('../app/admin/page.tsx'),
+  ]);
+  assert.doesNotMatch(profile, /handleDocumentChange|handleVerificationSubmit|Student ID|National ID|edit-profile-verification/);
+  assert.match(profile, /Personal accounts do not require verification/);
+  assert.match(admin, /Businesses to review/);
 });
