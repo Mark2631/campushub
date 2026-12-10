@@ -232,7 +232,7 @@ export default function ManualDeliveryRequests() {
               </div>
               {request.notes ? <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-zinc-300">Customer notes: {request.notes}</p> : null}
               <section className="mt-4 rounded-xl border border-blue-500/20 bg-blue-500/[0.06] p-3">
-                <h4 className="text-sm font-bold text-blue-100">D-Delivery rider details</h4>
+                <h4 className="text-sm font-bold text-blue-100">Rider assignment details</h4>
                 <p className="mt-1 text-xs leading-5 text-zinc-400">Enter the rider manually after checking with them. Availability is an operational update, not live GPS or automatic dispatch.</p>
                 <div className="mt-3 grid gap-3 sm:grid-cols-3">
                   <label className="text-xs font-semibold text-zinc-300">Rider name<input value={draft.rider_name} onChange={(event) => updateDraft(request.id, { rider_name: event.target.value })} maxLength={120} placeholder="Rider name" className="mt-1 w-full rounded-lg border border-zinc-700 bg-black px-3 py-3 text-sm font-normal text-white" /></label>
