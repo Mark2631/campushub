@@ -138,10 +138,8 @@ async function enrichListings(rows: ListingRow[]) {
       ? 'gold'
       : profile?.badge_type === 'admin'
         ? 'admin'
-        : profile?.verification_status === 'verified' || profile?.badge_type === 'verified' || profile?.badge_type === 'blue'
-          ? 'blue'
-          : profile
-            ? 'none'
+        : profile
+          ? 'none'
             : 'none';
 
     return {
