@@ -258,7 +258,7 @@ export default function AdminPage() {
     title: string,
     message: string,
     targetId?: string,
-    targetType?: 'user' | 'business' | 'listing' | 'verification' | 'report'
+    targetType?: 'user' | 'business' | 'listing' | 'report'
   ) => {
     setModalState({
       type,
@@ -1218,7 +1218,7 @@ export default function AdminPage() {
       <ModalDialog isOpen={modalState.type !== null} title={modalTitle} onClose={() => setModalState({ type: null })} onConfirm={confirmAction} isLoading={workingId !== null}>
         <div className="space-y-4">
           <p className="text-sm text-zinc-300">{modalMessage}</p>
-          {modalState.type && ['user_warn', 'user_suspend', 'business_reject', 'business_revoke', 'business_suspend', 'business_terminate', 'listing_hide', 'listing_delete', 'verification_reject', 'verification_revoke', 'report_response'].includes(modalState.type) && (
+          {modalState.type && ['user_warn', 'user_suspend', 'business_reject', 'business_revoke', 'business_suspend', 'business_terminate', 'listing_hide', 'listing_delete', 'report_response'].includes(modalState.type) && (
             <textarea
               placeholder="Add notes or message (optional)"
               value={modalNotes}
