@@ -61,7 +61,7 @@ export default function ProfilePage() {
     setBusy(false);
   }, [user]);
 
-  useEffect(() => { void loadDashboard(); }, [loadDashboard]);
+  useEffect(() => { void Promise.resolve().then(() => loadDashboard()); }, [loadDashboard]);
 
   if (loading || busy) {
     return <div className="min-h-screen bg-slate-50 dark:bg-[#020617]"><Header /><main className="mx-auto max-w-4xl space-y-4 px-4 py-10"><div className="h-36 animate-pulse rounded-3xl bg-slate-200 dark:bg-slate-900" /><div className="h-52 animate-pulse rounded-3xl bg-slate-200 dark:bg-slate-900" /></main><BottomNav /></div>;
