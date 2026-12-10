@@ -339,7 +339,7 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 sm:flex">
-                  <button type="button" onClick={() => setProfileEditOpen(true) className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-300 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200">
+                  <button type="button" onClick={() => setProfileEditOpen(true)} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-300 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200">
                     <UserRound className="h-4 w-4" aria-hidden="true" />
                     Edit profile
                   </button>
