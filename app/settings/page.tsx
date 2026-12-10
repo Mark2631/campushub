@@ -38,13 +38,6 @@ function statusLabel(status?: string | null) {
   return status.replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-function statusClass(status?: string | null) {
-  if (status === 'verified') return 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200';
-  if (status === 'pending') return 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200';
-  if (status === 'rejected') return 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-200';
-  return 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300';
-}
-
 type ListingFilter = 'active' | 'sold' | 'hidden' | 'pending_payment';
 
 function listingEmptyText(filter: ListingFilter) {
@@ -293,84 +286,6 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
     setComplaintForm({ subject: '', message: '' });
     setMessage({ type: 'success', text: 'Issue submitted.' });
     showToast({ type: 'success', message: 'Issue submitted.' });
-  };
-
-  const clearDocumentFile = () => {
-    documentPreviews.forEach((previewUrl) => URL.revokeObjectURL(previewUrl));
-    setDocumentFiles([]);
-    setDocumentPreviews([]);
-  };
-
-  const handleDocumentChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFiles = Array.from(event.currentTarget.files || []);
-    documentPreviews.forEach((previewUrl) => URL.revokeObjectURL(previewUrl));
-
-    const maxFiles = verificationType === 'business' ? 2 : 1;
-    const nextFiles = selectedFiles.slice(0, maxFiles);
-    const validationErrors = nextFiles.map((file) => validateUploadFile(file, 'verification-document', 8 * 1024 * 1024)).filter(Boolean);
-
-    if (validationErrors.length > 0) {
-      setCleanError(validationErrors.join(' '));
-      setDocumentFiles([]);
-      setDocumentPreviews([]);
-      return;
-    }
-
-    setDocumentFiles(nextFiles);
-    setDocumentPreviews(nextFiles.map((file) => file.type.startsWith('image/') ? URL.createObjectURL(file) : ''));
-  };
-
-  const handleVerificationSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!user) return;
-
-    if (documentFiles.length === 0) {
-      setCleanError('Choose a document before submitting.');
-      return;
-    }
-
-    setVerificationSubmitting(true);
-    setVerificationUploadStatus('Uploading document...');
-    setMessage(null);
-    const uploadedUrls: string[] = [];
-
-    for (const [index, file] of documentFiles.entries()) {
-      setVerificationUploadStatus(`Uploading ${index + 1} of ${documentFiles.length}...`);
-      const uploadFile = file.type.startsWith('image/') ? await compressImageFile(file, 1600) : file;
-      const { path, error } = await uploadVerificationDocument(user.id, uploadFile);
-      if (error || !path) {
-        console.error('Verification upload failed:', error);
-        setVerificationSubmitting(false);
-        setVerificationUploadStatus('');
-        setCleanError('Upload failed. Please retry.');
-        return;
-      }
-      uploadedUrls.push(path);
-    }
-
-    setVerificationUploadStatus('Submitting...');
-    const { request, error } = await submitVerificationRequest({
-      userId: user.id,
-      requestType: verificationType,
-      documentName: documentFiles.map((file) => file.name).join(', '),
-      documentUrls: uploadedUrls,
-      businessId: profileContext.mode === 'business' ? profileContext.businessId : null,
-    });
-    setVerificationSubmitting(false);
-    setVerificationUploadStatus('');
-
-    if (error) {
-      console.error('Verification request failed:', error);
-      setCleanError();
-      return;
-    }
-
-    setVerificationRequest(request as VerificationRequestRecord);
-    setProfile((current) => current ? { ...current, verification_status: 'pending' } : current);
-    clearDocumentFile();
-    setVerificationFormOpen(false);
-    setMessage({ type: 'success', text: 'Verification submitted.' });
-    showToast({ type: 'success', message: 'Verification submitted.' });
   };
 
   return (
