@@ -45,7 +45,8 @@ test('admin dashboard no longer exposes escrow and rider operations', async () =
     read('../app/admin/page.tsx'),
     read('../supabase/migrations/20261208061759_retire_legacy_admin_payment_and_rider_rpcs.sql'),
   ]);
-  assert.match(page, /\['overview', 'users', 'businesses', 'listings', 'verifications', 'reports', 'communities'\]/);
+  assert.match(page, /\['overview', 'users', 'businesses', 'listings', 'reports', 'communities'\]/);
+  assert.match(page, /Businesses to review/);
   assert.match(page, /href="\/admin\/enquiries"/);
   assert.match(page, /href="\/admin\/suppliers"/);
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.admin_record_manual_payout/i);
