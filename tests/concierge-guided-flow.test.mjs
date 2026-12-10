@@ -50,6 +50,9 @@ test('business verification remains available to administrators and controls the
     read('../app/settings/page.tsx'),
   ]);
   assert.match(admin, /business\.verification_status === 'unverified'/);
+  assert.match(admin, /Businesses to review/);
+  assert.doesNotMatch(admin, /StatusPill status=\{user\.verification_status/);
+  assert.doesNotMatch(admin, /\['overview', 'users', 'businesses', 'listings', 'verifications'/);
   assert.match(admin, /business_approve/);
   assert.match(admin, /business_revoke/);
   assert.match(listings, /business\?\.verification_status === 'verified'/);
