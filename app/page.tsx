@@ -306,6 +306,17 @@ export default function Home() {
           </button>
         </section>
 
+        <section aria-label="Request anything" className="mb-5 grid gap-3 sm:grid-cols-[1.2fr_0.8fr]">
+          <Link href="/request" className="group flex min-h-[104px] items-center justify-between gap-4 rounded-[22px] border border-blue-200 bg-blue-50 p-4 transition hover:border-blue-400 dark:border-blue-400/20 dark:bg-blue-400/[0.07]">
+            <span className="min-w-0"><span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">CampusTrader concierge</span><span className="mt-1 block text-base font-bold text-slate-950 dark:text-white">Can’t find what you need?</span><span className="mt-1 block text-xs text-slate-600 dark:text-slate-300">Request a product, service or delivery. We’ll check availability.</span></span>
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white"><ArrowRight className="size-5" aria-hidden="true" /></span>
+          </Link>
+          <Link href="/sell" className="flex min-h-[104px] items-center justify-between gap-3 rounded-[22px] border border-slate-200 bg-white p-4 transition hover:border-blue-300 dark:border-white/[0.08] dark:bg-[#0f172a]">
+            <span><span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Supply side</span><span className="mt-1 block text-sm font-bold">Submit an item</span><span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">Send products to our team for review.</span></span>
+            <span className="text-blue-600 dark:text-blue-300"><ArrowRight className="size-5" aria-hidden="true" /></span>
+          </Link>
+        </section>
+
         <section id="categories" aria-label="Shop categories" className="mb-5 -mx-3 overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <div className="flex min-w-max gap-2 pb-1">
             {categoryOptions.map((category) => {
@@ -412,7 +423,9 @@ export default function Home() {
           <p className="mt-1 max-w-2xl text-[11px] leading-5 text-slate-500 dark:text-slate-500">A managed campus shopping platform. Supplier submissions are reviewed, availability is confirmed and delivery is coordinated through CampusTrader.</p>
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
             <Link href="/help" className="inline-flex text-xs font-semibold text-blue-600 hover:underline dark:text-blue-300">How it works and safety guidance</Link>
-            <Link href="/sell" className="inline-flex text-xs font-semibold text-blue-600 hover:underline dark:text-blue-300">Submit a supplier item</Link>
+            <Link href="/sell" className="inline-flex text-xs font-semibold text-blue-600 hover:underline dark:text-blue-300">Submit an item</Link>
+            <Link href="/request" className="inline-flex text-xs font-semibold text-blue-600 hover:underline dark:text-blue-300">Request anything</Link>
+            <Link href="/orders" className="inline-flex text-xs font-semibold text-blue-600 hover:underline dark:text-blue-300">My enquiries</Link>
           </div>
         </footer>
       </main>
