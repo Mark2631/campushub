@@ -8,6 +8,9 @@ test('home concierge and supplier actions can be dismissed without removing thei
   const source = await read('../app/page.tsx');
   assert.match(source, /aria-label="Close quick actions"/);
   assert.match(source, /campustrader-home-actions-dismissed/);
+  assert.match(source, /window\.localStorage\.getItem\('campustrader-home-actions-dismissed'\)/);
+  assert.match(source, /window\.localStorage\.setItem\('campustrader-home-actions-dismissed', 'yes'\)/);
+  assert.doesNotMatch(source, /window\.sessionStorage/);
   assert.match(source, /href="\/request"/);
   assert.match(source, /href="\/sell"/);
 });
