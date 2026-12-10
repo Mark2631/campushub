@@ -139,7 +139,7 @@ export default function Home() {
   const [showHomeActions, setShowHomeActions] = useState(true);
 
   useEffect(() => {
-    try { void Promise.resolve().then(() => setShowHomeActions(window.sessionStorage.getItem('campustrader-home-actions-dismissed') !== 'yes')); } catch { /* keep actions visible */ }
+    try { void Promise.resolve().then(() => setShowHomeActions(window.localStorage.getItem('campustrader-home-actions-dismissed') !== 'yes')); } catch { /* keep actions visible */ }
   }, []);
 
   useEffect(() => {
@@ -274,6 +274,30 @@ export default function Home() {
     <div className="min-h-screen bg-slate-50 text-slate-950 dark:bg-[#020617] dark:text-[#f8fafc]">
       <Header />
       <main className="mx-auto w-full max-w-6xl px-3 pb-44 pt-5 sm:px-5 sm:pt-7">
+        {showHomeActions ? (
+          <section aria-label="CampusTrader quick actions" className="mb-5">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Need a hand?</p>
+              <button type="button" onClick={() => { setShowHomeActions(false); try { window.localStorage.setItem('campustrader-home-actions-dismissed', 'yes'); } catch { /* local state still dismisses */ } }} aria-label="Close quick actions" className="inline-flex size-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-200 dark:text-slate-400 dark:hover:bg-slate-800"><X className="size-4" aria-hidden="true" /></button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-[1.2fr_0.8fr]">
+              <Link href="/request" className="group flex min-h-[104px] items-center justify-between gap-4 rounded-[22px] border border-blue-200 bg-blue-50 p-4 transition hover:border-blue-400 dark:border-blue-400/20 dark:bg-blue-400/[0.07]">
+                <span className="min-w-0"><span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">CampusTrader concierge</span><span className="mt-1 block text-base font-bold text-slate-950 dark:text-white">Can’t find what you need?</span><span className="mt-1 block text-xs text-slate-600 dark:text-slate-300">Tell us what you need. We’ll check availability, confirm the price and coordinate fulfilment.</span></span>
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white"><ArrowRight className="size-5" aria-hidden="true" /></span>
+              </Link>
+              <Link href="/sell" className="flex min-h-[104px] items-center justify-between gap-3 rounded-[22px] border border-slate-200 bg-white p-4 transition hover:border-blue-300 dark:border-white/[0.08] dark:bg-[#0f172a]">
+                <span><span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Supply side</span><span className="mt-1 block text-sm font-bold">Submit an item</span><span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">Send products to our team for review.</span></span>
+                <span className="text-blue-600 dark:text-blue-300"><ArrowRight className="size-5" aria-hidden="true" /></span>
+              </Link>
+            </div>
+            <div className="mt-3 grid gap-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-white/[0.08] dark:bg-[#0f172a] sm:grid-cols-3">
+              <div className="flex gap-2"><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white">1</span><span><strong className="block text-xs">Tell us what you need</strong><span className="mt-1 block text-[11px] leading-4 text-slate-500 dark:text-slate-400">Describe the product, service or delivery.</span></span></div>
+              <div className="flex gap-2"><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white">2</span><span><strong className="block text-xs">We confirm availability and price</strong><span className="mt-1 block text-[11px] leading-4 text-slate-500 dark:text-slate-400">Our team checks suppliers and shares the full cost.</span></span></div>
+              <div className="flex gap-2"><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white">3</span><span><strong className="block text-xs">We coordinate delivery</strong><span className="mt-1 block text-[11px] leading-4 text-slate-500 dark:text-slate-400">Agree on collection or an available rider before committing.</span></span></div>
+            </div>
+          </section>
+        ) : null}
+
         <section className="mb-5 flex items-end justify-between gap-3">
           <div>
             <p className="text-xs font-semibold text-blue-700 dark:text-blue-400">CampusTrader</p>
@@ -310,30 +334,6 @@ export default function Home() {
             <SlidersHorizontal className="size-[18px]" aria-hidden="true" />
           </button>
         </section>
-
-        {showHomeActions ? (
-          <section aria-label="CampusTrader quick actions" className="mb-5">
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Need a hand?</p>
-              <button type="button" onClick={() => { setShowHomeActions(false); try { window.sessionStorage.setItem('campustrader-home-actions-dismissed', 'yes'); } catch { /* local state still dismisses */ } }} aria-label="Close quick actions" className="inline-flex size-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-200 dark:text-slate-400 dark:hover:bg-slate-800"><X className="size-4" aria-hidden="true" /></button>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-[1.2fr_0.8fr]">
-              <Link href="/request" className="group flex min-h-[104px] items-center justify-between gap-4 rounded-[22px] border border-blue-200 bg-blue-50 p-4 transition hover:border-blue-400 dark:border-blue-400/20 dark:bg-blue-400/[0.07]">
-                <span className="min-w-0"><span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">CampusTrader concierge</span><span className="mt-1 block text-base font-bold text-slate-950 dark:text-white">Can’t find what you need?</span><span className="mt-1 block text-xs text-slate-600 dark:text-slate-300">Tell us what you need. We’ll check availability, confirm the price and coordinate fulfilment.</span></span>
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white"><ArrowRight className="size-5" aria-hidden="true" /></span>
-              </Link>
-              <Link href="/sell" className="flex min-h-[104px] items-center justify-between gap-3 rounded-[22px] border border-slate-200 bg-white p-4 transition hover:border-blue-300 dark:border-white/[0.08] dark:bg-[#0f172a]">
-                <span><span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Supply side</span><span className="mt-1 block text-sm font-bold">Submit an item</span><span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">Send products to our team for review.</span></span>
-                <span className="text-blue-600 dark:text-blue-300"><ArrowRight className="size-5" aria-hidden="true" /></span>
-              </Link>
-            </div>
-            <div className="mt-3 grid gap-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-white/[0.08] dark:bg-[#0f172a] sm:grid-cols-3">
-              <div className="flex gap-2"><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white">1</span><span><strong className="block text-xs">Tell us what you need</strong><span className="mt-1 block text-[11px] leading-4 text-slate-500 dark:text-slate-400">Describe the product, service or delivery.</span></span></div>
-              <div className="flex gap-2"><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white">2</span><span><strong className="block text-xs">We confirm availability and price</strong><span className="mt-1 block text-[11px] leading-4 text-slate-500 dark:text-slate-400">Our team checks suppliers and shares the full cost.</span></span></div>
-              <div className="flex gap-2"><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white">3</span><span><strong className="block text-xs">We coordinate delivery</strong><span className="mt-1 block text-[11px] leading-4 text-slate-500 dark:text-slate-400">Agree on collection or an available rider before committing.</span></span></div>
-            </div>
-          </section>
-        ) : null}
 
         <section id="categories" aria-label="Shop categories" className="mb-5 -mx-3 overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <div className="flex min-w-max gap-2 pb-1">
