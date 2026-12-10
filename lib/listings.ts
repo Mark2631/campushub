@@ -138,9 +138,7 @@ async function enrichListings(rows: ListingRow[]) {
       ? 'gold'
       : profile?.badge_type === 'admin'
         ? 'admin'
-        : profile
-          ? 'none'
-            : 'none';
+        : 'none';
 
     return {
       ...row,
