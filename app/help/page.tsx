@@ -14,7 +14,8 @@ const steps = [
   { title: 'Create an account when you are ready to shop', text: 'An account is required to save products and add them to your cart. Your account keeps your shopping activity together.', href: '/signin', action: 'Create account' },
   { title: 'Build your cart', text: 'Open a product and choose Add to cart. Review quantities and the item subtotal in your cart. Checkout and payment will be enabled once CT’s centralized order system is ready.', href: '/cart', action: 'View cart' },
   { title: 'CampusTrader manages the order', text: 'CampusTrader reviews the catalogue, confirms product availability, coordinates collection and arranges delivery. The final payable amount and delivery terms must be clear before an order is confirmed.', href: '/', action: 'Browse products' },
-  { title: 'Submit an item to CampusTrader', text: 'Anyone can send CT a product for consideration. Add clear photos, the item details and your asking price, then use Send to CampusTrader. CT reviews the submission and decides whether to publish it; submissions do not go live automatically.', href: '/sell', action: 'Submit an item' },
+  { title: 'Submit an item to CampusTrader', text: 'Anyone can send CT a product for consideration. Add clear photos, the item details and your asking price. CT reviews the submission and decides whether to publish it; submissions do not go live automatically.', href: '/sell', action: 'Submit an item' },
+  { title: 'Request a product, service or delivery', text: 'Tell the CampusTrader team what you need, your location, budget and timing. The team checks availability and follows up with a quote. Submitting a request does not book a rider or take payment.', href: '/request', action: 'Make a request' },
 ];
 
 export default function HelpPage() {
