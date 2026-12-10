@@ -27,13 +27,14 @@ test('new visitors can browse without an onboarding progress checklist', async (
   assert.match(settings, /setupAction/);
 });
 
-test('verification selection persists in the file picker and displays selected count', async () => {
-  const profile = await read('../app/settings/page.tsx');
-  const filePickerHandler = profile.split('const handleDocumentChange =')[1]?.split('const handleVerificationSubmit =')[0] || '';
-  assert.doesNotMatch(filePickerHandler, /event\.currentTarget\.value = ''/);
-  assert.match(profile, /documentFiles\.length} document/);
+test('student onboarding does not request identity verification', async () => {
+  const [profile, checklist] = await Promise.all([
+    read('../app/settings/page.tsx'),
+    read('../components/GettingStartedChecklist.tsx'),
+  ]);
+  assert.doesNotMatch(profile, /handleDocumentChange|handleVerificationSubmit|Student ID|National ID/);
+  assert.doesNotMatch(checklist, /Verify your profile|verification_status/);
 });
-
 test('order checkout is disabled during launch', async () => {
   const buy = await read('../components/BuyOrderButton.tsx');
   const order = await read('../app/orders/new/page.tsx');
