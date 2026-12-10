@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ShieldCheck, UserRound, X } from 'lucide-react';
+import { UserRound, X } from 'lucide-react';
 import BottomNav from '../../components/BottomNav';
 import Header from '../../components/Header';
 import Logo from '../../components/Logo';
@@ -17,26 +17,16 @@ import { getListingsByUser, Listing, updateListingLifecycleStatus } from '../../
 import {
   BusinessRecord,
   ProfileRecord,
-  VerificationRequestRecord,
   createBusinessProfile,
   getBusinessProfiles,
-  getLatestVerificationRequest,
   getProfileById,
   saveProfileAvatar,
   saveProfileName,
   saveProfilePhone,
-  submitVerificationRequest,
-  uploadVerificationDocument,
   upsertProfile,
 } from '../../lib/profiles';
 import { compressImageFile, validateUploadFile } from '../../lib/storage';
 import { institutionLabel, normalizeInstitution } from '../../lib/validation';
-
-const verificationTypes = [
-  { value: 'student', label: 'Student ID' },
-  { value: 'national_id', label: 'National ID' },
-  { value: 'business', label: 'Business verification' },
-] as const;
 
 const businessCategories = ['Campus Services', 'Food', 'Electronics', 'Fashion', 'Books', 'Repairs', 'Other'];
 
@@ -46,13 +36,6 @@ function statusLabel(status?: string | null) {
   if (status === 'pending') return 'Verification under review';
   if (status === 'rejected') return 'Verification rejected';
   return status.replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
-function statusClass(status?: string | null) {
-  if (status === 'verified') return 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200';
-  if (status === 'pending') return 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200';
-  if (status === 'rejected') return 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-200';
-  return 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300';
 }
 
 type ListingFilter = 'active' | 'sold' | 'hidden' | 'pending_payment';
@@ -69,25 +52,18 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
   const { theme, toggleTheme } = useTheme();
   const [profile, setProfile] = useState<ProfileRecord | null>(null);
   const [businesses, setBusinesses] = useState<BusinessRecord[]>([]);
-  const [verificationRequest, setVerificationRequest] = useState<VerificationRequestRecord | null>(null);
   const [userListings, setUserListings] = useState<Listing[]>([]);
   const [profileLoading, setProfileLoading] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(helpRequested);
   const [profileEditOpen, setProfileEditOpen] = useState(false);
   const [nameInput, setNameInput] = useState('');
   const [nameSaving, setNameSaving] = useState(false);
-  const [verificationFormOpen, setVerificationFormOpen] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [phoneInput, setPhoneInput] = useState('');
   const [listingFilter, setListingFilter] = useState<ListingFilter>('active');
   const [listingActionId, setListingActionId] = useState<string | null>(null);
-  const [verificationType, setVerificationType] = useState<(typeof verificationTypes)[number]['value']>('student');
-  const [documentFiles, setDocumentFiles] = useState<File[]>([]);
-  const [documentPreviews, setDocumentPreviews] = useState<string[]>([]);
-  const [verificationSubmitting, setVerificationSubmitting] = useState(false);
-  const [verificationUploadStatus, setVerificationUploadStatus] = useState('');
   const [businessSubmitting, setBusinessSubmitting] = useState(false);
   const [complaintSubmitting, setComplaintSubmitting] = useState(false);
   const [complaintForm, setComplaintForm] = useState({ subject: '', message: '' });
@@ -103,7 +79,6 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
     return profile?.full_name || user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'CampusTrader user';
   }, [profile, user]);
 
-  const verificationStatus = profile?.verification_status || verificationRequest?.status || 'unverified';
   const activeListingsCount = userListings.filter((listing) => listing.status === 'active').length;
   const soldListingsCount = userListings.filter((listing) => listing.status === 'sold').length;
   const hiddenListingsCount = userListings.filter((listing) => listing.status === 'hidden').length;
@@ -116,11 +91,10 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
   const loadProfile = useCallback(async () => {
     if (!user) return;
     setProfileLoading(true);
-    const [{ profile: syncedProfile }, { businesses: userBusinesses }, { listings }, { request }] = await Promise.all([
+    const [{ profile: syncedProfile }, { businesses: userBusinesses }, { listings }] = await Promise.all([
       upsertProfile(user),
       getBusinessProfiles(user.id),
       getListingsByUser(user.id),
-      getLatestVerificationRequest(user.id),
     ]);
 
     setProfile(syncedProfile);
@@ -128,7 +102,6 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
     setPhoneInput(syncedProfile?.phone_number || '');
     setBusinesses(userBusinesses);
     setUserListings(listings);
-    setVerificationRequest(request);
     setProfileLoading(false);
   }, [user]);
 
@@ -138,19 +111,8 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
 
   useEffect(() => {
     if (!user || !setupAction) return;
-    if (setupAction === 'contact' || setupAction === 'verification') {
-      void Promise.resolve().then(() => {
-        setProfileEditOpen(true);
-        setVerificationFormOpen(setupAction === 'verification');
-      });
-    }
+    if (setupAction === 'contact') void Promise.resolve().then(() => setProfileEditOpen(true));
   }, [user, setupAction]);
-
-  useEffect(() => {
-    if (!profileEditOpen || setupAction !== 'verification') return;
-    const id = window.requestAnimationFrame(() => document.getElementById('edit-profile-verification')?.scrollIntoView({ block: 'nearest' }));
-    return () => window.cancelAnimationFrame(id);
-  }, [profileEditOpen, setupAction]);
 
   useEffect(() => {
     if (!settingsOpen || !helpRequested || !user) return;
@@ -162,12 +124,6 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
       if (avatarPreview) URL.revokeObjectURL(avatarPreview);
     };
   }, [avatarPreview]);
-
-  useEffect(() => {
-    return () => {
-      documentPreviews.forEach((previewUrl) => URL.revokeObjectURL(previewUrl));
-    };
-  }, [documentPreviews]);
 
   const setCleanError = (text = 'Something went wrong. Try again.') => {
     setMessage({ type: 'error', text });
@@ -332,84 +288,6 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
     showToast({ type: 'success', message: 'Issue submitted.' });
   };
 
-  const clearDocumentFile = () => {
-    documentPreviews.forEach((previewUrl) => URL.revokeObjectURL(previewUrl));
-    setDocumentFiles([]);
-    setDocumentPreviews([]);
-  };
-
-  const handleDocumentChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFiles = Array.from(event.currentTarget.files || []);
-    documentPreviews.forEach((previewUrl) => URL.revokeObjectURL(previewUrl));
-
-    const maxFiles = verificationType === 'business' ? 2 : 1;
-    const nextFiles = selectedFiles.slice(0, maxFiles);
-    const validationErrors = nextFiles.map((file) => validateUploadFile(file, 'verification-document', 8 * 1024 * 1024)).filter(Boolean);
-
-    if (validationErrors.length > 0) {
-      setCleanError(validationErrors.join(' '));
-      setDocumentFiles([]);
-      setDocumentPreviews([]);
-      return;
-    }
-
-    setDocumentFiles(nextFiles);
-    setDocumentPreviews(nextFiles.map((file) => file.type.startsWith('image/') ? URL.createObjectURL(file) : ''));
-  };
-
-  const handleVerificationSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!user) return;
-
-    if (documentFiles.length === 0) {
-      setCleanError('Choose a document before submitting.');
-      return;
-    }
-
-    setVerificationSubmitting(true);
-    setVerificationUploadStatus('Uploading document...');
-    setMessage(null);
-    const uploadedUrls: string[] = [];
-
-    for (const [index, file] of documentFiles.entries()) {
-      setVerificationUploadStatus(`Uploading ${index + 1} of ${documentFiles.length}...`);
-      const uploadFile = file.type.startsWith('image/') ? await compressImageFile(file, 1600) : file;
-      const { path, error } = await uploadVerificationDocument(user.id, uploadFile);
-      if (error || !path) {
-        console.error('Verification upload failed:', error);
-        setVerificationSubmitting(false);
-        setVerificationUploadStatus('');
-        setCleanError('Upload failed. Please retry.');
-        return;
-      }
-      uploadedUrls.push(path);
-    }
-
-    setVerificationUploadStatus('Submitting...');
-    const { request, error } = await submitVerificationRequest({
-      userId: user.id,
-      requestType: verificationType,
-      documentName: documentFiles.map((file) => file.name).join(', '),
-      documentUrls: uploadedUrls,
-      businessId: profileContext.mode === 'business' ? profileContext.businessId : null,
-    });
-    setVerificationSubmitting(false);
-    setVerificationUploadStatus('');
-
-    if (error) {
-      console.error('Verification request failed:', error);
-      setCleanError();
-      return;
-    }
-
-    setVerificationRequest(request as VerificationRequestRecord);
-    setProfile((current) => current ? { ...current, verification_status: 'pending' } : current);
-    clearDocumentFile();
-    setVerificationFormOpen(false);
-    setMessage({ type: 'success', text: 'Verification submitted.' });
-    showToast({ type: 'success', message: 'Verification submitted.' });
-  };
-
   return (
     <div className="min-h-screen bg-slate-50 pb-28 text-slate-950 dark:bg-[#020617] dark:text-white">
       <Header />
@@ -451,9 +329,6 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="truncate text-xl font-bold sm:text-2xl">{displayName}</h2>
-                      <span className={`rounded-full border px-3 py-1 text-xs font-bold ${statusClass(verificationStatus)}`}>
-                        {statusLabel(verificationStatus)}
-                      </span>
                       {isAdmin ? (
                         <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">Admin</span>
                       ) : null}
@@ -464,7 +339,7 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 sm:flex">
-                  <button type="button" onClick={() => { setProfileEditOpen(true); setVerificationFormOpen(false); }} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-300 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200">
+                  <button type="button" onClick={() => setProfileEditOpen(true)} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-blue-300 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200">
                     <UserRound className="h-4 w-4" aria-hidden="true" />
                     Edit profile
                   </button>
@@ -489,26 +364,6 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
                 ))}
               </div>
 
-              <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950">
-                {verificationStatus === 'verified' ? (
-                  <div className="flex items-center gap-2 text-sm font-semibold text-blue-700 dark:text-blue-200">
-                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                    Verified seller
-                  </div>
-                ) : verificationStatus === 'pending' ? (
-                  <p className="text-sm font-semibold text-amber-700 dark:text-amber-200">Verification under review</p>
-                ) : verificationStatus === 'rejected' ? (
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-sm font-semibold text-red-700 dark:text-red-200">Verification rejected</p>
-                    <button type="button" onClick={() => { setProfileEditOpen(true); setVerificationFormOpen(true); }} className="text-sm font-bold text-blue-600 dark:text-blue-300">View verification</button>
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Verify to earn a trusted badge</p>
-                    <button type="button" onClick={() => { setProfileEditOpen(true); setVerificationFormOpen(true); }} className="rounded-2xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Apply in Settings</button>
-                  </div>
-                )}
-              </div>
             </section>
 
             <section className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm dark:border-white/[0.07] dark:bg-[#0f172a] dark:shadow-none">
@@ -580,7 +435,7 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
           <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center dark:border-slate-800 dark:bg-slate-900">
             <h2 className="text-2xl font-bold">{helpRequested ? 'Sign in to contact support.' : 'Sign in to continue.'}</h2>
             <p className="mx-auto mt-2 max-w-md text-sm text-slate-600 dark:text-slate-400">
-              {helpRequested ? 'Sign in or create an account to use the existing report issue form in Manage → Help.' : 'Create an account to post, message, verify, and manage listings.'}
+              {helpRequested ? 'Sign in or create an account to use the existing report issue form in Manage → Help.' : 'Create an account to save products, send enquiries and manage your activity.'}
             </p>
             <div className="mx-auto mt-5 grid max-w-sm grid-cols-2 gap-3">
               <Link href={createAccountHref} className="rounded-2xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white">Create account</Link>
@@ -596,7 +451,7 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
             <div className="mb-5 flex items-start justify-between gap-4">
               <div>
                 <h2 id="edit-profile-title" className="text-xl font-bold">Edit profile</h2>
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Your name, contact details, institution and verification.</p>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Your name, contact details and institution.</p>
               </div>
               <button type="button" aria-label="Close Edit Profile" onClick={() => setProfileEditOpen(false)} className="inline-flex h-10 w-10 items-center justify-center rounded-2xl text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-900">
                 <X className="h-5 w-5" aria-hidden="true" />
@@ -646,40 +501,6 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
                 <Link href="/settings?manage=help#manage-help" onClick={() => setProfileEditOpen(false)} className="mt-2 inline-flex text-sm font-semibold text-blue-600 underline dark:text-blue-300">Request an institution correction</Link>
               </section>
 
-              <section id="edit-profile-verification" className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <h3 className="font-bold">Verification</h3>
-                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{statusLabel(verificationStatus)}</p>
-                    {verificationRequest?.admin_note ? <p className="mt-2 text-sm text-red-600 dark:text-red-300">{verificationRequest.admin_note}</p> : null}
-                  </div>
-                  {verificationStatus !== 'verified' && verificationStatus !== 'pending' ? (
-                    <button type="button" onClick={() => setVerificationFormOpen((current) => !current)} className="rounded-2xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
-                      {verificationFormOpen ? 'Hide form' : 'Apply'}
-                    </button>
-                  ) : verificationStatus === 'pending' ? (
-                    <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">Under review</span>
-                  ) : null}
-                </div>
-
-                {verificationFormOpen && verificationStatus !== 'verified' && verificationStatus !== 'pending' ? (
-                  <form onSubmit={handleVerificationSubmit} className="mt-4 space-y-4">
-                    <select value={verificationType} onChange={(event) => setVerificationType(event.target.value as (typeof verificationTypes)[number]['value'])} className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-900">
-                      {verificationTypes.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
-                    </select>
-                    <input type="file" accept="image/jpeg,image/jpg,image/png,image/webp,application/pdf" multiple={verificationType === 'business'} onChange={handleDocumentChange} className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-900" />
-                    {documentFiles.length > 0 ? (
-                      <div role="status" aria-live="polite" className="space-y-2 text-sm text-emerald-700 dark:text-emerald-300">
-                        <p className="font-semibold">{documentFiles.length} document{documentFiles.length === 1 ? "" : "s"} selected</p>
-                        {documentFiles.map((file) => <p key={`${file.name}-${file.size}`} className="truncate">{file.name}</p>)}
-                      </div>
-                    ) : null}
-                    <button type="submit" disabled={verificationSubmitting} className="w-full rounded-2xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white disabled:opacity-60">
-                      {verificationSubmitting ? verificationUploadStatus || 'Submitting...' : 'Submit for review'}
-                    </button>
-                  </form>
-                ) : null}
-              </section>
             </div>
           </div>
         </div>
@@ -719,13 +540,14 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
               </section>
 
               <section id="manage-business-profile" className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
-                <h3 className="font-bold">Selling Profile</h3>
+                <h3 className="font-bold">Selling Profile</h3><p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">Personal accounts do not require verification. Business profiles are reviewed separately by CampusTrader before receiving a verified business badge.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button type="button" onClick={() => setProfileContext({ mode: 'personal', businessId: null, businessName: null })} className={`rounded-2xl px-4 py-2 text-sm font-semibold ${profileContext.mode === 'personal' ? 'bg-blue-600 text-white' : 'border border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-200'}`}>Personal</button>
                   {businesses.map((business) => (
                     <button key={business.id} type="button" onClick={() => setProfileContext({ mode: 'business', businessId: business.id, businessName: business.business_name })} className={`rounded-2xl px-4 py-2 text-sm font-semibold ${profileContext.businessId === business.id ? 'bg-blue-600 text-white' : 'border border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-200'}`}>{business.business_name}</button>
                   ))}
                 </div>
+                {profileContext.mode === 'business' ? (() => { const selectedBusiness = businesses.find((item) => item.id === profileContext.businessId); return selectedBusiness ? <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:bg-slate-900 dark:text-slate-300">{selectedBusiness.business_name}: <strong className="capitalize">{selectedBusiness.verification_status || 'unverified'}</strong> business review status.</p> : null; })() : null}
 
                 <form onSubmit={handleBusinessSubmit} className="mt-4 grid gap-3">
                   <input name="business_name" value={businessForm.business_name} onChange={(event) => setBusinessForm((current) => ({ ...current, business_name: event.target.value }))} placeholder="Business name" maxLength={120} required className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-900" />
@@ -757,7 +579,7 @@ function ProfilePageContent({ helpRequested, setupAction }: { helpRequested: boo
 
               <section id="manage-help" className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
                 <h3 className="font-bold">Help &amp; support</h3>
-                <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Need help creating a listing, verifying your account or arranging delivery? See our simple step-by-step guide.</p>
+                <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">Need help creating a listing, setting up a business profile or arranging delivery? See our simple step-by-step guide.</p>
                 <Link href="/help" onClick={() => setSettingsOpen(false)} className="mt-2 inline-flex text-sm font-semibold text-blue-700 underline dark:text-blue-300">How CampusTrader works</Link>
                 <form onSubmit={handleComplaintSubmit} className="mt-4 grid gap-3">
                   <input value={complaintForm.subject} onChange={(event) => setComplaintForm((current) => ({ ...current, subject: event.target.value }))} placeholder="Subject" className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-900" />

@@ -588,7 +588,7 @@ export default function AdminPage() {
             </div>
             <p className="text-sm font-semibold uppercase tracking-wide text-blue-300">CampusTrader Admin</p>
             <h1 className="mt-2 text-2xl font-bold sm:text-3xl">Moderation dashboard</h1>
-            <p className="mt-2 text-sm text-zinc-400">Control users, businesses, listings, verification, and handle reports.</p>
+            <p className="mt-2 text-sm text-zinc-400">Control users, businesses, listings and reports. Business verification is managed from the Businesses tab.</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Link href="/admin/enquiries" className="inline-flex rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-2 text-xs font-semibold text-blue-200 hover:bg-blue-500/15">WhatsApp order enquiries</Link>
               <Link href="/admin/suppliers" className="inline-flex rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-slate-200 hover:border-blue-500">Supplier submissions</Link>
@@ -628,7 +628,7 @@ export default function AdminPage() {
 
         {/* Tab Navigation */}
         <div className="mb-6 flex gap-2 overflow-x-auto border-b border-zinc-800 pb-0">
-          {(['overview', 'users', 'businesses', 'listings', 'verifications', 'reports', 'communities'] as const).map((t) => (
+          {(['overview', 'users', 'businesses', 'listings', 'reports', 'communities'] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
@@ -652,7 +652,7 @@ export default function AdminPage() {
                 {[
                   ['Users', dashboard.stats.users],
                   ['Listings', dashboard.stats.listings],
-                  ['Pending verification', dashboard.stats.pendingVerifications],
+                  ['Businesses to review', dashboard.stats.pendingBusinesses],
                   ['Reports', dashboard.stats.reports],
                   ['Complaints', dashboard.stats.complaints],
                   ['Active listings', dashboard.stats.activeListings],
@@ -680,7 +680,6 @@ export default function AdminPage() {
                             <p className="mt-1 truncate text-sm text-zinc-500">{profile.email || 'No email'}</p>
                           </div>
                           <div className="flex gap-2">
-                            <StatusPill status={profile.verification_status || 'unverified'} />
                             {profile.role === 'admin' && <StatusPill status="admin" />}
                           </div>
                         </div>
@@ -749,7 +748,6 @@ export default function AdminPage() {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="font-semibold text-white">{user.full_name || user.email || user.id}</p>
-                          <StatusPill status={user.verification_status || 'unverified'} />
                           {user.role === 'admin' && <StatusPill status="admin" />}
                         </div>
                         <p className="mt-2 text-sm text-zinc-400">{user.email}</p>

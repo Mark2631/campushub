@@ -11,7 +11,6 @@ export default function GettingStartedChecklist() {
   const [dismissed, setDismissed] = useState(true);
   const [expanded, setExpanded] = useState(false);
   const [phoneReady, setPhoneReady] = useState(false);
-  const [verified, setVerified] = useState(false);
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
@@ -24,7 +23,6 @@ export default function GettingStartedChecklist() {
     void getProfileById(user.id).then(({ profile }) => {
       if (!active) return;
       setPhoneReady(Boolean(profile?.phone_number));
-      setVerified(Boolean(profile?.verification_status && !['unverified', 'none'].includes(profile.verification_status)));
       setChecked(true);
     });
     return () => { active = false; };
@@ -34,8 +32,7 @@ export default function GettingStartedChecklist() {
   const steps = [
     { label: 'Account created', done: true, href: '/profile' },
     { label: 'Add WhatsApp number', done: phoneReady, href: '/profile?setup=contact' },
-    { label: 'Verify your profile', done: verified, href: '/profile?setup=verification' },
-    { label: 'Post your first listing', done: false, href: '/sell' },
+    { label: 'Explore the marketplace', done: false, href: '/' },
   ];
   const completed = steps.filter(s => s.done).length;
   const dismiss = () => {
