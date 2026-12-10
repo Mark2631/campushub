@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowRight, BadgeCheck, Clock3, Package, Settings2, ShoppingBag, UserRound } from 'lucide-react';
+import { ArrowRight, Package, Settings2, ShoppingBag, UserRound } from 'lucide-react';
 import Header from '../../components/Header';
 import BottomNav from '../../components/BottomNav';
 import useUser from '../../hooks/useUser';
@@ -32,7 +32,6 @@ export default function ProfilePage() {
   const { user, loading } = useUser();
   const [name, setName] = useState('');
   const [avatar, setAvatar] = useState<string | null>(null);
-  const [verification, setVerification] = useState('unverified');
   const [activeListings, setActiveListings] = useState(0);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [enquiryCount, setEnquiryCount] = useState(0);
@@ -52,7 +51,6 @@ export default function ProfilePage() {
     ]);
     setName(profile?.full_name || String(user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'CampusTrader member'));
     setAvatar(profile?.avatar_url || null);
-    setVerification(profile?.verification_status || 'unverified');
     setActiveListings(listings.filter((item) => item.status === 'active').length);
     if (!error) {
       setActivities((data || []) as Activity[]);
@@ -83,11 +81,11 @@ export default function ProfilePage() {
         <section className="rounded-[26px] border border-slate-200 bg-white p-5 shadow-sm dark:border-white/[0.07] dark:bg-[#0f172a] sm:p-6">
           <div className="flex items-center gap-4">
             <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-xl font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-200">{avatar ? <Image src={avatar} alt="" width={64} height={64} className="h-full w-full object-cover" /> : name.slice(0,1).toUpperCase()}</div>
-            <div className="min-w-0 flex-1"><h2 className="truncate text-lg font-bold">{name}</h2><p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">{user.email}</p><span className="mt-2 inline-flex items-center gap-1 rounded-full border border-slate-200 px-2.5 py-1 text-[10px] font-semibold capitalize text-slate-600 dark:border-slate-700 dark:text-slate-300">{verification === 'verified' ? <BadgeCheck className="size-3 text-blue-500" /> : <Clock3 className="size-3" />}{verification.replace(/_/g, ' ')}</span></div>
+            <div className="min-w-0 flex-1"><h2 className="truncate text-lg font-bold">{name}</h2><p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">{user.email}</p></div>
           </div>
         </section>
 
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <section className="grid grid-cols-2 gap-3">
           <article className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><Package className="size-5 text-blue-600" /><p className="mt-3 text-2xl font-bold tabular-nums">{activeListings}</p><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Active listings</p></article>
           <article className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><ShoppingBag className="size-5 text-blue-600" /><p className="mt-3 text-2xl font-bold tabular-nums">{enquiryCount}</p><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Recent enquiries</p></article>
           <article className="col-span-2 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:col-span-1"><BadgeCheck className="size-5 text-blue-600" /><p className="mt-3 text-sm font-bold capitalize">{verification.replace(/_/g, ' ')}</p><p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Account status</p></article>
