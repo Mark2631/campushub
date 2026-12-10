@@ -21,7 +21,7 @@ export default function AuthPromptModal({ open, next, onClose }: Props) {
           <div>
             <h2 className="text-xl font-semibold text-slate-950 dark:text-white">Create a free account to join the conversation.</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">
-              Browsing is free. Create an account only when you want to post, message, save, verify, or join groups.
+              Browsing is free. Create an account when you want to save products, send enquiries or participate in the marketplace.
             </p>
           </div>
           <button
