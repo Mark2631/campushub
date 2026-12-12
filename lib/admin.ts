@@ -35,6 +35,8 @@ export interface AdminListing {
   price: number | null;
   status: string;
   location: string | null;
+  is_sponsored: boolean;
+  sponsored_until: string | null;
   created_at?: string;
 }
 
@@ -232,8 +234,8 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     safeSection('listings', [] as AdminListing[], async () => {
       const response = await supabase
         .from('listings')
-        .select('id, seller_id, title, price, status, location, created_at')
-        .in('status', ['active', 'reported'])
+        .select('id, seller_id, title, price, status, location, is_sponsored, sponsored_until, created_at')
+        .in('status', ['active', 'reported', 'hidden', 'sold'])
         .order('created_at', { ascending: false })
         .limit(80);
       return { data: (response.data || []) as AdminListing[], error: response.error };
