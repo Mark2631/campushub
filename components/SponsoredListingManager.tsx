@@ -25,21 +25,27 @@ export default function SponsoredListingManager({
     if (busy) return;
     setBusy(true);
     setStatus(null);
-    const { error } = await supabase.rpc('admin_set_listing_sponsorship', {
-      p_listing_id: listingId,
-      p_duration_days: days,
-    });
-    setBusy(false);
-    if (error) {
-      console.error('Sponsored placement update failed:', error);
-      setStatus('Could not update placement. Please retry or refresh the admin dashboard.');
-      return;
+    try {
+      const { error } = await supabase.rpc('admin_set_listing_sponsorship', {
+        p_listing_id: listingId,
+        p_duration_days: days,
+      });
+      if (error) {
+        console.error('Sponsored placement update failed:', error);
+        setStatus('Could not update placement. Please retry or refresh the admin dashboard.');
+        return;
+      }
+      const nextExpiry = days > 0 ? new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString() : null;
+      setPlacementExists(days > 0);
+      setPlacementActive(days > 0);
+      setPlacementExpiry(nextExpiry);
+      setStatus(days > 0 ? `Sponsored placement active for ${days} days.` : 'Sponsored placement removed.');
+    } catch (error) {
+      console.error('Sponsored placement request failed:', error);
+      setStatus('The update could not reach the server. Your existing placement was not changed; retry when connected.');
+    } finally {
+      setBusy(false);
     }
-    const nextExpiry = days > 0 ? new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString() : null;
-    setPlacementExists(days > 0);
-    setPlacementActive(days > 0);
-    setPlacementExpiry(nextExpiry);
-    setStatus(days > 0 ? `Sponsored placement active for ${days} days.` : 'Sponsored placement removed.');
   };
 
   return (
