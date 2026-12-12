@@ -221,7 +221,7 @@ export default function AdminSuppliersPage() {
               const supplierMessage = row.status === 'rejected'
                 ? `Hello ${row.contact_name}, your CampusTrader submission "${row.title}" was not approved. Reason: ${row.rejection_reason || draft.rejectionReason}. You can contact our team if you need clarification.`
                 : `Hello ${row.contact_name}, your CampusTrader item "${draft.title}" has been published. The public listing price is ${money(Number(draft.customerPrice || row.customer_price || 0))}. Thank you for supplying CampusTrader.`;
-              const supplierWhatsApp = waNumber ? `https://wa.me/${waNumber}?text=${encodeURIComponent(supplierMessage)}` : '';
+              const supplierWhatsApp = (row.published_listing_id || row.status === 'rejected') && waNumber ? `https://wa.me/${waNumber}?text=${encodeURIComponent(supplierMessage)}` : '';
               return (
                 <article key={row.id} className="rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
