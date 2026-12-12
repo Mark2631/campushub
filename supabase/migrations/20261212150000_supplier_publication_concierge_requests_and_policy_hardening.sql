@@ -751,7 +751,7 @@ CREATE POLICY item_requests_guest_insert
   WITH CHECK (
     user_id IS NULL
     AND status = 'open'
-    AND institution_id = public.resolve_institution_code('MUST')
+    AND institution_id = (SELECT public.resolve_institution_code('MUST'))
   );
 
 GRANT INSERT (request_id,user_id,contact_name,contact_phone,request_kind,needed_by)
