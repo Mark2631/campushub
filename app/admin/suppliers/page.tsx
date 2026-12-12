@@ -140,7 +140,6 @@ export default function AdminSuppliersPage() {
     const now = new Date().toISOString();
     const { error: updateError } = await supabase.from('supplier_submissions').update({
       status: draft.status,
-      admin_note: draft.adminNote.trim() || null,
       rejection_reason: draft.status === 'rejected' ? draft.rejectionReason.trim() : null,
       reviewed_by: user.id,
       reviewed_at: now,
