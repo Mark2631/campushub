@@ -440,4 +440,327 @@ CREATE TRIGGER notify_supplier_submission_decision
 AFTER UPDATE OF status ON public.supplier_submissions
 FOR EACH ROW EXECUTE FUNCTION private.notify_supplier_submission_decision();
 
+
+-- Consolidate overlapping owner/admin policies while preserving their combined access.
+-- Admin membership keeps owner self-read, while writes remain administrator-only.
+DROP POLICY IF EXISTS "Admins can manage admins" ON public.admins;
+DROP POLICY IF EXISTS "Admins can read admins" ON public.admins;
+CREATE POLICY admins_read_self_or_admin
+  ON public.admins FOR SELECT TO authenticated
+  USING (user_id = (SELECT auth.uid()) OR COALESCE((SELECT public.is_admin()), false));
+CREATE POLICY admins_insert_admin
+  ON public.admins FOR INSERT TO authenticated
+  WITH CHECK (COALESCE((SELECT public.is_admin()), false));
+CREATE POLICY admins_update_admin
+  ON public.admins FOR UPDATE TO authenticated
+  USING (COALESCE((SELECT public.is_admin()), false))
+  WITH CHECK (COALESCE((SELECT public.is_admin()), false));
+CREATE POLICY admins_delete_admin
+  ON public.admins FOR DELETE TO authenticated
+  USING (COALESCE((SELECT public.is_admin()), false));
+
+DROP POLICY IF EXISTS "Admins can update businesses" ON public.businesses;
+DROP POLICY IF EXISTS "Users can update their own businesses" ON public.businesses;
+CREATE POLICY businesses_update_owner_or_admin
+  ON public.businesses FOR UPDATE TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR owner_id = (SELECT auth.uid())
+  )
+  WITH CHECK (
+    COALESCE((SELECT public.is_admin()), false)
+    OR (owner_id = (SELECT auth.uid()) AND user_id = (SELECT auth.uid()))
+  );
+
+DROP POLICY IF EXISTS "Admins can create active communities" ON public.communities;
+DROP POLICY IF EXISTS users_can_request_communities ON public.communities;
+CREATE POLICY communities_insert_admin_or_request
+  ON public.communities FOR INSERT TO authenticated
+  WITH CHECK (
+    (
+      COALESCE((SELECT public.is_admin()), false)
+      AND status = 'active'
+      AND created_by = (SELECT auth.uid())
+      AND approved_by = (SELECT auth.uid())
+      AND approved_at IS NOT NULL
+      AND rejection_reason IS NULL
+    )
+    OR
+    (
+      created_by = (SELECT auth.uid())
+      AND institution_id = (SELECT private.current_active_institution_id())
+      AND status = 'pending'
+      AND COALESCE(is_official, false) = false
+      AND approved_by IS NULL
+      AND approved_at IS NULL
+    )
+  );
+DROP POLICY IF EXISTS users_can_read_own_community_requests ON public.communities;
+
+DROP POLICY IF EXISTS "Admins can view complaints" ON public.complaints;
+DROP POLICY IF EXISTS "Users can view their own complaints" ON public.complaints;
+CREATE POLICY complaints_read_owner_or_admin
+  ON public.complaints FOR SELECT TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR user_id = (SELECT auth.uid())
+  );
+
+-- Item request owner/admin updates are one policy; the restrictive tenant guard above
+-- still prevents ordinary users from changing another institution's request.
+DROP POLICY IF EXISTS "Admins can update all item requests" ON public.item_requests;
+DROP POLICY IF EXISTS "Users can update own item requests" ON public.item_requests;
+CREATE POLICY item_requests_update_owner_or_admin
+  ON public.item_requests FOR UPDATE TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR user_id = (SELECT auth.uid())
+  )
+  WITH CHECK (
+    COALESCE((SELECT public.is_admin()), false)
+    OR user_id = (SELECT auth.uid())
+  );
+
+DROP POLICY IF EXISTS "Admins can delete listings" ON public.listings;
+DROP POLICY IF EXISTS "Users can delete their own listings" ON public.listings;
+CREATE POLICY listings_delete_owner_or_admin
+  ON public.listings FOR DELETE TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR user_id = (SELECT auth.uid())
+    OR seller_id = (SELECT auth.uid())
+  );
+
+DROP POLICY IF EXISTS "Users can view their own listings" ON public.listings;
+DROP POLICY IF EXISTS campustrader_admin_select_all_listings ON public.listings;
+DROP POLICY IF EXISTS campustrader_public_active_listings_read ON public.listings;
+DROP POLICY IF EXISTS hardening_listings_select_scoped ON public.listings;
+CREATE POLICY campustrader_public_active_listings_read
+  ON public.listings FOR SELECT TO anon
+  USING (
+    status = 'active'
+    AND deleted_at IS NULL
+    AND hidden_at IS NULL
+    AND moderation_status = 'safe'
+    AND EXISTS (
+      SELECT 1 FROM public.institutions i
+      WHERE i.id = listings.institution_id AND i.status = 'active'
+    )
+  );
+CREATE POLICY campustrader_authenticated_listing_read
+  ON public.listings FOR SELECT TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR (
+      user_id = (SELECT auth.uid())
+      AND seller_id = (SELECT auth.uid())
+    )
+    OR (
+      status = 'active'
+      AND deleted_at IS NULL
+      AND hidden_at IS NULL
+      AND moderation_status = 'safe'
+      AND EXISTS (
+        SELECT 1 FROM public.institutions i
+        WHERE i.id = listings.institution_id AND i.status = 'active'
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS "Admins can update listings" ON public.listings;
+DROP POLICY IF EXISTS "Users can update their own listings" ON public.listings;
+CREATE POLICY listings_update_owner_or_admin
+  ON public.listings FOR UPDATE TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR (
+      user_id = (SELECT auth.uid())
+      AND seller_id = (SELECT auth.uid())
+    )
+  )
+  WITH CHECK (
+    COALESCE((SELECT public.is_admin()), false)
+    OR (
+      user_id = (SELECT auth.uid())
+      AND seller_id = (SELECT auth.uid())
+      AND (
+        business_id IS NULL
+        OR EXISTS (
+          SELECT 1 FROM public.businesses b
+          WHERE b.id = listings.business_id
+            AND b.owner_id = (SELECT auth.uid())
+            AND b.user_id = (SELECT auth.uid())
+        )
+      )
+    )
+  );
+
+-- Keep the existing seller insert checks and add the administrator publication path in
+-- one permissive policy. The restrictive institution guard explicitly admits admins.
+DROP POLICY IF EXISTS "Users can create their own listings" ON public.listings;
+DROP POLICY IF EXISTS listings_admin_insert_supplier ON public.listings;
+DROP POLICY IF EXISTS hardening_listings_insert_institution ON public.listings;
+CREATE POLICY listings_insert_owner_or_admin
+  ON public.listings FOR INSERT TO authenticated
+  WITH CHECK (
+    COALESCE((SELECT public.is_admin()), false)
+    OR (
+      user_id = (SELECT auth.uid())
+      AND seller_id = (SELECT auth.uid())
+      AND (
+        business_id IS NULL
+        OR EXISTS (
+          SELECT 1 FROM public.businesses b
+          WHERE b.id = listings.business_id
+            AND b.owner_id = (SELECT auth.uid())
+            AND b.user_id = (SELECT auth.uid())
+        )
+      )
+    )
+  );
+CREATE POLICY hardening_listings_insert_institution
+  ON public.listings AS RESTRICTIVE FOR INSERT TO authenticated
+  WITH CHECK (
+    COALESCE((SELECT public.is_admin()), false)
+    OR (
+      institution_id IS NOT NULL
+      AND institution_id = (SELECT private.current_active_institution_id())
+    )
+  );
+
+DROP POLICY IF EXISTS "Admins can view all profiles" ON public.profiles;
+DROP POLICY IF EXISTS "Users can view their own profile" ON public.profiles;
+CREATE POLICY profiles_read_owner_or_admin
+  ON public.profiles FOR SELECT TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR id = (SELECT auth.uid())
+  );
+
+DROP POLICY IF EXISTS "Admins can update profiles" ON public.profiles;
+DROP POLICY IF EXISTS "Users can update their own profile" ON public.profiles;
+CREATE POLICY profiles_update_owner_or_admin
+  ON public.profiles FOR UPDATE TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR id = (SELECT auth.uid())
+  )
+  WITH CHECK (
+    COALESCE((SELECT public.is_admin()), false)
+    OR id = (SELECT auth.uid())
+  );
+
+DROP POLICY IF EXISTS "Admins can view all reports" ON public.reports;
+DROP POLICY IF EXISTS "Users can view their own reports" ON public.reports;
+CREATE POLICY reports_read_reporter_or_admin
+  ON public.reports FOR SELECT TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR reporter_id = (SELECT auth.uid())
+  );
+
+DROP POLICY IF EXISTS "Admins can view verification requests" ON public.verification_requests;
+DROP POLICY IF EXISTS "Users can view own verification requests" ON public.verification_requests;
+CREATE POLICY verification_requests_read_owner_or_admin
+  ON public.verification_requests FOR SELECT TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR user_id = (SELECT auth.uid())
+  );
+
+-- Consolidate listing-media upload/delete rules without widening owner paths.
+DROP POLICY IF EXISTS campustrader_listing_media_insert_owner ON storage.objects;
+DROP POLICY IF EXISTS campustrader_admin_listing_media_insert ON storage.objects;
+CREATE POLICY campustrader_listing_media_insert_owner_or_admin
+  ON storage.objects FOR INSERT TO authenticated
+  WITH CHECK (
+    bucket_id = 'listing-media'
+    AND (
+      (storage.foldername(name))[1] = (SELECT auth.uid())::text
+      OR (
+        (storage.foldername(name))[1] = 'campustrader'
+        AND COALESCE((SELECT public.is_admin()), false)
+      )
+    )
+  );
+DROP POLICY IF EXISTS campustrader_listing_media_delete_owner ON storage.objects;
+DROP POLICY IF EXISTS campustrader_admin_listing_media_delete ON storage.objects;
+CREATE POLICY campustrader_listing_media_delete_owner_or_admin
+  ON storage.objects FOR DELETE TO authenticated
+  USING (
+    bucket_id = 'listing-media'
+    AND (
+      (storage.foldername(name))[1] = (SELECT auth.uid())::text
+      OR (
+        (storage.foldername(name))[1] = 'campustrader'
+        AND COALESCE((SELECT public.is_admin()), false)
+      )
+    )
+  );
+DROP POLICY IF EXISTS "Anyone can view listing media" ON storage.objects;
+
+-- Remove per-row auth initplan warnings while preserving the same tenant checks.
+DROP POLICY IF EXISTS saved_listings_insert_visible_tenant_guard ON public.saved_listings;
+CREATE POLICY saved_listings_insert_visible_tenant_guard
+  ON public.saved_listings FOR INSERT TO authenticated
+  WITH CHECK (
+    user_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.listings l
+      WHERE l.id = saved_listings.listing_id
+        AND l.institution_id = (SELECT private.current_active_institution_id())
+        AND l.status = 'active'
+        AND l.deleted_at IS NULL
+        AND l.hidden_at IS NULL
+        AND l.moderation_status = 'safe'
+    )
+  );
+
+DROP POLICY IF EXISTS wishlists_insert_visible_tenant_guard ON public.wishlists;
+CREATE POLICY wishlists_insert_visible_tenant_guard
+  ON public.wishlists FOR INSERT TO authenticated
+  WITH CHECK (
+    user_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.listings l
+      WHERE l.id = wishlists.listing_id
+        AND l.institution_id = (SELECT private.current_active_institution_id())
+        AND l.status = 'active'
+        AND l.deleted_at IS NULL
+        AND l.hidden_at IS NULL
+        AND l.moderation_status = 'safe'
+    )
+  );
+
+DROP POLICY IF EXISTS favorites_insert_product_tenant_guard ON public.favorites;
+CREATE POLICY favorites_insert_product_tenant_guard
+  ON public.favorites FOR INSERT TO authenticated
+  WITH CHECK (
+    user_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.products p
+      WHERE p.id = favorites.product_id
+        AND p.status = 'active'
+        AND private.shares_current_active_institution(p.seller_id)
+    )
+  );
+
+DROP POLICY IF EXISTS user_follows_insert_tenant_guard ON public.user_follows;
+CREATE POLICY user_follows_insert_tenant_guard
+  ON public.user_follows FOR INSERT TO authenticated
+  WITH CHECK (
+    follower_id = (SELECT auth.uid())
+    AND private.shares_current_active_institution(following_id)
+  );
+
+-- Cover the foreign keys flagged by the production performance advisor.
+CREATE INDEX IF NOT EXISTS supplier_submissions_reviewed_by_idx
+  ON public.supplier_submissions(reviewed_by);
+CREATE INDEX IF NOT EXISTS delivery_service_requests_business_id_idx
+  ON public.delivery_service_requests(business_id);
+CREATE INDEX IF NOT EXISTS delivery_service_requests_listing_id_idx
+  ON public.delivery_service_requests(listing_id);
+CREATE INDEX IF NOT EXISTS item_request_contacts_phone_created_idx
+  ON public.item_request_contacts(contact_phone, created_at DESC);
+
 COMMIT;
