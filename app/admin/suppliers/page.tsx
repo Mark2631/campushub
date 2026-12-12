@@ -121,7 +121,7 @@ export default function AdminSuppliersPage() {
 
   useEffect(() => {
     if (!isAdmin) return;
-    void loadRows();
+    void Promise.resolve().then(() => loadRows());
   }, [isAdmin, loadRows]);
 
   function patchDraft(rowId: string, patch: Partial<Draft>) {
