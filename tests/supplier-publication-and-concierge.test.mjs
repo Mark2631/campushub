@@ -69,7 +69,10 @@ test('customer concierge requests are persisted before the WhatsApp handoff', as
 
 test('customer contact details are separated from publicly readable request descriptions', async () => {
   const migration = await read('../supabase/migrations/20261212150000_supplier_publication_concierge_requests_and_policy_hardening.sql');
-  assert.match(migration, /ALTER TABLE public\.item_requests[\s\S]*ADD COLUMN IF NOT EXISTS admin_note/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.item_request_admin_notes/i);
+  assert.match(migration, /item_request_admin_notes_admin_all/);
+  assert.doesNotMatch(migration, /ALTER TABLE public\.item_requests[\s\S]*ADD COLUMN IF NOT EXISTS admin_note/);
+  assert.match(admin, /from\('item_request_admin_notes'\)/);
   assert.match(migration, /ALTER TABLE public\.item_request_contacts ENABLE ROW LEVEL SECURITY/);
   assert.match(migration, /REVOKE ALL ON public\.item_request_contacts FROM PUBLIC, anon, authenticated/);
   assert.match(migration, /user_id = \(SELECT auth\.uid\(\)\) OR \(SELECT public\.is_admin\(\)\)/);
