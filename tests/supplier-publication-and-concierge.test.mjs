@@ -68,7 +68,10 @@ test('customer concierge requests are persisted before the WhatsApp handoff', as
 });
 
 test('customer contact details are separated from publicly readable request descriptions', async () => {
-  const migration = await read('../supabase/migrations/20261212150000_supplier_publication_concierge_requests_and_policy_hardening.sql');
+  const [migration, admin] = await Promise.all([
+    read('../supabase/migrations/20261212150000_supplier_publication_concierge_requests_and_policy_hardening.sql'),
+    read('../app/admin/requests/page.tsx'),
+  ]);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.item_request_admin_notes/i);
   assert.match(migration, /item_request_admin_notes_admin_all/);
   assert.doesNotMatch(migration, /ALTER TABLE public\.item_requests[\s\S]*ADD COLUMN IF NOT EXISTS admin_note/);
