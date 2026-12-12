@@ -37,6 +37,9 @@ test('supplier submission remains private while the admin can edit and publish a
   assert.match(migration, /CREATE TRIGGER notify_supplier_submission_intake/);
   assert.match(intakeMigration, /finalize_supplier_submission/);
   assert.match(intakeMigration, /SUPPLIER_PHOTOS_NOT_READY/);
+  assert.match(intakeMigration, /media_ready boolean NOT NULL DEFAULT true/);
+  assert.match(intakeMigration, /IF NEW\.media_ready IS NOT TRUE/);
+  assert.match(intakeMigration, /AFTER UPDATE OF media_ready/);
   assert.match(intakeMigration, /NEW\.status NOT IN \('reviewing','approved','rejected'\)/);
   assert.match(migration, /CREATE TRIGGER notify_supplier_submission_decision/);
   assert.match(migration, /listings_insert_owner_or_admin/);
