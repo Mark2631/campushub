@@ -305,51 +305,410 @@ CREATE OR REPLACE FUNCTION public.create_concierge_request(
   p_max_price numeric,
   p_needed_by date,
   p_contact_name text,
-  p_contact_phone text
+  p_contact_phone text,
+  p_institution_id uuid
 )
 RETURNS uuid
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = ''
 AS $function$
 DECLARE
   v_request_id uuid;
-  v_institution_id uuid;
   v_phone text := btrim(COALESCE(p_contact_phone, ''));
   v_user_id uuid := auth.uid();
-  v_count integer;
 BEGIN
   IF p_kind IS NULL OR p_kind NOT IN ('product','service','delivery','other')
      OR p_need IS NULL OR length(btrim(p_need)) NOT BETWEEN 3 AND 120
      OR length(btrim(COALESCE(p_details, ''))) > 1000
      OR p_location IS NULL OR length(btrim(p_location)) NOT BETWEEN 2 AND 120
      OR p_contact_name IS NULL OR length(btrim(p_contact_name)) NOT BETWEEN 2 AND 120
-     OR v_phone !~ '^\+254[17][0-9]{8}$'
+     OR v_phone !~ '^\+254[17][0-9]{8}
+-- New supplier submissions notify the CT admin inbox. Supplier decisions notify the supplier.
+CREATE OR REPLACE FUNCTION private.notify_supplier_submission_intake()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  INSERT INTO public.notifications(user_id, type, title, body, read)
+  SELECT a.user_id, 'admin_supplier_submission', 'New supplier submission',
+         'CT-SUP:' || NEW.id::text, false
+  FROM public.admins a
+  JOIN auth.users u ON u.id = a.user_id
+  WHERE u.email_confirmed_at IS NOT NULL;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.notify_supplier_submission_intake() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS notify_supplier_submission_intake ON public.supplier_submissions;
+CREATE TRIGGER notify_supplier_submission_intake
+AFTER INSERT ON public.supplier_submissions
+FOR EACH ROW EXECUTE FUNCTION private.notify_supplier_submission_intake();
+
+CREATE OR REPLACE FUNCTION private.notify_supplier_submission_decision()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_title text;
+  v_body text;
+BEGIN
+  IF NEW.status IS NOT DISTINCT FROM OLD.status
+     OR NEW.status NOT IN ('approved','rejected') THEN
+    RETURN NEW;
+  END IF;
+  IF NEW.status = 'approved' THEN
+    v_title := 'Your item is now live on CampusTrader';
+    v_body := 'Your submission ' || NEW.id::text || ' has been published. Listing reference: ' || COALESCE(NEW.published_listing_id::text, 'pending') || '.';
+  ELSE
+    v_title := 'Update on your CampusTrader submission';
+    v_body := 'Your submission ' || NEW.id::text || ' was not approved. Reason: ' || COALESCE(NULLIF(btrim(NEW.rejection_reason), ''), 'Please contact CampusTrader for details.');
+  END IF;
+  INSERT INTO public.notifications(user_id, type, title, body, read)
+  VALUES (NEW.supplier_id, 'supplier_submission_decision', v_title, v_body, false);
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.notify_supplier_submission_decision() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS notify_supplier_submission_decision ON public.supplier_submissions;
+CREATE TRIGGER notify_supplier_submission_decision
+AFTER UPDATE OF status ON public.supplier_submissions
+FOR EACH ROW EXECUTE FUNCTION private.notify_supplier_submission_decision();
+
+
+-- Consolidate overlapping owner/admin policies while preserving their combined access.
+-- Admin membership keeps owner self-read, while writes remain administrator-only.
+DROP POLICY IF EXISTS "Admins can manage admins" ON public.admins;
+DROP POLICY IF EXISTS "Admins can read admins" ON public.admins;
+CREATE POLICY admins_read_self_or_admin
+  ON public.admins FOR SELECT TO authenticated
+  USING (user_id = (SELECT auth.uid()) OR COALESCE((SELECT public.is_admin()), false));
+CREATE POLICY admins_insert_admin
+  ON public.admins FOR INSERT TO authenticated
+  WITH CHECK (COALESCE((SELECT public.is_admin()), false));
+CREATE POLICY admins_update_admin
+  ON public.admins FOR UPDATE TO authenticated
+  USING (COALESCE((SELECT public.is_admin()), false))
+  WITH CHECK (COALESCE((SELECT public.is_admin()), false));
+CREATE POLICY admins_delete_admin
+  ON public.admins FOR DELETE TO authenticated
+  USING (COALESCE((SELECT public.is_admin()), false));
+
+DROP POLICY IF EXISTS "Admins can update businesses" ON public.businesses;
+DROP POLICY IF EXISTS "Users can update their own businesses" ON public.businesses;
+CREATE POLICY businesses_update_owner_or_admin
+  ON public.businesses FOR UPDATE TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR owner_id = (SELECT auth.uid())
+  )
+  WITH CHECK (
+    COALESCE((SELECT public.is_admin()), false)
+    OR (owner_id = (SELECT auth.uid()) AND user_id = (SELECT auth.uid()))
+  );
+
+DROP POLICY IF EXISTS "Admins can create active communities" ON public.communities;
+DROP POLICY IF EXISTS users_can_request_communities ON public.communities;
+CREATE POLICY communities_insert_admin_or_request
+  ON public.communities FOR INSERT TO authenticated
+  WITH CHECK (
+    (
+      COALESCE((SELECT public.is_admin()), false)
+      AND status = 'active'
+      AND created_by = (SELECT auth.uid())
+      AND approved_by = (SELECT auth.uid())
+      AND approved_at IS NOT NULL
+      AND rejection_reason IS NULL
+    )
+    OR
+    (
+      created_by = (SELECT auth.uid())
+      AND institution_id = (SELECT private.current_active_institution_id())
+      AND status = 'pending'
+      AND COALESCE(is_official, false) = false
+      AND approved_by IS NULL
+      AND approved_at IS NULL
+    )
+  );
+DROP POLICY IF EXISTS users_can_read_own_community_requests ON public.communities;
+
+DROP POLICY IF EXISTS "Admins can view complaints" ON public.complaints;
+DROP POLICY IF EXISTS "Users can view their own complaints" ON public.complaints;
+CREATE POLICY complaints_read_owner_or_admin
+  ON public.complaints FOR SELECT TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR user_id = (SELECT auth.uid())
+  );
+
+-- Item request owner/admin updates are one policy; the restrictive tenant guard above
+-- still prevents ordinary users from changing another institution's request.
+DROP POLICY IF EXISTS "Admins can update all item requests" ON public.item_requests;
+DROP POLICY IF EXISTS "Users can update own item requests" ON public.item_requests;
+CREATE POLICY item_requests_update_owner_or_admin
+  ON public.item_requests FOR UPDATE TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR user_id = (SELECT auth.uid())
+  )
+  WITH CHECK (
+    COALESCE((SELECT public.is_admin()), false)
+    OR user_id = (SELECT auth.uid())
+  );
+
+DROP POLICY IF EXISTS "Admins can delete listings" ON public.listings;
+DROP POLICY IF EXISTS "Users can delete their own listings" ON public.listings;
+CREATE POLICY listings_delete_owner_or_admin
+  ON public.listings FOR DELETE TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR user_id = (SELECT auth.uid())
+    OR seller_id = (SELECT auth.uid())
+  );
+
+DROP POLICY IF EXISTS "Users can view their own listings" ON public.listings;
+DROP POLICY IF EXISTS campustrader_admin_select_all_listings ON public.listings;
+DROP POLICY IF EXISTS campustrader_public_active_listings_read ON public.listings;
+DROP POLICY IF EXISTS hardening_listings_select_scoped ON public.listings;
+CREATE POLICY campustrader_public_active_listings_read
+  ON public.listings FOR SELECT TO anon
+  USING (
+    status = 'active'
+    AND deleted_at IS NULL
+    AND hidden_at IS NULL
+    AND moderation_status = 'safe'
+    AND EXISTS (
+      SELECT 1 FROM public.institutions i
+      WHERE i.id = listings.institution_id AND i.status = 'active'
+    )
+  );
+CREATE POLICY campustrader_authenticated_listing_read
+  ON public.listings FOR SELECT TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR (
+      user_id = (SELECT auth.uid())
+      AND seller_id = (SELECT auth.uid())
+    )
+    OR (
+      status = 'active'
+      AND deleted_at IS NULL
+      AND hidden_at IS NULL
+      AND moderation_status = 'safe'
+      AND EXISTS (
+        SELECT 1 FROM public.institutions i
+        WHERE i.id = listings.institution_id AND i.status = 'active'
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS "Admins can update listings" ON public.listings;
+DROP POLICY IF EXISTS "Users can update their own listings" ON public.listings;
+CREATE POLICY listings_update_owner_or_admin
+  ON public.listings FOR UPDATE TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR (
+      user_id = (SELECT auth.uid())
+      AND seller_id = (SELECT auth.uid())
+    )
+  )
+  WITH CHECK (
+    COALESCE((SELECT public.is_admin()), false)
+    OR (
+      user_id = (SELECT auth.uid())
+      AND seller_id = (SELECT auth.uid())
+      AND (
+        business_id IS NULL
+        OR EXISTS (
+          SELECT 1 FROM public.businesses b
+          WHERE b.id = listings.business_id
+            AND b.owner_id = (SELECT auth.uid())
+            AND b.user_id = (SELECT auth.uid())
+        )
+      )
+    )
+  );
+
+-- Keep the existing seller insert checks and add the administrator publication path in
+-- one permissive policy. The restrictive institution guard explicitly admits admins.
+DROP POLICY IF EXISTS "Users can create their own listings" ON public.listings;
+DROP POLICY IF EXISTS listings_admin_insert_supplier ON public.listings;
+DROP POLICY IF EXISTS hardening_listings_insert_institution ON public.listings;
+CREATE POLICY listings_insert_owner_or_admin
+  ON public.listings FOR INSERT TO authenticated
+  WITH CHECK (
+    COALESCE((SELECT public.is_admin()), false)
+    OR (
+      user_id = (SELECT auth.uid())
+      AND seller_id = (SELECT auth.uid())
+      AND (
+        business_id IS NULL
+        OR EXISTS (
+          SELECT 1 FROM public.businesses b
+          WHERE b.id = listings.business_id
+            AND b.owner_id = (SELECT auth.uid())
+            AND b.user_id = (SELECT auth.uid())
+        )
+      )
+    )
+  );
+CREATE POLICY hardening_listings_insert_institution
+  ON public.listings AS RESTRICTIVE FOR INSERT TO authenticated
+  WITH CHECK (
+    COALESCE((SELECT public.is_admin()), false)
+    OR (
+      institution_id IS NOT NULL
+      AND institution_id = (SELECT private.current_active_institution_id())
+    )
+  );
+
+DROP POLICY IF EXISTS "Admins can view all profiles" ON public.profiles;
+DROP POLICY IF EXISTS "Users can view their own profile" ON public.profiles;
+CREATE POLICY profiles_read_owner_or_admin
+  ON public.profiles FOR SELECT TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR id = (SELECT auth.uid())
+  );
+
+DROP POLICY IF EXISTS "Admins can update profiles" ON public.profiles;
+DROP POLICY IF EXISTS "Users can update their own profile" ON public.profiles;
+CREATE POLICY profiles_update_owner_or_admin
+  ON public.profiles FOR UPDATE TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR id = (SELECT auth.uid())
+  )
+  WITH CHECK (
+    COALESCE((SELECT public.is_admin()), false)
+    OR id = (SELECT auth.uid())
+  );
+
+DROP POLICY IF EXISTS "Admins can view all reports" ON public.reports;
+DROP POLICY IF EXISTS "Users can view their own reports" ON public.reports;
+CREATE POLICY reports_read_reporter_or_admin
+  ON public.reports FOR SELECT TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR reporter_id = (SELECT auth.uid())
+  );
+
+DROP POLICY IF EXISTS "Admins can view verification requests" ON public.verification_requests;
+DROP POLICY IF EXISTS "Users can view own verification requests" ON public.verification_requests;
+CREATE POLICY verification_requests_read_owner_or_admin
+  ON public.verification_requests FOR SELECT TO authenticated
+  USING (
+    COALESCE((SELECT public.is_admin()), false)
+    OR user_id = (SELECT auth.uid())
+  );
+
+-- Consolidate listing-media upload/delete rules without widening owner paths.
+DROP POLICY IF EXISTS campustrader_listing_media_insert_owner ON storage.objects;
+DROP POLICY IF EXISTS campustrader_admin_listing_media_insert ON storage.objects;
+CREATE POLICY campustrader_listing_media_insert_owner_or_admin
+  ON storage.objects FOR INSERT TO authenticated
+  WITH CHECK (
+    bucket_id = 'listing-media'
+    AND (
+      (storage.foldername(name))[1] = (SELECT auth.uid())::text
+      OR (
+        (storage.foldername(name))[1] = 'campustrader'
+        AND COALESCE((SELECT public.is_admin()), false)
+      )
+    )
+  );
+DROP POLICY IF EXISTS campustrader_listing_media_delete_owner ON storage.objects;
+DROP POLICY IF EXISTS campustrader_admin_listing_media_delete ON storage.objects;
+CREATE POLICY campustrader_listing_media_delete_owner_or_admin
+  ON storage.objects FOR DELETE TO authenticated
+  USING (
+    bucket_id = 'listing-media'
+    AND (
+      (storage.foldername(name))[1] = (SELECT auth.uid())::text
+      OR (
+        (storage.foldername(name))[1] = 'campustrader'
+        AND COALESCE((SELECT public.is_admin()), false)
+      )
+    )
+  );
+DROP POLICY IF EXISTS "Anyone can view listing media" ON storage.objects;
+
+-- Remove per-row auth initplan warnings while preserving the same tenant checks.
+DROP POLICY IF EXISTS saved_listings_insert_visible_tenant_guard ON public.saved_listings;
+CREATE POLICY saved_listings_insert_visible_tenant_guard
+  ON public.saved_listings AS RESTRICTIVE FOR INSERT TO authenticated
+  WITH CHECK (
+    user_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.listings l
+      WHERE l.id = saved_listings.listing_id
+        AND l.institution_id = (SELECT private.current_active_institution_id())
+        AND l.status = 'active'
+        AND l.deleted_at IS NULL
+        AND l.hidden_at IS NULL
+        AND l.moderation_status = 'safe'
+    )
+  );
+
+DROP POLICY IF EXISTS wishlists_insert_visible_tenant_guard ON public.wishlists;
+CREATE POLICY wishlists_insert_visible_tenant_guard
+  ON public.wishlists AS RESTRICTIVE FOR INSERT TO authenticated
+  WITH CHECK (
+    user_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.listings l
+      WHERE l.id = wishlists.listing_id
+        AND l.institution_id = (SELECT private.current_active_institution_id())
+        AND l.status = 'active'
+        AND l.deleted_at IS NULL
+        AND l.hidden_at IS NULL
+        AND l.moderation_status = 'safe'
+    )
+  );
+
+DROP POLICY IF EXISTS favorites_insert_product_tenant_guard ON public.favorites;
+CREATE POLICY favorites_insert_product_tenant_guard
+  ON public.favorites AS RESTRICTIVE FOR INSERT TO authenticated
+  WITH CHECK (
+    user_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.products p
+      WHERE p.id = favorites.product_id
+        AND p.status = 'active'
+        AND private.shares_current_active_institution(p.seller_id)
+    )
+  );
+
+DROP POLICY IF EXISTS user_follows_insert_tenant_guard ON public.user_follows;
+CREATE POLICY user_follows_insert_tenant_guard
+  ON public.user_follows AS RESTRICTIVE FOR INSERT TO authenticated
+  WITH CHECK (
+    follower_id = (SELECT auth.uid())
+    AND private.shares_current_active_institution(following_id)
+  );
+
+-- Cover the foreign keys flagged by the production performance advisor.
+CREATE INDEX IF NOT EXISTS supplier_submissions_reviewed_by_idx
+  ON public.supplier_submissions(reviewed_by);
+CREATE INDEX IF NOT EXISTS delivery_service_requests_business_id_idx
+  ON public.delivery_service_requests(business_id);
+CREATE INDEX IF NOT EXISTS delivery_service_requests_listing_id_idx
+  ON public.delivery_service_requests(listing_id);
+CREATE INDEX IF NOT EXISTS item_request_contacts_phone_created_idx
+  ON public.item_request_contacts(contact_phone, created_at DESC);
+
+COMMIT;
+
+     OR p_institution_id IS NULL
      OR (p_min_price IS NOT NULL AND p_min_price < 0)
      OR (p_max_price IS NOT NULL AND p_max_price < 0)
      OR (p_min_price IS NOT NULL AND p_max_price IS NOT NULL AND p_min_price > p_max_price) THEN
     RAISE EXCEPTION 'INVALID_CONCIERGE_REQUEST' USING ERRCODE = '22023';
-  END IF;
-
-  IF v_user_id IS NOT NULL THEN
-    v_institution_id := private.current_active_institution_id();
-  ELSE
-    SELECT i.id INTO v_institution_id
-    FROM public.institutions i
-    WHERE i.code = 'MUST' AND i.status = 'active'
-    LIMIT 1;
-  END IF;
-  IF v_institution_id IS NULL THEN
-    RAISE EXCEPTION 'ACTIVE_INSTITUTION_NOT_FOUND' USING ERRCODE = 'P0002';
-  END IF;
-
-  PERFORM pg_advisory_xact_lock(hashtextextended(regexp_replace(v_phone, '\D', '', 'g'), 2));
-  SELECT count(*)::integer INTO v_count
-  FROM public.item_request_contacts c
-  WHERE c.contact_phone = v_phone
-    AND c.created_at >= now() - interval '24 hours';
-  IF v_count >= 5 THEN
-    RAISE EXCEPTION 'REQUEST_RATE_LIMITED' USING ERRCODE = 'P0001';
   END IF;
 
   INSERT INTO public.item_requests (
@@ -366,7 +725,7 @@ BEGIN
     0,
     'open',
     'MUST',
-    v_institution_id
+    p_institution_id
   )
   RETURNING id INTO v_request_id;
 
@@ -376,18 +735,90 @@ BEGIN
     v_request_id, v_user_id, btrim(p_contact_name), v_phone, p_kind, p_needed_by
   );
 
-  INSERT INTO public.notifications(user_id, type, title, body, read)
-  SELECT a.user_id, 'admin_item_request', 'New customer request',
-         'CT-REQ:' || v_request_id::text, false
-  FROM public.admins a
-  JOIN auth.users u ON u.id = a.user_id
-  WHERE u.email_confirmed_at IS NOT NULL;
-
   RETURN v_request_id;
 END;
 $function$;
-REVOKE ALL ON FUNCTION public.create_concierge_request(text,text,text,text,numeric,numeric,date,text,text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.create_concierge_request(text,text,text,text,numeric,numeric,date,text,text) TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.create_concierge_request(text,text,text,text,numeric,numeric,date,text,text,uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.create_concierge_request(text,text,text,text,numeric,numeric,date,text,text,uuid) TO anon, authenticated;
+
+-- Guest request creation is limited to the public MUST tenant; signed-in inserts
+-- still pass the existing authenticated owner and active-institution policies.
+GRANT INSERT (user_id,title,description,category,min_price,max_price,location,interested_count,status,campus,institution_id)
+  ON public.item_requests TO anon;
+DROP POLICY IF EXISTS item_requests_guest_insert ON public.item_requests;
+CREATE POLICY item_requests_guest_insert
+  ON public.item_requests FOR INSERT TO anon
+  WITH CHECK (
+    user_id IS NULL
+    AND status = 'open'
+    AND institution_id = public.resolve_institution_code('MUST')
+  );
+
+GRANT INSERT (request_id,user_id,contact_name,contact_phone,request_kind,needed_by)
+  ON public.item_request_contacts TO anon, authenticated;
+DROP POLICY IF EXISTS item_request_contacts_owner_insert ON public.item_request_contacts;
+CREATE POLICY item_request_contacts_owner_insert
+  ON public.item_request_contacts FOR INSERT TO anon, authenticated
+  WITH CHECK (
+    user_id IS NOT DISTINCT FROM (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.item_requests r
+      WHERE r.id = item_request_contacts.request_id
+        AND r.user_id IS NOT DISTINCT FROM (SELECT auth.uid())
+        AND r.status = 'open'
+    )
+  );
+
+CREATE OR REPLACE FUNCTION private.enforce_concierge_contact_rate_limit()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_recent_count integer;
+BEGIN
+  IF NEW.user_id IS DISTINCT FROM (SELECT auth.uid()) THEN
+    RAISE EXCEPTION 'REQUEST_OWNER_MISMATCH' USING ERRCODE = '42501';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended(regexp_replace(NEW.contact_phone, '\D', '', 'g'), 2));
+  SELECT count(*)::integer INTO v_recent_count
+  FROM public.item_request_contacts c
+  WHERE c.contact_phone = NEW.contact_phone
+    AND c.created_at >= now() - interval '24 hours';
+  IF v_recent_count >= 5 THEN
+    RAISE EXCEPTION 'REQUEST_RATE_LIMITED' USING ERRCODE = 'P0001';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.enforce_concierge_contact_rate_limit() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS enforce_concierge_contact_rate_limit ON public.item_request_contacts;
+CREATE TRIGGER enforce_concierge_contact_rate_limit
+  BEFORE INSERT ON public.item_request_contacts
+  FOR EACH ROW EXECUTE FUNCTION private.enforce_concierge_contact_rate_limit();
+
+CREATE OR REPLACE FUNCTION private.notify_admins_of_item_request()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  INSERT INTO public.notifications(user_id, type, title, body, read)
+  SELECT a.user_id, 'admin_item_request', 'New customer request',
+         'CT-REQ:' || NEW.id::text, false
+  FROM public.admins a
+  JOIN auth.users u ON u.id = a.user_id
+  WHERE u.email_confirmed_at IS NOT NULL;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.notify_admins_of_item_request() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS notify_admins_of_item_request ON public.item_requests;
+CREATE TRIGGER notify_admins_of_item_request
+  AFTER INSERT ON public.item_requests
+  FOR EACH ROW EXECUTE FUNCTION private.notify_admins_of_item_request();
 
 -- New supplier submissions notify the CT admin inbox. Supplier decisions notify the supplier.
 CREATE OR REPLACE FUNCTION private.notify_supplier_submission_intake()
