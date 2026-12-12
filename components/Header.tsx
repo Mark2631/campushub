@@ -111,6 +111,8 @@ export default function Header() {
                                 <p className="text-[10px] font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-300">{notification.type}</p>
                                 <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">{notification.title}</p>
                                 <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{notification.body}</p>
+                                {isAdmin && notification.type === 'admin_supplier_submission' ? <Link href="/admin/suppliers" className="mt-2 inline-flex text-xs font-bold text-blue-700 hover:underline dark:text-blue-300">Review supplier submission →</Link> : null}
+                                {isAdmin && notification.type === 'admin_item_request' ? <Link href="/admin/requests" className="mt-2 inline-flex text-xs font-bold text-blue-700 hover:underline dark:text-blue-300">Review customer request →</Link> : null}
                               </div>
                               <button
                                 type="button"
