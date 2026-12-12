@@ -22,7 +22,9 @@ test('supplier submission remains private while the admin can edit and publish a
   assert.match(admin, /WhatsApp supplier update/);
   assert.match(migration, /published_listing_id/);
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.admin_publish_supplier_submission/i);
-  assert.match(migration, /listings_admin_insert_supplier/);
+  assert.match(migration, /listings_insert_owner_or_admin/);
+  assert.match(migration, /NEW\.user_id = auth\.uid\(\)/);
+  assert.match(migration, /auth\.uid\(\),\s*v_submission\.supplier_id/);
   assert.match(migration, /campustrader_admin_listing_media_insert/);
 });
 
