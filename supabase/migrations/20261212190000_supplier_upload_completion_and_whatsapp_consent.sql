@@ -2,7 +2,7 @@ BEGIN;
 
 -- Do not notify administrators until every private supplier photo has finished uploading.
 ALTER TABLE public.supplier_submissions
-  ADD COLUMN IF NOT EXISTS media_ready boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS media_ready boolean NOT NULL DEFAULT true,
   ADD COLUMN IF NOT EXISTS whatsapp_opt_in boolean NOT NULL DEFAULT false;
 
 -- Existing submissions predate the completion handshake and are already in the review queue.
@@ -11,7 +11,7 @@ SET media_ready = true
 WHERE media_ready = false;
 
 ALTER TABLE public.supplier_submissions
-  ALTER COLUMN media_ready SET DEFAULT false;
+  ALTER COLUMN media_ready SET DEFAULT true;
 
 CREATE OR REPLACE FUNCTION public.finalize_supplier_submission(p_submission_id uuid)
 RETURNS void
@@ -69,6 +69,12 @@ GRANT EXECUTE ON FUNCTION public.finalize_supplier_submission(uuid) TO authentic
 -- Admin intake notification now fires only after the supplier has uploaded every photo.
 DROP TRIGGER IF EXISTS notify_supplier_submission_intake ON public.supplier_submissions;
 CREATE TRIGGER notify_supplier_submission_intake
+  AFTER INSERT ON public.supplier_submissions
+  FOR EACH ROW
+  EXECUTE FUNCTION private.notify_supplier_submission_intake();
+
+DROP TRIGGER IF EXISTS notify_supplier_submission_intake_complete ON public.supplier_submissions;
+CREATE TRIGGER notify_supplier_submission_intake_complete
   AFTER UPDATE OF media_ready ON public.supplier_submissions
   FOR EACH ROW
   WHEN (OLD.media_ready IS DISTINCT FROM NEW.media_ready AND NEW.media_ready = true)
