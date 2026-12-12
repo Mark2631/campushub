@@ -21,6 +21,9 @@ test('supplier submission remains private while the admin can edit and publish a
   assert.match(admin, /Reason sent to supplier/);
   assert.match(admin, /WhatsApp supplier update/);
   assert.match(migration, /published_listing_id/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.supplier_submission_admin_notes/i);
+  assert.match(migration, /ALTER TABLE public\.supplier_submissions DROP COLUMN IF EXISTS admin_note/i);
+  assert.match(admin, /from\('supplier_submission_admin_notes'\)/);
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.admin_publish_supplier_submission/i);
   assert.match(migration, /listings_insert_owner_or_admin/);
   assert.match(migration, /NEW\.user_id = auth\.uid\(\)/);
