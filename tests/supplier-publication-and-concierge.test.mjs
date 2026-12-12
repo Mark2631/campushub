@@ -57,7 +57,13 @@ test('customer concierge requests are persisted before the WhatsApp handoff', as
   assert.match(dashboard, /href="\/admin\/requests"/);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.item_request_contacts/i);
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.create_concierge_request/i);
+  assert.match(migration, /SECURITY INVOKER/);
+  assert.match(migration, /item_requests_guest_insert/);
+  assert.match(migration, /item_request_contacts_owner_insert/);
+  assert.match(migration, /item_requests_status_check[\s\S]*contacted/);
   assert.match(migration, /REQUEST_RATE_LIMITED/);
+  assert.match(migration, /private\.enforce_concierge_contact_rate_limit/);
+  assert.match(migration, /private\.notify_admins_of_item_request/);
   assert.match(migration, /admin_item_request/);
 });
 
@@ -102,5 +108,7 @@ test('request read policies are consolidated without removing admin cross-campus
   assert.match(migration, /DROP POLICY IF EXISTS hardening_requests_select_scoped/);
   assert.match(migration, /DROP POLICY IF EXISTS "Admins can view all item requests"/);
   assert.match(migration, /COALESCE\(\(SELECT public\.is_admin\(\)\), false\)/);
-  assert.match(migration, /Admins can update all item requests/);
+  assert.match(migration, /item_requests_update_owner_or_admin/);
+  assert.match(migration, /listings_insert_owner_or_admin/);
+  assert.match(migration, /profiles_read_owner_or_admin/);
 });
