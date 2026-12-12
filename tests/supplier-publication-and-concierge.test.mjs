@@ -8,7 +8,7 @@ test('supplier submission remains private while the admin can edit and publish a
   const [form, admin, migration] = await Promise.all([
     read('../app/sell/page.tsx'),
     read('../app/admin/suppliers/page.tsx'),
-    read('../supabase/migrations/20261212150000_supplier_publication_concierge_requests_and_policy_hardening.sql'),
+    read('../supabase/migrations/20261212170000_ct_supplier_and_request_admin_workflows.sql'),
   ]);
   assert.match(form, /from\('supplier_submissions'\)\.insert/);
   assert.match(form, /Description <span[^>]*>\(optional\)/i);
@@ -33,7 +33,7 @@ test('supplier submission remains private while the admin can edit and publish a
 
 test('supplier decision notifications are delivered in-app and WhatsApp handoff is explicit', async () => {
   const [migration, header, admin] = await Promise.all([
-    read('../supabase/migrations/20261212150000_supplier_publication_concierge_requests_and_policy_hardening.sql'),
+    read('../supabase/migrations/20261212170000_ct_supplier_and_request_admin_workflows.sql'),
     read('../components/Header.tsx'),
     read('../app/admin/suppliers/page.tsx'),
   ]);
@@ -49,7 +49,7 @@ test('customer concierge requests are persisted before the WhatsApp handoff', as
   const [form, admin, migration, dashboard] = await Promise.all([
     read('../app/request/page.tsx'),
     read('../app/admin/requests/page.tsx'),
-    read('../supabase/migrations/20261212150000_supplier_publication_concierge_requests_and_policy_hardening.sql'),
+    read('../supabase/migrations/20261212170000_ct_supplier_and_request_admin_workflows.sql'),
     read('../app/admin/page.tsx'),
   ]);
   assert.match(form, /rpc\('create_concierge_request'/);
@@ -74,7 +74,7 @@ test('customer concierge requests are persisted before the WhatsApp handoff', as
 
 test('customer contact details are separated from publicly readable request descriptions', async () => {
   const [migration, admin] = await Promise.all([
-    read('../supabase/migrations/20261212150000_supplier_publication_concierge_requests_and_policy_hardening.sql'),
+    read('../supabase/migrations/20261212170000_ct_supplier_and_request_admin_workflows.sql'),
     read('../app/admin/requests/page.tsx'),
   ]);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.item_request_admin_notes/i);
@@ -91,7 +91,7 @@ test('admin notifications route directly to supplier and customer review queues'
   const [header, provider, migration] = await Promise.all([
     read('../components/Header.tsx'),
     read('../components/AppProvider.tsx'),
-    read('../supabase/migrations/20261212150000_supplier_publication_concierge_requests_and_policy_hardening.sql'),
+    read('../supabase/migrations/20261212170000_ct_supplier_and_request_admin_workflows.sql'),
   ]);
   assert.match(header, /notification\.type === 'admin_supplier_submission'/);
   assert.match(header, /href="\/admin\/suppliers"/);
@@ -119,7 +119,7 @@ test('admin routes require a verified Supabase claim and an administrator databa
 });
 
 test('request read policies are consolidated without removing admin cross-campus access', async () => {
-  const migration = await read('../supabase/migrations/20261212150000_supplier_publication_concierge_requests_and_policy_hardening.sql');
+  const migration = await read('../supabase/migrations/20261212170000_ct_supplier_and_request_admin_workflows.sql');
   assert.match(migration, /DROP POLICY IF EXISTS hardening_requests_select_scoped/);
   assert.match(migration, /DROP POLICY IF EXISTS "Admins can view all item requests"/);
   assert.match(migration, /COALESCE\(\(SELECT public\.is_admin\(\)\), false\)/);
