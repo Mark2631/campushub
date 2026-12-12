@@ -63,7 +63,7 @@ The customer-facing request details remain separate from private contact data. G
 - Customer contact details are stored in `item_request_contacts`, not the publicly readable `item_requests` table. Only the request owner and administrators can read the contact record.
 - Owner/admin RLS policies have been consolidated to avoid overlapping permissive policies. The request and listing tenant restrictions remain restrictive; do not replace them with permissive policies.
 - The public concierge RPC is SECURITY INVOKER. Guest inserts are constrained to the public MUST institution and phone-number rate limits are enforced by a private trigger.
-- The supplier publication RPC is SECURITY DEFINER but callable only by authenticated users and independently checks `public.is_admin()`. Private trigger functions have no direct client execute grants.
+- The supplier publication RPC is SECURITY INVOKER and relies on the administrator-only RLS policies plus an explicit `public.is_admin()` check. Private trigger functions have no direct client execute grants.
 - The public `resolve_institution_code` and CampusTrader support-number resolver remain intentionally callable by anonymous users; they return only institution resolution and the published CT contact number.
 - Leaked-password protection is still a Supabase Auth dashboard setting and must be enabled manually under Authentication security settings. It cannot be changed through the connected database tools.
 - Do not bulk-revoke SECURITY DEFINER functions. Review their caller grants and internal authorization checks individually.
