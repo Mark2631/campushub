@@ -25,7 +25,7 @@ Supplier submissions are stored in `public.supplier_submissions`; original photo
 5. Select **Publish product** only after the details and price are correct. The admin action copies the selected private photos into the public `listing-media` bucket, creates the active catalogue listing under CampusTrader's admin ownership while retaining the supplier as the public seller identity, and marks the submission approved. It is one operation; no separate manual listing creation is required.
 6. The supplier receives an in-app decision notification. Open **WhatsApp supplier update** to send the prefilled confirmation manually. WhatsApp is not sent automatically; an administrator must review and press Send.
 7. To reject, choose **Reject**, enter a clear supplier-facing reason and save the review. The supplier receives an in-app notification; use the WhatsApp update link to send the reason as well.
-8. Keep internal CT notes private. Do not put internal notes in the rejection reason or WhatsApp message.
+8. Keep internal CT notes in `supplier_submission_admin_notes`, which is administrator-only. Supplier-visible submission rows do not contain internal notes. Do not put internal notes in the rejection reason or WhatsApp message.
 
 Supplier submissions are not public listings until an administrator publishes them. Original supplier photos remain private; only copied public listing media is visible on the marketplace.
 
@@ -60,7 +60,7 @@ The customer-facing request details remain separate from private contact data. G
 - `verification-media`, `supplier-submissions` and `order-dispute-evidence` are private buckets. Use authorized signed URLs for review; do not share them publicly.
 - `listing-media`, `profile-media` and `community-media` are intentionally public. Admin publication copies selected supplier photos into the `campustrader/` prefix; ordinary supplier uploads remain private.
 - Public marketplace profile projections return a null phone number. Do not reintroduce public seller contact details.
-- Customer contact details are stored in `item_request_contacts`, not the publicly readable `item_requests` table. Only the request owner and administrators can read the contact record.
+- Customer contact details are stored in `item_request_contacts`, and internal request notes/timestamps are stored in `item_request_admin_notes`, not the publicly readable `item_requests` table. Only the request owner and administrators can read the contact record; only administrators can read internal notes.
 - Owner/admin RLS policies have been consolidated to avoid overlapping permissive policies. The request and listing tenant restrictions remain restrictive; do not replace them with permissive policies.
 - The public concierge RPC is SECURITY INVOKER. Guest inserts are constrained to the public MUST institution and phone-number rate limits are enforced by a private trigger.
 - The supplier publication RPC is SECURITY INVOKER and relies on the administrator-only RLS policies plus an explicit `public.is_admin()` check. Private trigger functions have no direct client execute grants.
