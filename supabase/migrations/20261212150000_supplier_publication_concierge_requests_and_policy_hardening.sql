@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS public.item_request_contacts (
   request_id uuid PRIMARY KEY REFERENCES public.item_requests(id) ON DELETE CASCADE,
   user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   contact_name text NOT NULL CHECK (length(btrim(contact_name)) BETWEEN 2 AND 120),
-  contact_phone text NOT NULL CHECK (contact_phone ~ '^\\+254[17][0-9]{8}$'),
+  contact_phone text NOT NULL CHECK (contact_phone ~ '^\+254[17][0-9]{8}$'),
   request_kind text NOT NULL CHECK (request_kind IN ('product','service','delivery','other')),
   needed_by date,
   created_at timestamptz NOT NULL DEFAULT now()
@@ -316,7 +316,7 @@ BEGIN
      OR length(btrim(COALESCE(p_details, ''))) > 1000
      OR p_location IS NULL OR length(btrim(p_location)) NOT BETWEEN 2 AND 120
      OR p_contact_name IS NULL OR length(btrim(p_contact_name)) NOT BETWEEN 2 AND 120
-     OR v_phone !~ '^\\+254[17][0-9]{8}$'
+     OR v_phone !~ '^\+254[17][0-9]{8}$'
      OR (p_min_price IS NOT NULL AND p_min_price < 0)
      OR (p_max_price IS NOT NULL AND p_max_price < 0)
      OR (p_min_price IS NOT NULL AND p_max_price IS NOT NULL AND p_min_price > p_max_price) THEN
@@ -331,7 +331,7 @@ BEGIN
     RAISE EXCEPTION 'ACTIVE_INSTITUTION_NOT_FOUND' USING ERRCODE = 'P0002';
   END IF;
 
-  PERFORM pg_advisory_xact_lock(hashtextextended(regexp_replace(v_phone, '\\D', '', 'g'), 2));
+  PERFORM pg_advisory_xact_lock(hashtextextended(regexp_replace(v_phone, '\D', '', 'g'), 2));
   SELECT count(*)::integer INTO v_count
   FROM public.item_request_contacts c
   WHERE c.contact_phone = v_phone
