@@ -39,6 +39,10 @@ test('sponsored placements remain admin-controlled and time-limited', async () =
   assert.match(migration, /ONLY_ADMINS_CAN_CHANGE_SPONSORED_PLACEMENT/);
   assert.match(migration, /p_duration_days > 30/);
   assert.match(manager, /admin_set_listing_sponsorship/);
+  assert.match(manager, /Expired — not currently promoted/);
+  assert.match(manager, /sponsoredUntil/);
+  const freshness = await read('../lib/listingFreshness.ts');
+  assert.match(freshness, /if \(!sponsoredUntil\) return false/);
 });
 
 test('product detail uses managed cart flow and does not expose peer seller actions', async () => {
