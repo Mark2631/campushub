@@ -702,7 +702,7 @@ DROP POLICY IF EXISTS "Anyone can view listing media" ON storage.objects;
 -- Remove per-row auth initplan warnings while preserving the same tenant checks.
 DROP POLICY IF EXISTS saved_listings_insert_visible_tenant_guard ON public.saved_listings;
 CREATE POLICY saved_listings_insert_visible_tenant_guard
-  ON public.saved_listings FOR INSERT TO authenticated
+  ON public.saved_listings AS RESTRICTIVE FOR INSERT TO authenticated
   WITH CHECK (
     user_id = (SELECT auth.uid())
     AND EXISTS (
@@ -718,7 +718,7 @@ CREATE POLICY saved_listings_insert_visible_tenant_guard
 
 DROP POLICY IF EXISTS wishlists_insert_visible_tenant_guard ON public.wishlists;
 CREATE POLICY wishlists_insert_visible_tenant_guard
-  ON public.wishlists FOR INSERT TO authenticated
+  ON public.wishlists AS RESTRICTIVE FOR INSERT TO authenticated
   WITH CHECK (
     user_id = (SELECT auth.uid())
     AND EXISTS (
@@ -734,7 +734,7 @@ CREATE POLICY wishlists_insert_visible_tenant_guard
 
 DROP POLICY IF EXISTS favorites_insert_product_tenant_guard ON public.favorites;
 CREATE POLICY favorites_insert_product_tenant_guard
-  ON public.favorites FOR INSERT TO authenticated
+  ON public.favorites AS RESTRICTIVE FOR INSERT TO authenticated
   WITH CHECK (
     user_id = (SELECT auth.uid())
     AND EXISTS (
@@ -747,7 +747,7 @@ CREATE POLICY favorites_insert_product_tenant_guard
 
 DROP POLICY IF EXISTS user_follows_insert_tenant_guard ON public.user_follows;
 CREATE POLICY user_follows_insert_tenant_guard
-  ON public.user_follows FOR INSERT TO authenticated
+  ON public.user_follows AS RESTRICTIVE FOR INSERT TO authenticated
   WITH CHECK (
     follower_id = (SELECT auth.uid())
     AND private.shares_current_active_institution(following_id)
