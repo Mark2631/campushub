@@ -28,6 +28,8 @@ type Submission = {
   rejection_reason: string | null;
   customer_price: number | null;
   published_listing_id: string | null;
+  media_ready: boolean;
+  whatsapp_opt_in: boolean;
   created_at: string;
 };
 type Draft = {
@@ -66,7 +68,8 @@ export default function AdminSuppliersPage() {
     if (!isAdmin) return;
     const { data, error: queryError } = await supabase
       .from('supplier_submissions')
-      .select('id,supplier_id,contact_name,contact_phone,title,category,supplier_price,negotiable,condition,description,item_location,media_paths,status,rejection_reason,customer_price,published_listing_id,created_at')
+      .select('id,supplier_id,contact_name,contact_phone,title,category,supplier_price,negotiable,condition,description,item_location,media_paths,status,rejection_reason,customer_price,published_listing_id,media_ready,whatsapp_opt_in,created_at')
+      .eq('media_ready', true)
       .order('created_at', { ascending: false })
       .limit(100);
     if (queryError) {
@@ -247,10 +250,16 @@ export default function AdminSuppliersPage() {
             {rows.map((row) => {
               const draft = drafts[row.id] || { title: row.title, category: row.category, description: row.description || '', condition: row.condition.toLowerCase(), location: row.item_location || '', customerPrice: row.customer_price == null ? '' : String(row.customer_price), negotiable: row.negotiable, adminNote: adminNotes[row.id] || '', rejectionReason: row.rejection_reason || '', status: 'submitted' as const };
               const waNumber = toWhatsAppNumber(row.contact_phone);
-              const supplierMessage = row.status === 'rejected'
-                ? `Hello ${row.contact_name}, your CampusTrader submission "${row.title}" was not approved. Reason: ${row.rejection_reason || draft.rejectionReason || 'Please contact our team for clarification.'}. You can contact our team if you need clarification.`
-                : `Hello ${row.contact_name}, your CampusTrader item "${draft.title}" has been published. The public listing price is ${money(Number(draft.customerPrice || row.customer_price || 0))}. Thank you for supplying CampusTrader.`;
-              const supplierWhatsApp = (row.published_listing_id || row.status === 'rejected') && waNumber ? `https://wa.me/${waNumber}?text=${encodeURIComponent(supplierMessage)}` : '';
+              const supplierMessage = row.published_listing_id
+                ? `Hello ${row.contact_name}, your CampusTrader item "${draft.title}" is now published. The public listing price is ${money(Number(row.customer_price || draft.customerPrice || 0))}. Listing reference: ${row.published_listing_id}. Thank you for supplying CampusTrader.`
+                : row.status === 'rejected'
+                  ? `Hello ${row.contact_name}, your CampusTrader submission "${row.title}" was not approved. Reason: ${row.rejection_reason || draft.rejectionReason || 'Please contact our team for clarification.'}. You can contact our team if you need clarification.`
+                  : row.status === 'reviewing'
+                    ? `Hello ${row.contact_name}, CampusTrader has started reviewing your submission "${row.title}". We will update you when a decision is made.`
+                    : `Hello ${row.contact_name}, we have received your CampusTrader submission "${row.title}" (CT-SUP-${row.id.slice(0,8).toUpperCase()}). Our team will review the details and photos before publishing.`;
+              const supplierWhatsApp = row.whatsapp_opt_in && waNumber
+                ? `https://wa.me/${waNumber}?text=${encodeURIComponent(supplierMessage)}`
+                : '';
               return (
                 <article key={row.id} className="rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -273,7 +282,7 @@ export default function AdminSuppliersPage() {
                     </div>
                     <div className="rounded-xl border border-slate-800 bg-slate-950 p-3">
                       <p className="text-xs font-bold uppercase tracking-wide text-slate-400">Supplier details</p><p className="mt-2 text-sm font-semibold">{row.contact_name}</p><p className="mt-1 text-sm text-slate-300">{row.contact_phone}</p><p className="mt-2 break-all text-[10px] text-slate-600">Account: {row.supplier_id}</p>
-                      {supplierWhatsApp ? <a href={supplierWhatsApp} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white"><MessageCircle className="size-4" /> WhatsApp supplier update</a> : null}
+                      {supplierWhatsApp ? <a href={supplierWhatsApp} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white"><MessageCircle className="size-4" /> Open WhatsApp update</a> : <p className="mt-3 rounded-lg border border-slate-800 p-2 text-[11px] leading-4 text-slate-500">{row.whatsapp_opt_in ? 'WhatsApp number unavailable. Use the in-app supplier notification.' : 'Supplier has not opted in to WhatsApp updates. The in-app notification remains available.'}</p>}
                       {row.published_listing_id ? <Link href={`/listing/${row.published_listing_id}`} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-slate-700 px-3 text-xs font-semibold text-blue-300">Open published listing <ExternalLink className="size-3.5" /></Link> : null}
                     </div>
                   </div>
