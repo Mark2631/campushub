@@ -135,8 +135,8 @@ BEGIN
         INTO v_tenant_id
       FROM public.profiles p
       JOIN public.institutions i ON i.id = p.institution_id
-      WHERE p.id = NEW.user_id
-        AND p.id = NEW.seller_id
+      WHERE p.id = NEW.seller_id
+        AND NEW.user_id = auth.uid()
         AND p.account_status = 'active'
         AND i.status = 'active';
     ELSE
@@ -272,7 +272,7 @@ BEGIN
     condition, status, location, media_urls, campus, institution_id,
     listing_type, specifications, last_stock_confirmed_at, moderation_status
   ) VALUES (
-    v_submission.supplier_id,
+    auth.uid(),
     v_submission.supplier_id,
     btrim(p_title),
     NULLIF(btrim(p_description), ''),
