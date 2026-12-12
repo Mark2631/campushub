@@ -300,6 +300,18 @@ BEGIN
 END;
 $function$;
 
+REVOKE ALL ON FUNCTION private.notify_supplier_submission_intake() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS notify_supplier_submission_intake ON public.supplier_submissions;
+CREATE TRIGGER notify_supplier_submission_intake
+  AFTER INSERT ON public.supplier_submissions
+  FOR EACH ROW EXECUTE FUNCTION private.notify_supplier_submission_intake();
+
+REVOKE ALL ON FUNCTION private.notify_supplier_submission_decision() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS notify_supplier_submission_decision ON public.supplier_submissions;
+CREATE TRIGGER notify_supplier_submission_decision
+  AFTER UPDATE OF status ON public.supplier_submissions
+  FOR EACH ROW EXECUTE FUNCTION private.notify_supplier_submission_decision();
+
 CREATE OR REPLACE FUNCTION public.guard_listing_tenant_fields()
 RETURNS trigger
 LANGUAGE plpgsql
