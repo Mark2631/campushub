@@ -11,7 +11,7 @@ test('supplier submission remains private while the admin can edit and publish a
     read('../supabase/migrations/20261212150000_supplier_publication_concierge_requests_and_policy_hardening.sql'),
   ]);
   assert.match(form, /from\('supplier_submissions'\)\.insert/);
-  assert.match(form, /Description <span[^>]*>\\(optional\\)/i);
+  assert.match(form, /Description <span[^>]*>\(optional\)/i);
   assert.match(form, /Add at least one clear product photo/);
   assert.match(admin, /from\('supplier-submissions'\)\.download/);
   assert.match(admin, /from\('listing-media'\)\.upload/);
