@@ -216,16 +216,20 @@ export default function Home() {
     });
   }, [filters, listings, query]);
 
+  const sponsoredListings = useMemo(() => filteredListings
+    .filter((listing) => isSponsoredPlacementActive(listing.is_sponsored, listing.sponsored_until))
+    .sort((a, b) => new Date(b.sponsored_until || 0).getTime() - new Date(a.sponsored_until || 0).getTime()), [filteredListings]);
+
   const categorySections = useMemo(() => STANDARD_CATEGORIES.map((category) => {
     const categoryRows = filteredListings
+      .filter((listing) => !isSponsoredPlacementActive(listing.is_sponsored, listing.sponsored_until))
       .filter((listing) => listingBelongsToCategory(listing, category))
       .sort((a, b) => {
         const priority = (listing: Listing) => {
-          if (isSponsoredPlacementActive(listing.is_sponsored, listing.sponsored_until)) return 0;
-          if (isServiceListing(listing)) return 1;
-          if (listing.sellerType === 'business') return 2;
-          if (isRecentlyAdded(listing)) return 3;
-          return 4;
+          if (isServiceListing(listing)) return 0;
+          if (listing.sellerType === 'business') return 1;
+          if (isRecentlyAdded(listing)) return 2;
+          return 3;
         };
         const priorityDifference = priority(a) - priority(b);
         return priorityDifference || new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
@@ -347,19 +351,42 @@ export default function Home() {
 
           {loadingListings ? (
             <ListingSkeletons />
-          ) : categorySections.length > 0 ? (
-            categorySections.map(({ category, listings: categoryRows }) => (
-              <section key={category} id={categorySectionId(category)} className="scroll-mt-24">
-                <div className="mb-3 flex items-end justify-between gap-3">
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">
-                      {categoryRows.length} {categoryRows.length === 1 ? 'listing' : 'listings'}
-                    </p>
-                    <h2 className="mt-1 text-lg font-bold tracking-tight text-slate-950 dark:text-white sm:text-xl">{category}</h2>
+          ) : categorySections.length > 0 || sponsoredListings.length > 0 ? (
+            <>
+              {sponsoredListings.length > 0 ? (
+                <section id="sponsored-shelf" className="scroll-mt-24">
+                  <div className="mb-3 flex items-end justify-between gap-3">
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-700 dark:text-amber-300">
+                        {sponsoredListings.length} promoted {sponsoredListings.length === 1 ? 'listing' : 'listings'}
+                      </p>
+                      <h2 className="mt-1 text-lg font-bold tracking-tight text-slate-950 dark:text-white sm:text-xl">Sponsored</h2>
+                    </div>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400">Paid placements</span>
                   </div>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">Swipe to browse</span>
-                </div>
-                <div className="-mx-3 overflow-x-auto px-3 pb-2 [scrollbar-width:thin]" aria-label={`${category} listings`}>
+                  <div className="-mx-3 overflow-x-auto px-3 pb-2 [scrollbar-width:thin]" aria-label="Sponsored listings">
+                    <div className="flex w-max gap-3 sm:gap-4">
+                      {sponsoredListings.map((listing) => (
+                        <div key={listing.id} className="w-[min(44vw,220px)] shrink-0">
+                          <ListingCard listing={listing} recentlyAdded={isRecentlyAdded(listing)} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+              ) : null}
+              {categorySections.map(({ category, listings: categoryRows }) => (
+                <section key={category} id={categorySectionId(category)} className="scroll-mt-24">
+                  <div className="mb-3 flex items-end justify-between gap-3">
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">
+                        {categoryRows.length} {categoryRows.length === 1 ? 'listing' : 'listings'}
+                      </p>
+                      <h2 className="mt-1 text-lg font-bold tracking-tight text-slate-950 dark:text-white sm:text-xl">{category}</h2>
+                    </div>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400">Swipe to browse</span>
+                  </div>
+                  <div className="-mx-3 overflow-x-auto px-3 pb-2 [scrollbar-width:thin]" aria-label={`${category} listings`}>
                     <div className="flex w-max gap-3 sm:gap-4">
                       {categoryRows.map((listing) => (
                         <div key={listing.id} className="w-[min(44vw,220px)] shrink-0">
@@ -368,8 +395,9 @@ export default function Home() {
                       ))}
                     </div>
                   </div>
-              </section>
-            ))
+                </section>
+              ))}
+            </>
           ) : (
             <div className="rounded-[24px] border border-dashed border-slate-300 bg-white px-6 py-10 text-center dark:border-white/[0.1] dark:bg-[#0f172a]">
               <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300">
