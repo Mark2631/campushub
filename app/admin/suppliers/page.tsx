@@ -25,7 +25,6 @@ type Submission = {
   item_location: string | null;
   media_paths: string[];
   status: SubmissionStatus;
-  admin_note: string | null;
   rejection_reason: string | null;
   customer_price: number | null;
   published_listing_id: string | null;
@@ -58,6 +57,7 @@ export default function AdminSuppliersPage() {
   const [signedUrls, setSignedUrls] = useState<Record<string, string[]>>({});
   const [mediaSelection, setMediaSelection] = useState<Record<string, boolean[]>>({});
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const [adminNotes, setAdminNotes] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState('');
   const [error, setError] = useState('');
   const [loadingRows, setLoadingRows] = useState(true);
@@ -66,7 +66,7 @@ export default function AdminSuppliersPage() {
     if (!isAdmin) return;
     const { data, error: queryError } = await supabase
       .from('supplier_submissions')
-      .select('id,supplier_id,contact_name,contact_phone,title,category,supplier_price,negotiable,condition,description,item_location,media_paths,status,admin_note,rejection_reason,customer_price,published_listing_id,created_at')
+      .select('id,supplier_id,contact_name,contact_phone,title,category,supplier_price,negotiable,condition,description,item_location,media_paths,status,rejection_reason,customer_price,published_listing_id,created_at')
       .order('created_at', { ascending: false })
       .limit(100);
     if (queryError) {
@@ -77,6 +77,11 @@ export default function AdminSuppliersPage() {
     }
 
     const nextRows = (data || []) as Submission[];
+    const { data: noteRows, error: noteError } = nextRows.length
+      ? await supabase.from('supplier_submission_admin_notes').select('submission_id,admin_note').in('submission_id', nextRows.map((row) => row.id))
+      : { data: [], error: null };
+    const noteMap = Object.fromEntries(((noteRows || []) as Array<{ submission_id: string; admin_note: string | null }>).map((row) => [row.submission_id, row.admin_note || '']));
+    setAdminNotes(noteMap);
     setRows(nextRows);
     setMediaSelection((current) => {
       const next = { ...current };
@@ -94,7 +99,7 @@ export default function AdminSuppliersPage() {
           location: row.item_location || '',
           customerPrice: row.customer_price == null ? '' : String(row.customer_price),
           negotiable: row.negotiable,
-          adminNote: row.admin_note || '',
+          adminNote: noteMap[row.id] || '',
           rejectionReason: row.rejection_reason || '',
           status: row.status === 'rejected' ? 'rejected' : row.status === 'reviewing' ? 'reviewing' : 'submitted',
         };
@@ -110,7 +115,7 @@ export default function AdminSuppliersPage() {
       return [row.id, urls] as const;
     }));
     setSignedUrls(Object.fromEntries(urlEntries));
-    setError('');
+    setError(noteError ? 'Supplier submissions loaded, but private CT notes could not be retrieved.' : '');
     setLoadingRows(false);
   }, [isAdmin]);
 
@@ -146,7 +151,14 @@ export default function AdminSuppliersPage() {
       setBusyId('');
       return;
     }
+    const { error: noteError } = await supabase.from('supplier_submission_admin_notes').upsert({
+      submission_id: row.id,
+      admin_note: draft.adminNote.trim() || null,
+      updated_by: user.id,
+      updated_at: now,
+    }, { onConflict: 'submission_id' });
     await loadRows();
+    if (noteError) setError('The review decision was saved, but the private CT note could not be saved.');
     setBusyId('');
   }
 
@@ -202,11 +214,14 @@ export default function AdminSuppliersPage() {
         p_specifications: null,
       });
       if (publishError || !listingId) throw new Error(publishError?.message || 'The product could not be published.');
-      if (draft.adminNote.trim()) {
-        const { error: noteError } = await supabase.from('supplier_submissions').update({ admin_note: draft.adminNote.trim() }).eq('id', row.id);
-        if (noteError) setError('The product was published, but the internal note could not be saved.');
-      }
+      const { error: noteError } = await supabase.from('supplier_submission_admin_notes').upsert({
+        submission_id: row.id,
+        admin_note: draft.adminNote.trim() || null,
+        updated_by: user.id,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'submission_id' });
       await loadRows();
+      if (noteError) setError('The product was published, but the private CT note could not be saved.');
     } catch (publishError) {
       if (uploadedPaths.length) await supabase.storage.from('listing-media').remove(uploadedPaths);
       setError(publishError instanceof Error ? publishError.message : 'The product could not be published.');
@@ -231,7 +246,7 @@ export default function AdminSuppliersPage() {
         {loadingRows ? <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400">Loading supplier submissions…</div> : rows.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-700 p-10 text-center text-sm text-slate-400">No supplier submissions have been received.</div> : (
           <div className="space-y-4">
             {rows.map((row) => {
-              const draft = drafts[row.id] || { title: row.title, category: row.category, description: row.description || '', condition: row.condition.toLowerCase(), location: row.item_location || '', customerPrice: row.customer_price == null ? '' : String(row.customer_price), negotiable: row.negotiable, adminNote: row.admin_note || '', rejectionReason: row.rejection_reason || '', status: 'submitted' as const };
+              const draft = drafts[row.id] || { title: row.title, category: row.category, description: row.description || '', condition: row.condition.toLowerCase(), location: row.item_location || '', customerPrice: row.customer_price == null ? '' : String(row.customer_price), negotiable: row.negotiable, adminNote: adminNotes[row.id] || '', rejectionReason: row.rejection_reason || '', status: 'submitted' as const };
               const waNumber = toWhatsAppNumber(row.contact_phone);
               const supplierMessage = row.status === 'rejected'
                 ? `Hello ${row.contact_name}, your CampusTrader submission "${row.title}" was not approved. Reason: ${row.rejection_reason || draft.rejectionReason}. You can contact our team if you need clarification.`
