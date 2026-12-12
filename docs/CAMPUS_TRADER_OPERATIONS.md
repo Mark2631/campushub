@@ -52,13 +52,21 @@ The customer-facing request details remain separate from private contact data. G
 ## Security and access
 
 - Administrator membership is bound to `public.admins.user_id`, referencing `auth.users.id`. `public.is_admin()` requires the current user ID and a confirmed Auth email.
+- Every `/admin` route is checked server-side by `proxy.ts`: it validates the Supabase JWT claims and then calls `public.is_admin()`. Client-side checks remain as a second layer.
+- The proxy applies an enforced nonce-based Content Security Policy. Do not reintroduce a static report-only policy or inline scripts without a nonce.
+- The notification bell receives new database notifications through Supabase Realtime. RLS limits notification reads to the owning account.
 - Add or remove administrators through the application and `public.admin_set_user_role`; do not insert an email directly into `public.admins`.
 - Keep Supabase service-role and secret keys out of the browser.
 - `verification-media`, `supplier-submissions` and `order-dispute-evidence` are private buckets. Use authorized signed URLs for review; do not share them publicly.
-- `listing-media`, `profile-media` and `community-media` are intentionally public.
+- `listing-media`, `profile-media` and `community-media` are intentionally public. Admin publication copies selected supplier photos into the `campustrader/` prefix; ordinary supplier uploads remain private.
 - Public marketplace profile projections return a null phone number. Do not reintroduce public seller contact details.
-- Legacy `conversations` and `messages` tables remain for historical records but client-role access and messaging RPC execution have been revoked.
-- Review remaining SECURITY DEFINER functions individually. Do not bulk-revoke functions that support active admin and enquiry workflows.
+- Customer contact details are stored in `item_request_contacts`, not the publicly readable `item_requests` table. Only the request owner and administrators can read the contact record.
+- Owner/admin RLS policies have been consolidated to avoid overlapping permissive policies. The request and listing tenant restrictions remain restrictive; do not replace them with permissive policies.
+- The public concierge RPC is SECURITY INVOKER. Guest inserts are constrained to the public MUST institution and phone-number rate limits are enforced by a private trigger.
+- The supplier publication RPC is SECURITY DEFINER but callable only by authenticated users and independently checks `public.is_admin()`. Private trigger functions have no direct client execute grants.
+- The public `resolve_institution_code` and CampusTrader support-number resolver remain intentionally callable by anonymous users; they return only institution resolution and the published CT contact number.
+- Leaked-password protection is still a Supabase Auth dashboard setting and must be enabled manually under Authentication security settings. It cannot be changed through the connected database tools.
+- Do not bulk-revoke SECURITY DEFINER functions. Review their caller grants and internal authorization checks individually.
 
 ## Release and migration discipline
 
