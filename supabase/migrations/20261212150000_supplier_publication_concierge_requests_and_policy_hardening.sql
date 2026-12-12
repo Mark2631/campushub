@@ -331,10 +331,14 @@ BEGIN
     RAISE EXCEPTION 'INVALID_CONCIERGE_REQUEST' USING ERRCODE = '22023';
   END IF;
 
-  SELECT i.id INTO v_institution_id
-  FROM public.institutions i
-  WHERE i.code = 'MUST' AND i.status = 'active'
-  LIMIT 1;
+  IF v_user_id IS NOT NULL THEN
+    v_institution_id := private.current_active_institution_id();
+  ELSE
+    SELECT i.id INTO v_institution_id
+    FROM public.institutions i
+    WHERE i.code = 'MUST' AND i.status = 'active'
+    LIMIT 1;
+  END IF;
   IF v_institution_id IS NULL THEN
     RAISE EXCEPTION 'ACTIVE_INSTITUTION_NOT_FOUND' USING ERRCODE = 'P0002';
   END IF;
