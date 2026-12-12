@@ -479,8 +479,10 @@ CREATE POLICY listings_delete_owner_or_admin
   ON public.listings FOR DELETE TO authenticated
   USING (
     COALESCE((SELECT public.is_admin()), false)
-    OR user_id = (SELECT auth.uid())
-    OR seller_id = (SELECT auth.uid())
+    OR (
+      user_id = (SELECT auth.uid())
+      AND seller_id = (SELECT auth.uid())
+    )
   );
 
 DROP POLICY IF EXISTS "Users can view their own listings" ON public.listings;
