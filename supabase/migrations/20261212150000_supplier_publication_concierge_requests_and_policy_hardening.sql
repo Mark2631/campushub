@@ -217,7 +217,7 @@ CREATE OR REPLACE FUNCTION public.admin_publish_supplier_submission(
 )
 RETURNS uuid
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = ''
 AS $function$
 DECLARE
