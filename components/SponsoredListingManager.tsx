@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 import useUser from '../hooks/useUser';
 import { supabase } from '../lib/supabase';
 
-export default function SponsoredListingManager({ listingId, isSponsored, sponsoredUntil }: { listingId: string; isSponsored: boolean; sponsoredUntil?: string | null }) {
+export default function SponsoredListingManager({ listingId, isSponsored, sponsoredUntil, adminContext = false }: { listingId: string; isSponsored: boolean; sponsoredUntil?: string | null; adminContext?: boolean }) {
   const { user } = useUser();
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(adminContext);
   const [duration, setDuration] = useState('7');
   const [placementExists, setPlacementExists] = useState(isSponsored);
   const [placementActive, setPlacementActive] = useState(isSponsored && Boolean(sponsoredUntil) && new Date(sponsoredUntil as string).getTime() > Date.now());
@@ -14,13 +14,14 @@ export default function SponsoredListingManager({ listingId, isSponsored, sponso
   const [status, setStatus] = useState<string | null>(null);
 
   useEffect(() => {
+    if (adminContext) { setIsAdmin(true); return; }
     if (!user) return;
     let active = true;
     void supabase.rpc('is_admin').then(({ data, error }) => {
       if (active) setIsAdmin(!error && data === true);
     });
     return () => { active = false; };
-  }, [user]);
+  }, [user, adminContext]);
 
   if (!user || !isAdmin) return null;
 
