@@ -18,8 +18,9 @@ type RequestRow = {
   max_price: number | null;
   location: string | null;
   status: string;
-  admin_note: string | null;
   created_at: string;
+};
+type AdminMeta = {
   contacted_at: string | null;
   closed_at: string | null;
 };
@@ -37,10 +38,11 @@ function whatsappNumber(value: string) {
 }
 
 export default function AdminRequestsPage() {
-  const { loading, isAdmin, adminLoading } = useUser();
+  const { loading, isAdmin, adminLoading, user } = useUser();
   const [rows, setRows] = useState<RequestRow[]>([]);
   const [contacts, setContacts] = useState<Record<string, ContactRow>>({});
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const [adminMeta, setAdminMeta] = useState<Record<string, AdminMeta>>({});
   const [busyId, setBusyId] = useState('');
   const [error, setError] = useState('');
   const [loadingRows, setLoadingRows] = useState(true);
@@ -49,7 +51,7 @@ export default function AdminRequestsPage() {
     if (!isAdmin) return;
     const { data, error: queryError } = await supabase
       .from('item_requests')
-      .select('id,user_id,title,description,category,min_price,max_price,location,status,admin_note,created_at,contacted_at,closed_at')
+      .select('id,user_id,title,description,category,min_price,max_price,location,status,created_at')
       .order('created_at', { ascending: false })
       .limit(150);
     if (queryError) {
@@ -62,13 +64,20 @@ export default function AdminRequestsPage() {
 
     const nextRows = (data || []) as RequestRow[];
     setRows(nextRows);
-    setNotes((current) => {
-      const next = { ...current };
-      nextRows.forEach((row) => { if (next[row.id] === undefined) next[row.id] = row.admin_note || ''; });
-      return next;
-    });
-
     if (nextRows.length) {
+      const { data: adminNoteRows, error: adminNoteError } = await supabase
+        .from('item_request_admin_notes')
+        .select('request_id,admin_note,contacted_at,closed_at')
+        .in('request_id', nextRows.map((row) => row.id));
+      if (adminNoteError) {
+        setError('Requests loaded, but private administrator notes could not be retrieved.');
+        setAdminMeta({});
+      } else {
+        const noteRows = (adminNoteRows || []) as Array<{ request_id: string; admin_note: string | null; contacted_at: string | null; closed_at: string | null }>;
+        setAdminMeta(Object.fromEntries(noteRows.map((row) => [row.request_id, { contacted_at: row.contacted_at, closed_at: row.closed_at }])));
+        setNotes(Object.fromEntries(noteRows.map((row) => [row.request_id, row.admin_note || ''])));
+      }
+
       const { data: contactRows, error: contactError } = await supabase
         .from('item_request_contacts')
         .select('request_id,contact_name,contact_phone,request_kind,needed_by')
@@ -95,25 +104,39 @@ export default function AdminRequestsPage() {
     setBusyId(row.id);
     setError('');
     const now = new Date().toISOString();
-    const patch = {
-      status,
-      updated_at: now,
-      ...(status === 'contacted' ? { contacted_at: now } : {}),
-      ...(status === 'closed' || status === 'fulfilled' ? { closed_at: now } : {}),
-      ...(status === 'open' ? { contacted_at: null, closed_at: null } : {}),
-    };
-    const { error: updateError } = await supabase.from('item_requests').update(patch).eq('id', row.id).select('id').maybeSingle();
-    if (updateError) setError('Could not update this request. Refresh and try again.');
-    else await loadRows();
+    const { error: updateError } = await supabase.from('item_requests')
+      .update({ status, updated_at: now })
+      .eq('id', row.id).select('id').maybeSingle();
+    if (updateError) {
+      setError('Could not update this request. Refresh and try again.');
+    } else {
+      const currentMeta = adminMeta[row.id] || { contacted_at: null, closed_at: null };
+      const metaPatch = {
+        request_id: row.id,
+        contacted_at: status === 'contacted' ? now : status === 'open' ? null : currentMeta.contacted_at,
+        closed_at: status === 'closed' || status === 'fulfilled' ? now : status === 'open' ? null : currentMeta.closed_at,
+        updated_by: user?.id || null,
+        updated_at: now,
+      };
+      const { error: metaError } = await supabase.from('item_request_admin_notes').upsert(metaPatch, { onConflict: 'request_id' });
+      if (metaError) setError('Request status was updated, but its private follow-up timestamp could not be saved.');
+      await loadRows();
+    }
     setBusyId('');
   }
 
   async function saveNote(row: RequestRow) {
     setBusyId(row.id);
     setError('');
-    const { error: updateError } = await supabase.from('item_requests')
-      .update({ admin_note: notes[row.id] || null, updated_at: new Date().toISOString() })
-      .eq('id', row.id).select('id').maybeSingle();
+    const currentMeta = adminMeta[row.id] || { contacted_at: null, closed_at: null };
+    const { error: updateError } = await supabase.from('item_request_admin_notes').upsert({
+      request_id: row.id,
+      admin_note: notes[row.id] || null,
+      contacted_at: currentMeta.contacted_at,
+      closed_at: currentMeta.closed_at,
+      updated_by: user?.id || null,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'request_id' });
     if (updateError) setError('Could not save the internal note.');
     else await loadRows();
     setBusyId('');
