@@ -20,8 +20,16 @@ test('supplier submission is persisted privately for administrator review', asyn
   assert.match(migration, /public\s*=\s*false/i);
 });
 
-test('sponsored label is the only image overlay and condition is in product details', async () => {
-  const card = await read('../components/ListingCard.tsx');
+test('sponsored placements appear in one dedicated shelf and are not duplicated in category shelves', async () => {
+  const [card, home] = await Promise.all([
+    read('../components/ListingCard.tsx'),
+    read('../app/page.tsx'),
+  ]);
+  assert.match(home, /id="sponsored-shelf"/);
+  assert.match(home, /Sponsored/);
+  assert.match(home, /!isSponsoredPlacementActive\(listing\.is_sponsored, listing\.sponsored_until\)/);
+  assert.match(home, /sponsoredListings\.map/);
+  assert.match(card, /Sponsored/);
   assert.match(card, /Sponsored/);
   assert.match(card, /conditionLabel\(listing\.condition\)/);
   assert.doesNotMatch(card, /absolute left-2 top-2/);
@@ -39,6 +47,10 @@ test('sponsored placements remain admin-controlled and time-limited', async () =
   assert.match(migration, /ONLY_ADMINS_CAN_CHANGE_SPONSORED_PLACEMENT/);
   assert.match(migration, /p_duration_days > 30/);
   assert.match(manager, /admin_set_listing_sponsorship/);
+  assert.match(manager, /Expired — not currently promoted/);
+  assert.match(manager, /sponsoredUntil/);
+  const freshness = await read('../lib/listingFreshness.ts');
+  assert.match(freshness, /if \(!sponsoredUntil\) return false/);
 });
 
 test('product detail uses managed cart flow and does not expose peer seller actions', async () => {

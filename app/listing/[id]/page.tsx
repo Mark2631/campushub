@@ -5,7 +5,6 @@ import BottomNav from '../../../components/BottomNav';
 import ReportButton from '../../../components/ReportButton';
 import ListingImageGallery from '../../../components/ListingImageGallery';
 import SaveListingButton from '../../../components/SaveListingButton';
-import SponsoredListingManager from '../../../components/SponsoredListingManager';
 import AddToCartButton from '../../../components/AddToCartButton';
 import { getListingById } from '../../../lib/listings';
 import HelpContactAction from '../../../components/HelpContactAction';
@@ -221,9 +220,6 @@ export default async function ListingPage({ params }: Props) {
                   </div>
                 ) : null}
 
-
-
-                <SponsoredListingManager listingId={listing.id} isSponsored={listing.is_sponsored === true} />
 
                 <div className="flex flex-col gap-3">
                   {listing.status === 'sold' ? <button type="button" disabled className="w-full cursor-not-allowed rounded-xl bg-slate-200 px-5 py-4 text-sm font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">Sold out</button> : <AddToCartButton listing={{ id: listing.id, title: listing.title, price: listing.price, image: productImages[0] || null, condition: listing.condition, category: listing.category }} />}

@@ -136,12 +136,28 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [showingMeruFallback, setShowingMeruFallback] = useState(false);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
-  const [showHomeActions, setShowHomeActions] = useState(true);
+  const [showConciergePopup, setShowConciergePopup] = useState(false);
 
   useEffect(() => {
-    try { void Promise.resolve().then(() => setShowHomeActions(window.localStorage.getItem('campustrader-home-actions-dismissed') !== 'yes')); } catch { /* keep actions visible */ }
+    let dismissed = false;
+    try {
+      dismissed = window.localStorage.getItem('campustrader-concierge-popup-dismissed') === 'yes';
+    } catch {
+      dismissed = false;
+    }
+    if (dismissed) return;
+    const timer = window.setTimeout(() => setShowConciergePopup(true), 6000);
+    return () => window.clearTimeout(timer);
   }, []);
 
+  function dismissConciergePopup() {
+    try {
+      window.localStorage.setItem('campustrader-concierge-popup-dismissed', 'yes');
+    } catch {
+      // The popup still closes for this visit if storage is unavailable.
+    }
+    setShowConciergePopup(false);
+  }
   useEffect(() => {
     let mounted = true;
 
@@ -222,16 +238,20 @@ export default function Home() {
     });
   }, [filters, listings, query]);
 
+  const sponsoredListings = useMemo(() => filteredListings
+    .filter((listing) => isSponsoredPlacementActive(listing.is_sponsored, listing.sponsored_until))
+    .sort((a, b) => new Date(b.sponsored_until || 0).getTime() - new Date(a.sponsored_until || 0).getTime()), [filteredListings]);
+
   const categorySections = useMemo(() => STANDARD_CATEGORIES.map((category) => {
     const categoryRows = filteredListings
+      .filter((listing) => !isSponsoredPlacementActive(listing.is_sponsored, listing.sponsored_until))
       .filter((listing) => listingBelongsToCategory(listing, category))
       .sort((a, b) => {
         const priority = (listing: Listing) => {
-          if (isSponsoredPlacementActive(listing.is_sponsored, listing.sponsored_until)) return 0;
-          if (isServiceListing(listing)) return 1;
-          if (listing.sellerType === 'business') return 2;
-          if (isRecentlyAdded(listing)) return 3;
-          return 4;
+          if (isServiceListing(listing)) return 0;
+          if (listing.sellerType === 'business') return 1;
+          if (isRecentlyAdded(listing)) return 2;
+          return 3;
         };
         const priorityDifference = priority(a) - priority(b);
         return priorityDifference || new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
@@ -274,30 +294,6 @@ export default function Home() {
     <div className="min-h-screen bg-slate-50 text-slate-950 dark:bg-[#020617] dark:text-[#f8fafc]">
       <Header />
       <main className="mx-auto w-full max-w-6xl px-3 pb-44 pt-5 sm:px-5 sm:pt-7">
-        {showHomeActions ? (
-          <section aria-label="CampusTrader quick actions" className="mb-5">
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Need a hand?</p>
-              <button type="button" onClick={() => { setShowHomeActions(false); try { window.localStorage.setItem('campustrader-home-actions-dismissed', 'yes'); } catch { /* local state still dismisses */ } }} aria-label="Close quick actions" className="inline-flex size-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-200 dark:text-slate-400 dark:hover:bg-slate-800"><X className="size-4" aria-hidden="true" /></button>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-[1.2fr_0.8fr]">
-              <Link href="/request" className="group flex min-h-[104px] items-center justify-between gap-4 rounded-[22px] border border-blue-200 bg-blue-50 p-4 transition hover:border-blue-400 dark:border-blue-400/20 dark:bg-blue-400/[0.07]">
-                <span className="min-w-0"><span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">CampusTrader concierge</span><span className="mt-1 block text-base font-bold text-slate-950 dark:text-white">Can’t find what you need?</span><span className="mt-1 block text-xs text-slate-600 dark:text-slate-300">Tell us what you need. We’ll check availability, confirm the price and coordinate fulfilment.</span></span>
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white"><ArrowRight className="size-5" aria-hidden="true" /></span>
-              </Link>
-              <Link href="/sell" className="flex min-h-[104px] items-center justify-between gap-3 rounded-[22px] border border-slate-200 bg-white p-4 transition hover:border-blue-300 dark:border-white/[0.08] dark:bg-[#0f172a]">
-                <span><span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">Supply side</span><span className="mt-1 block text-sm font-bold">Submit an item</span><span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">Send products to our team for review.</span></span>
-                <span className="text-blue-600 dark:text-blue-300"><ArrowRight className="size-5" aria-hidden="true" /></span>
-              </Link>
-            </div>
-            <div className="mt-3 grid gap-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-white/[0.08] dark:bg-[#0f172a] sm:grid-cols-3">
-              <div className="flex gap-2"><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white">1</span><span><strong className="block text-xs">Tell us what you need</strong><span className="mt-1 block text-[11px] leading-4 text-slate-500 dark:text-slate-400">Describe the product, service or delivery.</span></span></div>
-              <div className="flex gap-2"><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white">2</span><span><strong className="block text-xs">We confirm availability and price</strong><span className="mt-1 block text-[11px] leading-4 text-slate-500 dark:text-slate-400">Our team checks suppliers and shares the full cost.</span></span></div>
-              <div className="flex gap-2"><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white">3</span><span><strong className="block text-xs">We coordinate delivery</strong><span className="mt-1 block text-[11px] leading-4 text-slate-500 dark:text-slate-400">Agree on collection or an available rider before committing.</span></span></div>
-            </div>
-          </section>
-        ) : null}
-
         <section className="mb-5 flex items-end justify-between gap-3">
           <div>
             <p className="text-xs font-semibold text-blue-700 dark:text-blue-400">CampusTrader</p>
@@ -377,19 +373,42 @@ export default function Home() {
 
           {loadingListings ? (
             <ListingSkeletons />
-          ) : categorySections.length > 0 ? (
-            categorySections.map(({ category, listings: categoryRows }) => (
-              <section key={category} id={categorySectionId(category)} className="scroll-mt-24">
-                <div className="mb-3 flex items-end justify-between gap-3">
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">
-                      {categoryRows.length} {categoryRows.length === 1 ? 'listing' : 'listings'}
-                    </p>
-                    <h2 className="mt-1 text-lg font-bold tracking-tight text-slate-950 dark:text-white sm:text-xl">{category}</h2>
+          ) : categorySections.length > 0 || sponsoredListings.length > 0 ? (
+            <>
+              {sponsoredListings.length > 0 ? (
+                <section id="sponsored-shelf" className="scroll-mt-24">
+                  <div className="mb-3 flex items-end justify-between gap-3">
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-700 dark:text-amber-300">
+                        {sponsoredListings.length} promoted {sponsoredListings.length === 1 ? 'listing' : 'listings'}
+                      </p>
+                      <h2 className="mt-1 text-lg font-bold tracking-tight text-slate-950 dark:text-white sm:text-xl">Sponsored</h2>
+                    </div>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400">Paid placements</span>
                   </div>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400">Swipe to browse</span>
-                </div>
-                <div className="-mx-3 overflow-x-auto px-3 pb-2 [scrollbar-width:thin]" aria-label={`${category} listings`}>
+                  <div className="-mx-3 overflow-x-auto px-3 pb-2 [scrollbar-width:thin]" aria-label="Sponsored listings">
+                    <div className="flex w-max gap-3 sm:gap-4">
+                      {sponsoredListings.map((listing) => (
+                        <div key={listing.id} className="w-[min(44vw,220px)] shrink-0">
+                          <ListingCard listing={listing} recentlyAdded={isRecentlyAdded(listing)} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+              ) : null}
+              {categorySections.map(({ category, listings: categoryRows }) => (
+                <section key={category} id={categorySectionId(category)} className="scroll-mt-24">
+                  <div className="mb-3 flex items-end justify-between gap-3">
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">
+                        {categoryRows.length} {categoryRows.length === 1 ? 'listing' : 'listings'}
+                      </p>
+                      <h2 className="mt-1 text-lg font-bold tracking-tight text-slate-950 dark:text-white sm:text-xl">{category}</h2>
+                    </div>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400">Swipe to browse</span>
+                  </div>
+                  <div className="-mx-3 overflow-x-auto px-3 pb-2 [scrollbar-width:thin]" aria-label={`${category} listings`}>
                     <div className="flex w-max gap-3 sm:gap-4">
                       {categoryRows.map((listing) => (
                         <div key={listing.id} className="w-[min(44vw,220px)] shrink-0">
@@ -398,8 +417,9 @@ export default function Home() {
                       ))}
                     </div>
                   </div>
-              </section>
-            ))
+                </section>
+              ))}
+            </>
           ) : (
             <div className="rounded-[24px] border border-dashed border-slate-300 bg-white px-6 py-10 text-center dark:border-white/[0.1] dark:bg-[#0f172a]">
               <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300">
@@ -472,6 +492,22 @@ export default function Home() {
               <button type="button" onClick={() => setFiltersOpen(false)} className="min-h-11 rounded-xl bg-blue-600 text-xs font-semibold text-white">Show results</button>
             </div>
           </div>
+        </div>
+      ) : null}
+      {showConciergePopup ? (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" role="presentation">
+          <section role="dialog" aria-modal="true" aria-labelledby="concierge-popup-title" className="relative w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#111827]">
+            <button type="button" onClick={dismissConciergePopup} aria-label="Close request popup" className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10">
+              <X className="size-4" aria-hidden="true" />
+            </button>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-600 dark:text-blue-300">CampusTrader help</p>
+            <h2 id="concierge-popup-title" className="mt-2 pr-7 text-xl font-bold tracking-tight text-slate-950 dark:text-white">Can’t find what you need?</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">Tell us what you’re looking for. We’ll check availability, confirm the price and coordinate the next step.</p>
+            <Link href="/request" onClick={dismissConciergePopup} className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700">
+              Make a request <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+            <button type="button" onClick={dismissConciergePopup} className="mt-2 min-h-10 w-full rounded-xl text-xs font-semibold text-slate-500 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/5">Not now</button>
+          </section>
         </div>
       ) : null}
     </div>

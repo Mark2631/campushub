@@ -24,6 +24,7 @@ export default function SellPage() {
   const [location, setLocation] = useState('');
   const [contactName, setContactName] = useState('');
   const [contactPhone, setContactPhone] = useState('');
+  const [whatsappOptIn, setWhatsappOptIn] = useState(false);
   const [images, setImages] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -83,6 +84,8 @@ export default function SellPage() {
         description: description.trim(),
         item_location: location.trim() || null,
         media_paths: safeNames,
+        media_ready: false,
+        whatsapp_opt_in: whatsappOptIn,
       });
 
       if (insertError) throw new Error('Could not save your supplier submission. Please try again.');
@@ -103,6 +106,15 @@ export default function SellPage() {
         uploadedPaths.push(path);
       }
 
+      const { error: finalizeError } = await supabase.rpc('finalize_supplier_submission', {
+        p_submission_id: submissionId,
+      });
+      if (finalizeError) {
+        if (uploadedPaths.length) await supabase.storage.from('supplier-submissions').remove(uploadedPaths);
+        await supabase.from('supplier_submissions').delete().eq('id', submissionId).eq('supplier_id', user.id);
+        throw new Error('Your photos were uploaded, but the submission could not be finalized. Please retry. No incomplete submission was sent for review.');
+      }
+
       setNotice(`Submission received. Reference CT-SUP-${submissionId.slice(0, 8).toUpperCase()}. CampusTrader will review the item and contact you before anything is published.`);
       setTitle('');
       setCategory('Electronics');
@@ -113,6 +125,7 @@ export default function SellPage() {
       setLocation('');
       setContactName('');
       setContactPhone('');
+      setWhatsappOptIn(false);
       setImages([]);
       setPreviews([]);
       if (inputRef.current) inputRef.current.value = '';
@@ -154,6 +167,7 @@ export default function SellPage() {
           <label className="block text-sm font-medium">Current item location <span className="font-normal text-slate-500">(optional)</span><input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Meru town" className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-950" /></label>
           <label className="block text-sm font-medium">Your name<input value={contactName} onChange={(e) => setContactName(e.target.value)} maxLength={120} placeholder="Name for follow-up" className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-950" /></label>
           <label className="block text-sm font-medium sm:col-span-2">Your phone number *<input value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} required type="tel" inputMode="tel" placeholder="0712 345 678" className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-950" /><span className="mt-1 block text-xs font-normal text-slate-500">Used only by CampusTrader to follow up on this submission.</span></label>
+          <label className="flex items-start gap-3 rounded-xl border border-slate-200 px-3 py-3 text-xs leading-5 dark:border-slate-700 sm:col-span-2"><input type="checkbox" checked={whatsappOptIn} onChange={(e) => setWhatsappOptIn(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-blue-600" /><span><strong className="block text-sm">Send me CampusTrader updates on WhatsApp (optional)</strong><span className="text-slate-500 dark:text-slate-400">If selected, our team may message you about this submission, including review progress, publication or rejection. You can still submit without WhatsApp updates.</span></span></label>
         </div>
         {notice ? <p role="status" className="rounded-xl bg-blue-50 p-3 text-sm leading-6 text-blue-900 dark:bg-blue-400/[0.07] dark:text-blue-100">{notice}</p> : null}
         <button type="submit" disabled={busy} className="w-full rounded-xl bg-blue-600 px-5 py-4 text-sm font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-60">{busy ? 'Saving submission and photos…' : 'Submit for review'}</button>

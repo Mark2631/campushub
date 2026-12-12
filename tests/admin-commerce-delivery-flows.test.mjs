@@ -65,7 +65,8 @@ test('supplier review and customer enquiry queues expose the information needed 
   assert.match(suppliers, /admin_publish_supplier_submission/);
   assert.match(suppliers, /Publish product/);
   assert.match(suppliers, /rejectionReason/);
-  assert.match(suppliers, /WhatsApp supplier update/);
+  assert.match(suppliers, /Open WhatsApp update/);
+  assert.match(suppliers, /row\.whatsapp_opt_in && waNumber/);
   assert.match(enquiries, /profiles/);
   assert.match(enquiries, /phone_number/);
   assert.match(enquiries, /Internal note/);

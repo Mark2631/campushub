@@ -4,22 +4,19 @@ import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('home concierge and supplier actions can be dismissed without removing their destinations', async () => {
-  const source = await read('../app/page.tsx');
-  assert.match(source, /aria-label="Close quick actions"/);
-  assert.match(source, /campustrader-home-actions-dismissed/);
-  assert.match(source, /window\.localStorage\.getItem\('campustrader-home-actions-dismissed'\)/);
-  assert.match(source, /window\.localStorage\.setItem\('campustrader-home-actions-dismissed', 'yes'\)/);
-  assert.doesNotMatch(source, /window\.sessionStorage/);
-  assert.match(source, /href="\/request"/);
-  assert.match(source, /href="\/sell"/);
-});
-
-test('home page explains the three concierge stages beneath the call to action', async () => {
-  const source = await read('../app/page.tsx');
-  assert.match(source, /Tell us what you need/);
-  assert.match(source, /We confirm availability and price/);
-  assert.match(source, /We coordinate delivery/);
+test('homepage removes the permanent concierge block but keeps the dedicated request route', async () => {
+  const [home, request, supplier] = await Promise.all([
+    read('../app/page.tsx'),
+    read('../app/request/page.tsx'),
+    read('../app/sell/page.tsx'),
+  ]);
+  assert.doesNotMatch(home, /Need a hand|CampusTrader concierge|showHomeActions|campustrader-home-actions-dismissed/);
+  assert.match(home, /role="dialog"/);
+  assert.match(home, /aria-label="Close request popup"/);
+  assert.match(home, /campustrader-concierge-popup-dismissed/);
+  assert.match(home, /Can’t find what you need/);
+  assert.match(request, /Step 1 of 3/);
+  assert.match(supplier, /Send an item to CampusTrader/);
 });
 
 test('concierge request is a guided three-step flow with a review before WhatsApp handoff', async () => {
