@@ -7,7 +7,6 @@ import Header from '../../components/Header';
 import BottomNav from '../../components/BottomNav';
 import { normalizeKenyanPhone } from '../../lib/phoneValidation';
 import { supabase } from '../../lib/supabase';
-import useUser from '../../hooks/useUser';
 import { getInstitutionIdForCode, getInstitutionIdForUser } from '../../lib/institutions';
 
 type RequestKind = 'product' | 'service' | 'delivery' | 'other';
@@ -20,7 +19,6 @@ const requestKinds: Array<{ value: RequestKind; label: string; Icon: typeof Pack
 const steps = [{ title: 'Tell us what you need' }, { title: 'Where should we help?' }, { title: 'Review and send' }];
 
 export default function RequestPage() {
-  const { user } = useUser();
   const [step, setStep] = useState(0);
   const [kind, setKind] = useState<RequestKind>('product');
   const [need, setNeed] = useState('');
@@ -60,8 +58,14 @@ export default function RequestPage() {
     if (step !== 2) { continueStep(); return; }
     setError('');
     setSubmitting(true);
-    const institutionId = user?.id
-      ? await getInstitutionIdForUser(user.id)
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError) {
+      setSubmitting(false);
+      setError('We could not verify the current session. Please retry.');
+      return;
+    }
+    const institutionId = authData.user
+      ? await getInstitutionIdForUser(authData.user.id)
       : await getInstitutionIdForCode('MUST');
     if (!institutionId) {
       setSubmitting(false);
