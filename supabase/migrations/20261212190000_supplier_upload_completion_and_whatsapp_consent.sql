@@ -66,6 +66,29 @@ $function$;
 REVOKE ALL ON FUNCTION public.finalize_supplier_submission(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.finalize_supplier_submission(uuid) TO authenticated;
 
+CREATE OR REPLACE FUNCTION private.notify_supplier_submission_intake()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF NEW.media_ready IS NOT TRUE THEN
+    RETURN NEW;
+  END IF;
+
+  INSERT INTO public.notifications(user_id, type, title, body, read)
+  SELECT a.user_id, 'admin_supplier_submission', 'New supplier submission',
+         'Submission reference: CT-SUP-' || left(NEW.id::text, 8), false
+  FROM public.admins a
+  JOIN auth.users u ON u.id = a.user_id
+  WHERE u.email_confirmed_at IS NOT NULL;
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION private.notify_supplier_submission_intake() FROM PUBLIC, anon, authenticated;
+
 -- Admin intake notification now fires only after the supplier has uploaded every photo.
 DROP TRIGGER IF EXISTS notify_supplier_submission_intake ON public.supplier_submissions;
 CREATE TRIGGER notify_supplier_submission_intake
