@@ -58,14 +58,14 @@ export default function RequestPage() {
     if (step !== 2) { continueStep(); return; }
     setError('');
     setSubmitting(true);
-    const { data: authData, error: authError } = await supabase.auth.getUser();
+    const { data: authData, error: authError } = await supabase.auth.getSession();
     if (authError) {
       setSubmitting(false);
       setError('We could not verify the current session. Please retry.');
       return;
     }
-    const institutionId = authData.user
-      ? await getInstitutionIdForUser(authData.user.id)
+    const institutionId = authData.session?.user
+      ? await getInstitutionIdForUser(authData.session.user.id)
       : await getInstitutionIdForCode('MUST');
     if (!institutionId) {
       setSubmitting(false);
