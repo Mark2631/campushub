@@ -56,6 +56,7 @@ export default function AdminSuppliersPage() {
   const { loading, isAdmin, adminLoading, user } = useUser();
   const [rows, setRows] = useState<Submission[]>([]);
   const [signedUrls, setSignedUrls] = useState<Record<string, string[]>>({});
+  const [mediaSelection, setMediaSelection] = useState<Record<string, boolean[]>>({});
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [busyId, setBusyId] = useState('');
   const [error, setError] = useState('');
@@ -77,6 +78,11 @@ export default function AdminSuppliersPage() {
 
     const nextRows = (data || []) as Submission[];
     setRows(nextRows);
+    setMediaSelection((current) => {
+      const next = { ...current };
+      nextRows.forEach((row) => { if (!next[row.id]) next[row.id] = row.media_paths.map(() => true); });
+      return next;
+    });
     setDrafts((current) => {
       const next = { ...current };
       nextRows.forEach((row) => {
@@ -101,7 +107,7 @@ export default function AdminSuppliersPage() {
         const { data: signed, error: signedError } = await supabase.storage.from('supplier-submissions').createSignedUrl(path, 3600);
         return signedError ? '' : signed?.signedUrl || '';
       }));
-      return [row.id, urls.filter(Boolean)] as const;
+      return [row.id, urls] as const;
     }));
     setSignedUrls(Object.fromEntries(urlEntries));
     setError('');
@@ -156,8 +162,9 @@ export default function AdminSuppliersPage() {
       setError('The public CampusTrader price cannot be lower than the supplier asking price.');
       return;
     }
-    if (row.media_paths.length < 1 || row.media_paths.length > 6) {
-      setError('This submission needs between one and six supplier photos before it can be published.');
+    const selectedMediaPaths = row.media_paths.filter((_, index) => mediaSelection[row.id]?.[index] !== false);
+    if (selectedMediaPaths.length < 1 || selectedMediaPaths.length > 6) {
+      setError('Select at least one supplier photo before publishing.');
       return;
     }
 
@@ -166,8 +173,8 @@ export default function AdminSuppliersPage() {
     const uploadedPaths: string[] = [];
     try {
       const mediaUrls: string[] = [];
-      for (let index = 0; index < row.media_paths.length; index += 1) {
-        const sourcePath = row.media_paths[index];
+      for (let index = 0; index < selectedMediaPaths.length; index += 1) {
+        const sourcePath = selectedMediaPaths[index];
         const { data: blob, error: downloadError } = await supabase.storage.from('supplier-submissions').download(sourcePath);
         if (downloadError || !blob) throw new Error('A private supplier photo could not be read. Refresh the submission and try again.');
         const extension = sourcePath.split('.').pop()?.toLowerCase() || 'jpg';
@@ -241,7 +248,14 @@ export default function AdminSuppliersPage() {
                       <p className="whitespace-pre-wrap text-sm leading-6 text-slate-300">{row.description || 'No additional description supplied.'}</p>
                       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-400"><span>Supplier: <strong className="text-slate-200">{row.contact_name}</strong></span><a className="text-blue-300 underline" href={`tel:${row.contact_phone}`}>{row.contact_phone}</a>{row.item_location ? <span>Location: {row.item_location}</span> : null}</div>
                       <p className="mt-3 text-sm">Supplier asking price: <strong>{money(Number(row.supplier_price))}</strong> {row.negotiable ? <span className="text-xs text-slate-400">(negotiable)</span> : null}</p>
-                      {signedUrls[row.id]?.length ? <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">{signedUrls[row.id].map((url,index)=><a key={url} href={url} target="_blank" rel="noreferrer" className="relative aspect-square overflow-hidden rounded-lg border border-slate-800 bg-slate-950"><Image src={url} alt={`${row.title} supplier photo ${index+1}`} fill unoptimized sizes="120px" className="object-cover" /></a>)}</div> : <p className="mt-4 text-xs text-amber-300">No readable private photos are currently available.</p>}
+                      {row.media_paths.length ? <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">{row.media_paths.map((mediaPath,index) => {
+                        const url = signedUrls[row.id]?.[index] || '';
+                        const selected = mediaSelection[row.id]?.[index] !== false;
+                        return <label key={mediaPath} className={`rounded-xl border p-2 ${selected ? 'border-blue-500/50 bg-blue-500/5' : 'border-slate-800 bg-slate-950 opacity-60'}`}>
+                          {url ? <a href={url} target="_blank" rel="noreferrer" className="relative block aspect-square overflow-hidden rounded-lg bg-slate-950"><Image src={url} alt={`${row.title} supplier photo ${index+1}`} fill unoptimized sizes="160px" className="object-cover" /></a> : <div className="flex aspect-square items-center justify-center rounded-lg bg-slate-950 text-xs text-amber-300">Photo unavailable</div>}
+                          <span className="mt-2 flex items-center gap-2 text-xs font-semibold text-slate-300"><input type="checkbox" checked={selected} onChange={event=>setMediaSelection(current=>({...current,[row.id]:row.media_paths.map((_,i)=>i===index?event.target.checked:(current[row.id]?.[i]!==false))}))} className="size-4 accent-blue-600" /> Include photo {index+1}</span>
+                        </label>;
+                      })}</div> : <p className="mt-4 text-xs text-amber-300">No private photos were submitted.</p>}
                     </div>
                     <div className="rounded-xl border border-slate-800 bg-slate-950 p-3">
                       <p className="text-xs font-bold uppercase tracking-wide text-slate-400">Supplier details</p><p className="mt-2 text-sm font-semibold">{row.contact_name}</p><p className="mt-1 text-sm text-slate-300">{row.contact_phone}</p><p className="mt-2 break-all text-[10px] text-slate-600">Account: {row.supplier_id}</p>
