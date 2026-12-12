@@ -334,7 +334,7 @@ AS $function$
 BEGIN
   INSERT INTO public.notifications(user_id, type, title, body, read)
   SELECT a.user_id, 'admin_supplier_submission', 'New supplier submission',
-         'CT-SUP:' || NEW.id::text, false
+         'Submission reference: CT-SUP-' || left(NEW.id::text, 8), false
   FROM public.admins a
   JOIN auth.users u ON u.id = a.user_id
   WHERE u.email_confirmed_at IS NOT NULL;
@@ -363,10 +363,10 @@ BEGIN
   END IF;
   IF NEW.status = 'approved' THEN
     v_title := 'Your item is now live on CampusTrader';
-    v_body := 'Your submission ' || NEW.id::text || ' has been published. Listing reference: ' || COALESCE(NEW.published_listing_id::text, 'pending') || '.';
+    v_body := 'Your submission CT-SUP-' || left(NEW.id::text, 8) || ' has been published. Listing reference: ' || COALESCE(NEW.published_listing_id::text, 'pending') || '.';
   ELSE
     v_title := 'Update on your CampusTrader submission';
-    v_body := 'Your submission ' || NEW.id::text || ' was not approved. Reason: ' || COALESCE(NULLIF(btrim(NEW.rejection_reason), ''), 'Please contact CampusTrader for details.');
+    v_body := 'Your submission CT-SUP-' || left(NEW.id::text, 8) || ' was not approved. Reason: ' || COALESCE(NULLIF(btrim(NEW.rejection_reason), ''), 'Please contact CampusTrader for details.');
   END IF;
   INSERT INTO public.notifications(user_id, type, title, body, read)
   VALUES (NEW.supplier_id, 'supplier_submission_decision', v_title, v_body, false);
@@ -810,7 +810,7 @@ AS $function$
 BEGIN
   INSERT INTO public.notifications(user_id, type, title, body, read)
   SELECT a.user_id, 'admin_item_request', 'New customer request',
-         'CT-REQ:' || NEW.id::text, false
+         'Request reference: CT-REQ-' || left(NEW.id::text, 8), false
   FROM public.admins a
   JOIN auth.users u ON u.id = a.user_id
   WHERE u.email_confirmed_at IS NOT NULL;
