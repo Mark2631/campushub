@@ -235,6 +235,9 @@ BEGIN
   IF v_submission.status = 'rejected' OR v_submission.published_listing_id IS NOT NULL THEN
     RAISE EXCEPTION 'SUBMISSION_NOT_PUBLISHABLE' USING ERRCODE = '22023';
   END IF;
+  IF p_customer_price < v_submission.supplier_price THEN
+    RAISE EXCEPTION 'CUSTOMER_PRICE_BELOW_SUPPLIER_PRICE' USING ERRCODE = '22023';
+  END IF;
 
   SELECT p.institution_id INTO v_institution_id
   FROM public.profiles p
