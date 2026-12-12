@@ -2,6 +2,7 @@ import { supabase } from './supabase';
 import { createAdminNotificationRecord } from './notifications';
 import { ComplaintRecord, getComplaints, updateComplaintStatus } from './complaints';
 import { cleanText, isValidUuid } from './validation';
+import { isSponsoredPlacementActive } from './listingFreshness';
 
 export interface AdminVerificationRequest {
   id: string;
@@ -37,6 +38,7 @@ export interface AdminListing {
   location: string | null;
   is_sponsored: boolean;
   sponsored_until: string | null;
+  sponsorship_active: boolean;
   created_at?: string;
 }
 
@@ -238,7 +240,14 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
         .in('status', ['active', 'reported', 'hidden', 'sold'])
         .order('created_at', { ascending: false })
         .limit(80);
-      return { data: (response.data || []) as AdminListing[], error: response.error };
+      const listings = (response.data || []) as Omit<AdminListing, 'sponsorship_active'>[];
+      return {
+        data: listings.map((listing) => ({
+          ...listing,
+          sponsorship_active: isSponsoredPlacementActive(listing.is_sponsored, listing.sponsored_until),
+        })) as AdminListing[],
+        error: response.error,
+      };
     }),
     safeSection('users', [] as AdminUser[], async () => {
       const response = await supabase
