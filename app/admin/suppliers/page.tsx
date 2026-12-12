@@ -249,7 +249,7 @@ export default function AdminSuppliersPage() {
               const draft = drafts[row.id] || { title: row.title, category: row.category, description: row.description || '', condition: row.condition.toLowerCase(), location: row.item_location || '', customerPrice: row.customer_price == null ? '' : String(row.customer_price), negotiable: row.negotiable, adminNote: adminNotes[row.id] || '', rejectionReason: row.rejection_reason || '', status: 'submitted' as const };
               const waNumber = toWhatsAppNumber(row.contact_phone);
               const supplierMessage = row.status === 'rejected'
-                ? `Hello ${row.contact_name}, your CampusTrader submission "${row.title}" was not approved. Reason: ${row.rejection_reason || draft.rejectionReason}. You can contact our team if you need clarification.`
+                ? `Hello ${row.contact_name}, your CampusTrader submission "${row.title}" was not approved. Reason: ${row.rejection_reason || draft.rejectionReason || 'Please contact our team for clarification.'}. You can contact our team if you need clarification.`
                 : `Hello ${row.contact_name}, your CampusTrader item "${draft.title}" has been published. The public listing price is ${money(Number(draft.customerPrice || row.customer_price || 0))}. Thank you for supplying CampusTrader.`;
               const supplierWhatsApp = (row.published_listing_id || row.status === 'rejected') && waNumber ? `https://wa.me/${waNumber}?text=${encodeURIComponent(supplierMessage)}` : '';
               return (
