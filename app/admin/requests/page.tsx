@@ -100,7 +100,7 @@ export default function AdminRequestsPage() {
   }, [isAdmin]);
 
   useEffect(() => {
-    if (isAdmin) void loadRows();
+    if (isAdmin) void Promise.resolve().then(() => loadRows());
   }, [isAdmin, loadRows]);
 
   async function updateStatus(row: RequestRow, status: string) {
