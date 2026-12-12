@@ -85,7 +85,7 @@ test('customer contact details are separated from publicly readable request desc
   assert.match(admin, /from\('item_request_admin_notes'\)/);
   assert.match(migration, /ALTER TABLE public\.item_request_contacts ENABLE ROW LEVEL SECURITY/);
   assert.match(migration, /REVOKE ALL ON public\.item_request_contacts FROM PUBLIC, anon, authenticated/);
-  assert.match(migration, /user_id = \(SELECT auth\.uid\(\)\) OR \(SELECT public\.is_admin\(\)\)/);
+  assert.match(migration, /user_id = \(SELECT auth\.uid\(\)\) OR COALESCE\(\(SELECT public\.is_admin\(\)\), false\)/);
   assert.match(migration, /contact_phone text NOT NULL CHECK/);
 });
 
