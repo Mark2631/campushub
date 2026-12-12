@@ -48,10 +48,10 @@ BEGIN
      OR EXISTS (
        SELECT 1
        FROM unnest(v_media_paths) AS media(path)
-       LEFT JOIN storage.objects object
-         ON object.bucket_id = 'supplier-submissions'
-        AND object.name = media.path
-       WHERE object.id IS NULL
+       LEFT JOIN storage.objects stored_file
+         ON stored_file.bucket_id = 'supplier-submissions'
+        AND stored_file.name = media.path
+       WHERE stored_file.id IS NULL
      ) THEN
     RAISE EXCEPTION 'SUPPLIER_PHOTOS_NOT_READY' USING ERRCODE = '22023';
   END IF;
