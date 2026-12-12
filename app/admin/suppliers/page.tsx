@@ -253,7 +253,7 @@ export default function AdminSuppliersPage() {
                         const selected = mediaSelection[row.id]?.[index] !== false;
                         return <label key={mediaPath} className={`rounded-xl border p-2 ${selected ? 'border-blue-500/50 bg-blue-500/5' : 'border-slate-800 bg-slate-950 opacity-60'}`}>
                           {url ? <a href={url} target="_blank" rel="noreferrer" className="relative block aspect-square overflow-hidden rounded-lg bg-slate-950"><Image src={url} alt={`${row.title} supplier photo ${index+1}`} fill unoptimized sizes="160px" className="object-cover" /></a> : <div className="flex aspect-square items-center justify-center rounded-lg bg-slate-950 text-xs text-amber-300">Photo unavailable</div>}
-                          <span className="mt-2 flex items-center gap-2 text-xs font-semibold text-slate-300"><input type="checkbox" checked={selected} onChange={event=>setMediaSelection(current=>({...current,[row.id]:row.media_paths.map((_,i)=>i===index?event.target.checked:(current[row.id]?.[i]!==false))}))} className="size-4 accent-blue-600" /> Include photo {index+1}</span>
+                          <span className="mt-2 flex items-center gap-2 text-xs font-semibold text-slate-300"><input type="checkbox" checked={selected} onChange={event=>{const checked=event.currentTarget.checked;setMediaSelection(current=>({...current,[row.id]:row.media_paths.map((_,i)=>i===index?checked:(current[row.id]?.[i]!==false))}));}} className="size-4 accent-blue-600" /> Include photo {index+1}</span>
                         </label>;
                       })}</div> : <p className="mt-4 text-xs text-amber-300">No private photos were submitted.</p>}
                     </div>
