@@ -65,12 +65,13 @@ export default function AdminRequestsPage() {
     const nextRows = (data || []) as RequestRow[];
     setRows(nextRows);
     if (nextRows.length) {
+      let loadError = '';
       const { data: adminNoteRows, error: adminNoteError } = await supabase
         .from('item_request_admin_notes')
         .select('request_id,admin_note,contacted_at,closed_at')
         .in('request_id', nextRows.map((row) => row.id));
       if (adminNoteError) {
-        setError('Requests loaded, but private administrator notes could not be retrieved.');
+        loadError = 'Requests loaded, but private administrator notes could not be retrieved.';
         setAdminMeta({});
       } else {
         const noteRows = (adminNoteRows || []) as Array<{ request_id: string; admin_note: string | null; contacted_at: string | null; closed_at: string | null }>;
@@ -83,14 +84,16 @@ export default function AdminRequestsPage() {
         .select('request_id,contact_name,contact_phone,request_kind,needed_by')
         .in('request_id', nextRows.map((row) => row.id));
       if (contactError) {
-        setError('Requests loaded, but private customer contact details could not be retrieved.');
+        loadError = 'Requests loaded, but private customer contact details could not be retrieved.';
         setContacts({});
       } else {
         setContacts(Object.fromEntries(((contactRows || []) as ContactRow[]).map((row) => [row.request_id, row])));
-        setError('');
       }
+      setError(loadError);
     } else {
       setContacts({});
+      setNotes({});
+      setAdminMeta({});
       setError('');
     }
     setLoadingRows(false);
@@ -113,14 +116,15 @@ export default function AdminRequestsPage() {
       const currentMeta = adminMeta[row.id] || { contacted_at: null, closed_at: null };
       const metaPatch = {
         request_id: row.id,
+        admin_note: notes[row.id] || null,
         contacted_at: status === 'contacted' ? now : status === 'open' ? null : currentMeta.contacted_at,
         closed_at: status === 'closed' || status === 'fulfilled' ? now : status === 'open' ? null : currentMeta.closed_at,
         updated_by: user?.id || null,
         updated_at: now,
       };
       const { error: metaError } = await supabase.from('item_request_admin_notes').upsert(metaPatch, { onConflict: 'request_id' });
-      if (metaError) setError('Request status was updated, but its private follow-up timestamp could not be saved.');
       await loadRows();
+      if (metaError) setError('Request status was updated, but its private follow-up timestamp could not be saved.');
     }
     setBusyId('');
   }
