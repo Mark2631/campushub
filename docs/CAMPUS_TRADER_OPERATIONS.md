@@ -74,3 +74,16 @@ The customer-facing request details remain separate from private contact data. G
 The repository now contains the 48 migrations recorded in the connected production project's migration ledger, including the SQL statements recovered from that ledger. All standalone SQL scripts under `supabase/` are disabled; do not execute them.
 
 The migration ledger and repository filenames match. A clean-room rebuild still needs validation in a separate staging project because some base objects may predate the tracked migration chain. Never reset production or mark old migrations as applied merely to silence drift. After a migration, verify the affected grants, RLS policies, storage permissions and application flow, then run repository CI.
+
+
+## Routine operations without code changes
+
+Use the admin queues for normal catalogue work; do not edit database rows manually for routine actions.
+
+- **Supplier intake:** Review completed submissions in **Admin → Supplier submissions**. Move a submission to reviewing, edit the public details and customer price, then publish or reject with a supplier-facing reason. The supplier's private photos remain private until the admin selects the photos to publish.
+- **Supplier communication:** In-app status notifications are automatic. WhatsApp drafts are available only when the supplier opted in; an administrator must review the draft and press Send. Automatic WhatsApp delivery is not configured.
+- **Customer requests:** Work from **Admin → Customer requests**. Record contact/follow-up notes and move the request through its operational status rather than asking the customer to submit again.
+- **Catalogue visibility:** **Admin → Listings** includes active, reported, hidden and sold listings. Restore a hidden listing only after checking the moderation reason and current availability. Sold listings remain sold unless the supplier confirms new stock and the item is deliberately relisted.
+- **Sponsored placements:** The homepage has one Sponsored shelf. A placement stops appearing there at its expiry time, even if the listing remains active. The admin listing queue shows the expiry state and lets an administrator extend or remove the placement after confirming payment. The current sponsorship control records the display period; it does not collect or reconcile payments.
+- **Monthly review:** Check unresolved supplier submissions, customer requests, reported/hidden listings, stale stock confirmations and expired sponsored placements. These are operational tasks in the admin panel, not reasons to edit application code.
+
