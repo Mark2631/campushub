@@ -17,6 +17,11 @@ ALTER TABLE public.item_requests
   ADD COLUMN IF NOT EXISTS contacted_at timestamptz,
   ADD COLUMN IF NOT EXISTS closed_at timestamptz;
 
+ALTER TABLE public.item_requests DROP CONSTRAINT IF EXISTS item_requests_status_check;
+ALTER TABLE public.item_requests
+  ADD CONSTRAINT item_requests_status_check
+  CHECK (status = ANY (ARRAY['open','contacted','fulfilled','closed','hidden','expired']::text[]));
+
 CREATE TABLE IF NOT EXISTS public.item_request_contacts (
   request_id uuid PRIMARY KEY REFERENCES public.item_requests(id) ON DELETE CASCADE,
   user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
