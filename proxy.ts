@@ -9,7 +9,12 @@ const supabaseKey =
   process.env.SUPABASE_ANON_KEY;
 
 export async function proxy(request: NextRequest) {
-  if (!supabaseUrl || !supabaseKey) return NextResponse.next({ request });
+  const isAdminRoute = request.nextUrl.pathname.startsWith('/admin');
+  if (!supabaseUrl || !supabaseKey) {
+    return isAdminRoute
+      ? new NextResponse('CampusTrader authentication is not configured.', { status: 503 })
+      : NextResponse.next({ request });
+  }
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(supabaseUrl, supabaseKey, {
@@ -26,7 +31,26 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getClaims();
+  // getClaims validates the JWT signature. Never trust getSession in a server guard.
+  const { data, error } = await supabase.auth.getClaims();
+  if (!isAdminRoute) return response;
+
+  const userId = data?.claims?.sub;
+  if (error || !userId) {
+    const signInUrl = new URL('/signin', request.url);
+    signInUrl.searchParams.set('next', request.nextUrl.pathname + request.nextUrl.search);
+    const redirect = NextResponse.redirect(signInUrl);
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
+  }
+
+  const { data: isAdmin, error: adminError } = await supabase.rpc('is_admin');
+  if (adminError || isAdmin !== true) {
+    const redirect = NextResponse.redirect(new URL('/?admin=denied', request.url));
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
+  }
+
   return response;
 }
 
