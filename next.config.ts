@@ -18,18 +18,6 @@ const securityHeaders = [
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
   { key: 'Permissions-Policy', value: 'interest-cohort=(), camera=(), microphone=(), geolocation=()' },
-  {
-    key: 'Content-Security-Policy-Report-Only',
-    value: "default-src 'self'; " +
-      "script-src 'self' 'unsafe-inline'; " +
-      "connect-src 'self' https: wss:; " +
-      "img-src 'self' data: blob: https:; " +
-      "style-src 'self' 'unsafe-inline' https:; " +
-      "font-src 'self' https:; " +
-      "frame-src 'self' https://accounts.google.com https://*.supabase.co; " +
-      "form-action 'self' https://*.supabase.co https://accounts.google.com; " +
-      "base-uri 'self';",
-  },
 ];
 
 const nextConfig: NextConfig = {
