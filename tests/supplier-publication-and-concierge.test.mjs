@@ -77,14 +77,18 @@ test('customer contact details are separated from publicly readable request desc
 });
 
 test('admin notifications route directly to supplier and customer review queues', async () => {
-  const [header, migration] = await Promise.all([
+  const [header, provider, migration] = await Promise.all([
     read('../components/Header.tsx'),
+    read('../components/AppProvider.tsx'),
     read('../supabase/migrations/20261212150000_supplier_publication_concierge_requests_and_policy_hardening.sql'),
   ]);
   assert.match(header, /notification\.type === 'admin_supplier_submission'/);
   assert.match(header, /href="\/admin\/suppliers"/);
   assert.match(header, /notification\.type === 'admin_item_request'/);
   assert.match(header, /href="\/admin\/requests"/);
+  assert.match(provider, /postgres_changes/);
+  assert.match(provider, /table: 'notifications'/);
+  assert.match(migration, /ALTER PUBLICATION supabase_realtime ADD TABLE public\.notifications/);
   assert.match(migration, /admin_supplier_submission/);
   assert.match(migration, /admin_item_request/);
 });
