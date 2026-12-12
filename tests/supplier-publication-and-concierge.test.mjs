@@ -156,6 +156,8 @@ test('homepage has no permanent concierge banner while the request workflow rema
     read('../app/request/page.tsx'),
   ]);
   assert.doesNotMatch(home, /Need a hand|CampusTrader concierge|showHomeActions|campustrader-home-actions-dismissed/);
+  assert.match(home, /role="dialog"/);
+  assert.match(home, /campustrader-concierge-popup-dismissed/);
   assert.match(request, /create_concierge_request/);
 });
 
