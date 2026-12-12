@@ -16,6 +16,8 @@ test('supplier submission remains private while the admin can edit and publish a
   assert.match(admin, /from\('supplier-submissions'\)\.download/);
   assert.match(admin, /from\('listing-media'\)\.upload/);
   assert.match(admin, /admin_publish_supplier_submission/);
+  assert.match(admin, /mediaSelection/);
+  assert.match(admin, /Include photo/);
   assert.match(admin, /Public product title/);
   assert.match(admin, /CampusTrader public price/);
   assert.match(admin, /Reason sent to supplier/);
