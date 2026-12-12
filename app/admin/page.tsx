@@ -904,7 +904,7 @@ export default function AdminPage() {
                           listingId={listing.id}
                           isSponsored={listing.is_sponsored}
                           sponsoredUntil={listing.sponsored_until}
-                          adminContext
+                          isSponsoredActive={listing.sponsorship_active}
                         />
                       </div>
                     ) : null}
