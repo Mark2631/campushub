@@ -13,6 +13,9 @@ test('supplier submission remains private while the admin can edit and publish a
   assert.match(form, /from\('supplier_submissions'\)\.insert/);
   assert.match(form, /Description <span[^>]*>\(optional\)/i);
   assert.match(form, /Add at least one clear product photo/);
+  assert.match(form, /finalize_supplier_submission/);
+  assert.match(form, /media_ready: false/);
+  assert.match(form, /whatsapp_opt_in: whatsappOptIn/);
   assert.match(admin, /from\('supplier-submissions'\)\.download/);
   assert.match(admin, /from\('listing-media'\)\.upload/);
   assert.match(admin, /admin_publish_supplier_submission/);
@@ -21,7 +24,9 @@ test('supplier submission remains private while the admin can edit and publish a
   assert.match(admin, /Public product title/);
   assert.match(admin, /CampusTrader public price/);
   assert.match(admin, /Reason sent to supplier/);
-  assert.match(admin, /WhatsApp supplier update/);
+  assert.match(admin, /Open WhatsApp update/);
+  assert.match(admin, /row\.whatsapp_opt_in && waNumber/);
+  assert.match(admin, /row\.status === 'reviewing'/);
   assert.match(migration, /published_listing_id/);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.supplier_submission_admin_notes/i);
   assert.match(migration, /ALTER TABLE public\.supplier_submissions DROP COLUMN IF EXISTS admin_note/i);
@@ -29,6 +34,9 @@ test('supplier submission remains private while the admin can edit and publish a
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.admin_publish_supplier_submission/i);
   assert.match(migration, /CUSTOMER_PRICE_BELOW_SUPPLIER_PRICE/);
   assert.match(migration, /CREATE TRIGGER notify_supplier_submission_intake/);
+  assert.match(migration, /finalize_supplier_submission/);
+  assert.match(migration, /SUPPLIER_PHOTOS_NOT_READY/);
+  assert.match(migration, /NEW\.status NOT IN \('reviewing','approved','rejected'\)/);
   assert.match(migration, /CREATE TRIGGER notify_supplier_submission_decision/);
   assert.match(migration, /listings_insert_owner_or_admin/);
   assert.match(migration, /NEW\.user_id = auth\.uid\(\)/);
@@ -133,4 +141,29 @@ test('request read policies are consolidated without removing admin cross-campus
   assert.match(migration, /item_requests_update_owner_or_admin/);
   assert.match(migration, /listings_insert_owner_or_admin/);
   assert.match(migration, /profiles_read_owner_or_admin/);
+});
+
+
+test('homepage has no permanent concierge banner while the request workflow remains available', async () => {
+  const [home, request] = await Promise.all([
+    read('../app/page.tsx'),
+    read('../app/request/page.tsx'),
+  ]);
+  assert.doesNotMatch(home, /Need a hand|CampusTrader concierge|showHomeActions|campustrader-home-actions-dismissed/);
+  assert.match(request, /create_concierge_request/);
+});
+
+test('admin listing operations include hidden and sold records and expose sponsorship controls', async () => {
+  const [adminLib, adminPage, manager, freshness] = await Promise.all([
+    read('../lib/admin.ts'),
+    read('../app/admin/page.tsx'),
+    read('../components/SponsoredListingManager.tsx'),
+    read('../lib/listingFreshness.ts'),
+  ]);
+  assert.match(adminLib, /is_sponsored, sponsored_until/);
+  assert.match(adminLib, /\['active', 'reported', 'hidden', 'sold'\]/);
+  assert.match(adminPage, /SponsoredListingManager/);
+  assert.match(manager, /sponsoredUntil/);
+  assert.match(manager, /Expired — not currently promoted/);
+  assert.match(freshness, /if \(!sponsoredUntil\) return false/);
 });
