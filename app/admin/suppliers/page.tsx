@@ -152,6 +152,10 @@ export default function AdminSuppliersPage() {
       setError('Complete the public title, category and CampusTrader customer price before publishing.');
       return;
     }
+    if (customerPrice < Number(row.supplier_price)) {
+      setError('The public CampusTrader price cannot be lower than the supplier asking price.');
+      return;
+    }
     if (row.media_paths.length < 1 || row.media_paths.length > 6) {
       setError('This submission needs between one and six supplier photos before it can be published.');
       return;
@@ -191,6 +195,10 @@ export default function AdminSuppliersPage() {
         p_specifications: null,
       });
       if (publishError || !listingId) throw new Error(publishError?.message || 'The product could not be published.');
+      if (draft.adminNote.trim()) {
+        const { error: noteError } = await supabase.from('supplier_submissions').update({ admin_note: draft.adminNote.trim() }).eq('id', row.id);
+        if (noteError) setError('The product was published, but the internal note could not be saved.');
+      }
       await loadRows();
     } catch (publishError) {
       if (uploadedPaths.length) await supabase.storage.from('listing-media').remove(uploadedPaths);
