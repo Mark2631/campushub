@@ -7,6 +7,8 @@ import Header from '../../components/Header';
 import BottomNav from '../../components/BottomNav';
 import { normalizeKenyanPhone } from '../../lib/phoneValidation';
 import { supabase } from '../../lib/supabase';
+import useUser from '../../hooks/useUser';
+import { getInstitutionIdForCode, getInstitutionIdForUser } from '../../lib/institutions';
 
 type RequestKind = 'product' | 'service' | 'delivery' | 'other';
 const requestKinds: Array<{ value: RequestKind; label: string; Icon: typeof Package }> = [
@@ -18,6 +20,7 @@ const requestKinds: Array<{ value: RequestKind; label: string; Icon: typeof Pack
 const steps = [{ title: 'Tell us what you need' }, { title: 'Where should we help?' }, { title: 'Review and send' }];
 
 export default function RequestPage() {
+  const { user } = useUser();
   const [step, setStep] = useState(0);
   const [kind, setKind] = useState<RequestKind>('product');
   const [need, setNeed] = useState('');
@@ -57,6 +60,14 @@ export default function RequestPage() {
     if (step !== 2) { continueStep(); return; }
     setError('');
     setSubmitting(true);
+    const institutionId = user?.id
+      ? await getInstitutionIdForUser(user.id)
+      : await getInstitutionIdForCode('MUST');
+    if (!institutionId) {
+      setSubmitting(false);
+      setError('We could not identify the active campus for this request. Please try again or contact CampusTrader directly.');
+      return;
+    }
     const { data: requestId, error: saveError } = await supabase.rpc('create_concierge_request', {
       p_kind: kind,
       p_need: need.trim(),
@@ -67,6 +78,7 @@ export default function RequestPage() {
       p_needed_by: neededBy || null,
       p_contact_name: name.trim(),
       p_contact_phone: normalizedPhone,
+      p_institution_id: institutionId,
     });
     if (saveError || !requestId) {
       setSubmitting(false);
