@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
@@ -16,7 +17,26 @@ export async function proxy(request: NextRequest) {
       : NextResponse.next({ request });
   }
 
-  let response = NextResponse.next({ request });
+  const nonce = Buffer.from(randomUUID()).toString('base64');
+  const contentSecurityPolicy = [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
+    "style-src 'self' 'unsafe-inline' https:",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data: https:",
+    "connect-src 'self' https: wss:",
+    "frame-src 'self' https://accounts.google.com https://*.supabase.co",
+    "form-action 'self' https://*.supabase.co https://accounts.google.com",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "upgrade-insecure-requests",
+  ].join('; ');
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('x-nonce', nonce);
+  requestHeaders.set('Content-Security-Policy', contentSecurityPolicy);
+  let response = NextResponse.next({ request: { headers: requestHeaders } });
+  response.headers.set('Content-Security-Policy', contentSecurityPolicy);
   const supabase = createServerClient(supabaseUrl, supabaseKey, {
     cookies: {
       getAll() {
@@ -24,7 +44,8 @@ export async function proxy(request: NextRequest) {
       },
       setAll(cookiesToSet, headers) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
+        response = NextResponse.next({ request: { headers: requestHeaders } });
+        response.headers.set('Content-Security-Policy', contentSecurityPolicy);
         cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
         Object.entries(headers ?? {}).forEach(([name, value]) => response.headers.set(name, value));
       },
@@ -40,6 +61,7 @@ export async function proxy(request: NextRequest) {
     const signInUrl = new URL('/signin', request.url);
     signInUrl.searchParams.set('next', request.nextUrl.pathname + request.nextUrl.search);
     const redirect = NextResponse.redirect(signInUrl);
+    redirect.headers.set('Content-Security-Policy', contentSecurityPolicy);
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
     return redirect;
   }
@@ -47,6 +69,7 @@ export async function proxy(request: NextRequest) {
   const { data: isAdmin, error: adminError } = await supabase.rpc('is_admin');
   if (adminError || isAdmin !== true) {
     const redirect = NextResponse.redirect(new URL('/?admin=denied', request.url));
+    redirect.headers.set('Content-Security-Policy', contentSecurityPolicy);
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
     return redirect;
   }
