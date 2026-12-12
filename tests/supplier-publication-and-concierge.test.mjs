@@ -5,10 +5,11 @@ import { readFile } from 'node:fs/promises';
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('supplier submission remains private while the admin can edit and publish a public catalogue listing', async () => {
-  const [form, admin, migration] = await Promise.all([
+  const [form, admin, migration, intakeMigration] = await Promise.all([
     read('../app/sell/page.tsx'),
     read('../app/admin/suppliers/page.tsx'),
     read('../supabase/migrations/20261212170000_ct_supplier_and_request_admin_workflows.sql'),
+    read('../supabase/migrations/20261212190000_supplier_upload_completion_and_whatsapp_consent.sql'),
   ]);
   assert.match(form, /from\('supplier_submissions'\)\.insert/);
   assert.match(form, /Description <span[^>]*>\(optional\)/i);
@@ -34,9 +35,9 @@ test('supplier submission remains private while the admin can edit and publish a
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.admin_publish_supplier_submission/i);
   assert.match(migration, /CUSTOMER_PRICE_BELOW_SUPPLIER_PRICE/);
   assert.match(migration, /CREATE TRIGGER notify_supplier_submission_intake/);
-  assert.match(migration, /finalize_supplier_submission/);
-  assert.match(migration, /SUPPLIER_PHOTOS_NOT_READY/);
-  assert.match(migration, /NEW\.status NOT IN \('reviewing','approved','rejected'\)/);
+  assert.match(intakeMigration, /finalize_supplier_submission/);
+  assert.match(intakeMigration, /SUPPLIER_PHOTOS_NOT_READY/);
+  assert.match(intakeMigration, /NEW\.status NOT IN \('reviewing','approved','rejected'\)/);
   assert.match(migration, /CREATE TRIGGER notify_supplier_submission_decision/);
   assert.match(migration, /listings_insert_owner_or_admin/);
   assert.match(migration, /NEW\.user_id = auth\.uid\(\)/);
@@ -45,8 +46,9 @@ test('supplier submission remains private while the admin can edit and publish a
 });
 
 test('supplier decision notifications are delivered in-app and WhatsApp handoff is explicit', async () => {
-  const [migration, header, admin] = await Promise.all([
+  const [migration, intakeMigration, header, admin] = await Promise.all([
     read('../supabase/migrations/20261212170000_ct_supplier_and_request_admin_workflows.sql'),
+    read('../supabase/migrations/20261212190000_supplier_upload_completion_and_whatsapp_consent.sql'),
     read('../components/Header.tsx'),
     read('../app/admin/suppliers/page.tsx'),
   ]);
@@ -54,6 +56,7 @@ test('supplier decision notifications are delivered in-app and WhatsApp handoff 
   assert.match(migration, /supplier_submission_decision/);
   assert.match(migration, /Your item is now live on CampusTrader/);
   assert.match(migration, /was not approved/);
+  assert.match(intakeMigration, /Your CampusTrader item is being reviewed/);
   assert.match(header, /Review supplier submission/);
   assert.match(admin, /https:\/\/wa\.me\//);
 });
