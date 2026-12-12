@@ -572,6 +572,7 @@ export default function AdminPage() {
             <div className="mt-3 flex flex-wrap gap-2">
               <Link href="/admin/enquiries" className="inline-flex rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-2 text-xs font-semibold text-blue-200 hover:bg-blue-500/15">WhatsApp order enquiries</Link>
               <Link href="/admin/suppliers" className="inline-flex rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-slate-200 hover:border-blue-500">Supplier submissions</Link>
+              <Link href="/admin/requests" className="inline-flex rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-slate-200 hover:border-blue-500">Customer requests</Link>
             </div>
           </div>
           <button
