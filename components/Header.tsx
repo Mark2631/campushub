@@ -60,7 +60,7 @@ export default function Header() {
 
           <div className="flex shrink-0 items-center gap-2">
             {user ? (
-              <div className="relative hidden sm:block">
+              <div className="relative">
                 <button
                   aria-label="Notifications"
                   onClick={() => {
