@@ -88,7 +88,7 @@ export default function RequestPage() {
       'Name: ' + name.trim(),
       'Phone: ' + normalizedPhone, '',
       'Please confirm availability, the full price and delivery or collection arrangements before I commit.',
-    ].filter(Boolean).join('\\n');
+    ].filter(Boolean).join('\n');
     setSubmitting(false);
     window.location.assign('https://wa.me/254745706087?text=' + encodeURIComponent(message));
   }
