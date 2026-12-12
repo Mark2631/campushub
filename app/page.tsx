@@ -136,6 +136,28 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [showingMeruFallback, setShowingMeruFallback] = useState(false);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [showConciergePopup, setShowConciergePopup] = useState(false);
+
+  useEffect(() => {
+    let dismissed = false;
+    try {
+      dismissed = window.localStorage.getItem('campustrader-concierge-popup-dismissed') === 'yes';
+    } catch {
+      dismissed = false;
+    }
+    if (dismissed) return;
+    const timer = window.setTimeout(() => setShowConciergePopup(true), 6000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  function dismissConciergePopup() {
+    try {
+      window.localStorage.setItem('campustrader-concierge-popup-dismissed', 'yes');
+    } catch {
+      // The popup still closes for this visit if storage is unavailable.
+    }
+    setShowConciergePopup(false);
+  }
   useEffect(() => {
     let mounted = true;
 
@@ -470,6 +492,22 @@ export default function Home() {
               <button type="button" onClick={() => setFiltersOpen(false)} className="min-h-11 rounded-xl bg-blue-600 text-xs font-semibold text-white">Show results</button>
             </div>
           </div>
+        </div>
+      ) : null}
+      {showConciergePopup ? (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" role="presentation">
+          <section role="dialog" aria-modal="true" aria-labelledby="concierge-popup-title" className="relative w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#111827]">
+            <button type="button" onClick={dismissConciergePopup} aria-label="Close request popup" className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10">
+              <X className="size-4" aria-hidden="true" />
+            </button>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-600 dark:text-blue-300">CampusTrader help</p>
+            <h2 id="concierge-popup-title" className="mt-2 pr-7 text-xl font-bold tracking-tight text-slate-950 dark:text-white">Can’t find what you need?</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">Tell us what you’re looking for. We’ll check availability, confirm the price and coordinate the next step.</p>
+            <Link href="/request" onClick={dismissConciergePopup} className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700">
+              Make a request <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+            <button type="button" onClick={dismissConciergePopup} className="mt-2 min-h-10 w-full rounded-xl text-xs font-semibold text-slate-500 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/5">Not now</button>
+          </section>
         </div>
       ) : null}
     </div>
