@@ -12,10 +12,23 @@ ALTER TABLE public.supplier_submissions
   CHECK (length(btrim(description)) <= 1500);
 
 -- Keep customer contact details separate from the publicly readable request description.
-ALTER TABLE public.item_requests
-  ADD COLUMN IF NOT EXISTS admin_note text,
-  ADD COLUMN IF NOT EXISTS contacted_at timestamptz,
-  ADD COLUMN IF NOT EXISTS closed_at timestamptz;
+-- Operational notes and contact timestamps must not live on the publicly readable request row.
+CREATE TABLE IF NOT EXISTS public.item_request_admin_notes (
+  request_id uuid PRIMARY KEY REFERENCES public.item_requests(id) ON DELETE CASCADE,
+  admin_note text,
+  contacted_at timestamptz,
+  closed_at timestamptz,
+  updated_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.item_request_admin_notes ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.item_request_admin_notes FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.item_request_admin_notes TO authenticated;
+DROP POLICY IF EXISTS item_request_admin_notes_admin_all ON public.item_request_admin_notes;
+CREATE POLICY item_request_admin_notes_admin_all
+  ON public.item_request_admin_notes FOR ALL TO authenticated
+  USING (COALESCE((SELECT public.is_admin()), false))
+  WITH CHECK (COALESCE((SELECT public.is_admin()), false));
 
 ALTER TABLE public.item_requests DROP CONSTRAINT IF EXISTS item_requests_status_check;
 ALTER TABLE public.item_requests
