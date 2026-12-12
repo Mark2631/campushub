@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import BottomNav from '../../components/BottomNav';
 import Header from '../../components/Header';
+import SponsoredListingManager from '../../components/SponsoredListingManager';
 import Logo from '../../components/Logo';
 import useUser from '../../hooks/useUser';
 import {
@@ -855,7 +856,7 @@ export default function AdminPage() {
         {/* Listings Tab */}
         {tab === 'listings' && (
           <section className="space-y-6">
-            <h2 className="text-xl font-bold">Listing moderation ({dashboard.listings.length} listings)</h2>
+            <h2 className="text-xl font-bold">Listing operations ({dashboard.listings.length} listings, including hidden and sold)</h2>
             <div className="space-y-3">
               {dashboard.listings.length > 0 ? (
                 dashboard.listings.map((listing) => (
@@ -897,6 +898,15 @@ export default function AdminPage() {
                         </button>
                       </div>
                     </div>
+                    {listing.status === 'active' ? (
+                      <div className="mt-4 border-t border-zinc-800 pt-4">
+                        <SponsoredListingManager
+                          listingId={listing.id}
+                          isSponsored={listing.is_sponsored}
+                          sponsoredUntil={listing.sponsored_until}
+                        />
+                      </div>
+                    ) : null}
                   </article>
                 ))
               ) : (
