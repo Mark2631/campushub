@@ -52,8 +52,8 @@ export default function SellPage() {
       return;
     }
     if (!images.length) { setNotice('Add at least one clear product photo.'); return; }
-    if (!title.trim() || !description.trim() || !price.trim() || !Number.isFinite(Number(price)) || Number(price) <= 0) {
-      setNotice('Complete the title, supplier asking price and description.'); return;
+    if (!title.trim() || !price.trim() || !Number.isFinite(Number(price)) || Number(price) <= 0) {
+      setNotice('Complete the item title and supplier asking price.'); return;
     }
     const normalizedPhone = normalizeKenyanPhone(contactPhone);
     if (!normalizedPhone) {
@@ -150,7 +150,7 @@ export default function SellPage() {
           <label className="block text-sm font-medium">Condition<select value={condition} onChange={(e) => setCondition(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-950">{conditions.map((item) => <option key={item}>{item}</option>)}</select></label>
           <label className="block text-sm font-medium">Your asking price (KSh) *<input value={price} onChange={(e) => setPrice(e.target.value)} required type="number" min="1" step="1" inputMode="numeric" placeholder="e.g. 12500" className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-950" /><span className="mt-1 block text-xs font-normal text-slate-500">This is the supplier price, not the final CT customer price.</span></label>
           <label className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-3 text-sm dark:border-slate-700">Is your price negotiable?<input type="checkbox" checked={negotiable} onChange={(e) => setNegotiable(e.target.checked)} className="h-5 w-5 accent-blue-600" /></label>
-          <label className="block text-sm font-medium sm:col-span-2">Description *<textarea value={description} onChange={(e) => setDescription(e.target.value)} required rows={4} maxLength={1500} placeholder="Describe the item, brand/model, key features, defects, included accessories and anything CT should know." className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-950" /></label>
+          <label className="block text-sm font-medium sm:col-span-2">Description <span className="font-normal text-slate-500">(optional)</span><textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={1500} placeholder="Add useful details if available. CT can help refine the public description during review." className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-950" /></label>
           <label className="block text-sm font-medium">Current item location <span className="font-normal text-slate-500">(optional)</span><input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Meru town" className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-950" /></label>
           <label className="block text-sm font-medium">Your name<input value={contactName} onChange={(e) => setContactName(e.target.value)} maxLength={120} placeholder="Name for follow-up" className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-950" /></label>
           <label className="block text-sm font-medium sm:col-span-2">Your phone number *<input value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} required type="tel" inputMode="tel" placeholder="0712 345 678" className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-950" /><span className="mt-1 block text-xs font-normal text-slate-500">Used only by CampusTrader to follow up on this submission.</span></label>
