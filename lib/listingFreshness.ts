@@ -6,7 +6,7 @@ export function isStockConfirmationStale(value: string | null | undefined, maxAg
 
 export function isSponsoredPlacementActive(isSponsored: boolean | undefined, sponsoredUntil?: string | null) {
   if (!isSponsored) return false;
-  if (!sponsoredUntil) return true;
+  if (!sponsoredUntil) return false;
   const expiry = new Date(sponsoredUntil).getTime();
   return Number.isFinite(expiry) && expiry > Date.now();
 }
