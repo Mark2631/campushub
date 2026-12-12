@@ -14,23 +14,32 @@ The cart creates a persistent `whatsapp_order_enquiries` record before opening W
 
 The enquiry queue is restricted to authenticated administrators. Customers can read only their own enquiry records. Database triggers rebuild item snapshots and totals from current active listings; customer-supplied prices and admin-only fields are not trusted.
 
-## Supplier submissions
+## Supplier submissions and catalogue publication
 
-Supplier submissions now persist in `public.supplier_submissions`; product photos are stored in the private `supplier-submissions` bucket.
+Supplier submissions are stored in `public.supplier_submissions`; original photos stay in the private `supplier-submissions` bucket until an administrator publishes the item.
 
-1. Open **Admin → Supplier submissions**.
-2. Review the supplier's name, phone number, item description, photos, condition and asking price.
-3. Contact the supplier to verify ownership, condition and current availability.
-4. Set the CampusTrader customer price separately from the supplier asking price.
-5. Record an internal note and set the status to Submitted, Reviewing, Approved for catalogue or Rejected.
-6. Approval does not publish a listing automatically. Create the public catalogue listing manually after review.
-7. Keep supplier contact details, asking price and unpublished photos private.
+1. A supplier signs in, adds at least one clear photo, enters the item title, category, supplier asking price and contact number. Description and location are optional.
+2. A new submission creates an unread notification for the CT administrator. Open **Admin → Supplier submissions** or use the notification bell's review link.
+3. Review the supplier's contact details, asking price, condition and private photos. Contact the supplier if ownership, condition or availability needs confirmation.
+4. Edit the public title, category, description, condition and location. Set the CampusTrader customer price separately; it cannot be lower than the supplier asking price.
+5. Select **Publish product** only after the details and price are correct. The admin action copies the selected private photos into the public `listing-media` bucket, creates the active catalogue listing under CampusTrader's admin ownership while retaining the supplier as the public seller identity, and marks the submission approved. It is one operation; no separate manual listing creation is required.
+6. The supplier receives an in-app decision notification. Open **WhatsApp supplier update** to send the prefilled confirmation manually. WhatsApp is not sent automatically; an administrator must review and press Send.
+7. To reject, choose **Reject**, enter a clear supplier-facing reason and save the review. The supplier receives an in-app notification; use the WhatsApp update link to send the reason as well.
+8. Keep internal CT notes in `supplier_submission_admin_notes`, which is administrator-only. Supplier-visible submission rows do not contain internal notes. Do not put internal notes in the rejection reason or WhatsApp message.
 
-Suppliers must sign in before submitting. They can read and delete their own pending submissions; only administrators can review or update review decisions.
+Supplier submissions are not public listings until an administrator publishes them. Original supplier photos remain private; only copied public listing media is visible on the marketplace.
 
-## Buyer item requests
+## Customer concierge requests
 
-Buyer requests remain separate from cart enquiries and supplier submissions. Review requests in the existing moderation workflow, check institution/campus scope, match suppliers through CampusTrader and close requests only after follow-up. Direct buyer-seller conversations are retired.
+The concierge request form saves a request before opening WhatsApp. The request itself is stored in `public.item_requests`; the customer's name, phone number, request type and needed-by date are stored separately in `public.item_request_contacts`, which is restricted to the request owner and administrators.
+
+1. The customer completes the three-step concierge form and chooses **Save request & continue in WhatsApp**.
+2. CampusTrader saves the request, generates a CT-REQ reference and then opens WhatsApp with the same details and reference.
+3. A new request creates an unread notification for the CT administrator. Open **Admin → Customer requests** or use the notification bell's review link.
+4. Review the request, contact the customer through the prefilled WhatsApp action, confirm availability and full cost, and record the next step in the internal note.
+5. Track the request as **Open**, **Contacted**, **Fulfilled** or **Closed**. Reopen a closed request if the customer resumes the enquiry.
+
+The customer-facing request details remain separate from private contact data. Guest requests are supported, and repeated submissions from the same phone number are rate-limited. WhatsApp remains the customer handoff; the admin queue is the persistent operational record.
 
 ## Payments and fulfilment limitations
 
@@ -43,13 +52,21 @@ Buyer requests remain separate from cart enquiries and supplier submissions. Rev
 ## Security and access
 
 - Administrator membership is bound to `public.admins.user_id`, referencing `auth.users.id`. `public.is_admin()` requires the current user ID and a confirmed Auth email.
+- Every `/admin` route is checked server-side by `proxy.ts`: it validates the Supabase JWT claims and then calls `public.is_admin()`. Client-side checks remain as a second layer.
+- The proxy applies an enforced nonce-based Content Security Policy. Do not reintroduce a static report-only policy or inline scripts without a nonce.
+- The notification bell receives new database notifications through Supabase Realtime. RLS limits notification reads to the owning account.
 - Add or remove administrators through the application and `public.admin_set_user_role`; do not insert an email directly into `public.admins`.
 - Keep Supabase service-role and secret keys out of the browser.
 - `verification-media`, `supplier-submissions` and `order-dispute-evidence` are private buckets. Use authorized signed URLs for review; do not share them publicly.
-- `listing-media`, `profile-media` and `community-media` are intentionally public.
+- `listing-media`, `profile-media` and `community-media` are intentionally public. Admin publication copies selected supplier photos into the `campustrader/` prefix; ordinary supplier uploads remain private.
 - Public marketplace profile projections return a null phone number. Do not reintroduce public seller contact details.
-- Legacy `conversations` and `messages` tables remain for historical records but client-role access and messaging RPC execution have been revoked.
-- Review remaining SECURITY DEFINER functions individually. Do not bulk-revoke functions that support active admin and enquiry workflows.
+- Customer contact details are stored in `item_request_contacts`, and internal request notes/timestamps are stored in `item_request_admin_notes`, not the publicly readable `item_requests` table. Only the request owner and administrators can read the contact record; only administrators can read internal notes.
+- Owner/admin RLS policies have been consolidated to avoid overlapping permissive policies. The request and listing tenant restrictions remain restrictive; do not replace them with permissive policies.
+- The public concierge RPC is SECURITY INVOKER. Guest inserts are constrained to the public MUST institution and phone-number rate limits are enforced by a private trigger.
+- The supplier publication RPC is SECURITY INVOKER and relies on the administrator-only RLS policies plus an explicit `public.is_admin()` check. Private trigger functions have no direct client execute grants.
+- The public `resolve_institution_code` and CampusTrader support-number resolver remain intentionally callable by anonymous users; they return only institution resolution and the published CT contact number.
+- Leaked-password protection is still a Supabase Auth dashboard setting and must be enabled manually under Authentication security settings. It cannot be changed through the connected database tools.
+- Do not bulk-revoke SECURITY DEFINER functions. Review their caller grants and internal authorization checks individually.
 
 ## Release and migration discipline
 

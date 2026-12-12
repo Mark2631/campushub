@@ -49,6 +49,7 @@ test('admin dashboard no longer exposes escrow and rider operations', async () =
   assert.match(page, /Businesses to review/);
   assert.match(page, /href="\/admin\/enquiries"/);
   assert.match(page, /href="\/admin\/suppliers"/);
+  assert.match(page, /href="\/admin\/requests"/);
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.admin_record_manual_payout/i);
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.admin_verify_manual_payment/i);
 });
@@ -61,7 +62,10 @@ test('supplier review and customer enquiry queues expose the information needed 
   assert.match(suppliers, /contact_phone/);
   assert.match(suppliers, /customerPrice/);
   assert.match(suppliers, /createSignedUrl/);
-  assert.match(suppliers, /Approval does not automatically publish/);
+  assert.match(suppliers, /admin_publish_supplier_submission/);
+  assert.match(suppliers, /Publish product/);
+  assert.match(suppliers, /rejectionReason/);
+  assert.match(suppliers, /WhatsApp supplier update/);
   assert.match(enquiries, /profiles/);
   assert.match(enquiries, /phone_number/);
   assert.match(enquiries, /Internal note/);
