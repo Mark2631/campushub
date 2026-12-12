@@ -18,14 +18,15 @@ The enquiry queue is restricted to authenticated administrators. Customers can r
 
 Supplier submissions are stored in `public.supplier_submissions`; original photos stay in the private `supplier-submissions` bucket until an administrator publishes the item.
 
-1. A supplier signs in, adds at least one clear photo, enters the item title, category, supplier asking price and contact number. Description and location are optional.
-2. A new submission creates an unread notification for the CT administrator. Open **Admin → Supplier submissions** or use the notification bell's review link.
-3. Review the supplier's contact details, asking price, condition and private photos. Contact the supplier if ownership, condition or availability needs confirmation.
-4. Edit the public title, category, description, condition and location. Set the CampusTrader customer price separately; it cannot be lower than the supplier asking price.
-5. Select **Publish product** only after the details and price are correct. The admin action copies the selected private photos into the public `listing-media` bucket, creates the active catalogue listing under CampusTrader's admin ownership while retaining the supplier as the public seller identity, and marks the submission approved. It is one operation; no separate manual listing creation is required.
-6. The supplier receives an in-app decision notification. Open **WhatsApp supplier update** to send the prefilled confirmation manually. WhatsApp is not sent automatically; an administrator must review and press Send.
-7. To reject, choose **Reject**, enter a clear supplier-facing reason and save the review. The supplier receives an in-app notification; use the WhatsApp update link to send the reason as well.
-8. Keep internal CT notes in `supplier_submission_admin_notes`, which is administrator-only. Supplier-visible submission rows do not contain internal notes. Do not put internal notes in the rejection reason or WhatsApp message.
+1. A supplier signs in, adds at least one clear photo, enters the item title, category, supplier asking price and contact number. Description and location are optional. The supplier may separately opt in to WhatsApp updates for this submission.
+2. The submission is first saved as incomplete while photos upload privately. Only after every expected photo is confirmed in storage does the supplier finalize the submission. Incomplete uploads do not enter the admin queue or generate admin intake notifications.
+3. A completed submission creates an unread notification for the CT administrator. Open **Admin → Supplier submissions** or use the notification bell's review link.
+4. Review the supplier's contact details, asking price, condition and private photos. Contact the supplier if ownership, condition or availability needs confirmation.
+5. Edit the public title, category, description, condition and location. Set the CampusTrader customer price separately; it cannot be lower than the supplier asking price.
+6. Select **Publish product** only after the details and price are correct. The admin action copies the selected private photos into the public `listing-media` bucket, creates the active catalogue listing under CampusTrader's admin ownership while retaining the supplier as the public seller identity, and marks the submission approved. It is one operation; no separate manual listing creation is required.
+7. The supplier receives an in-app notification when the submission enters review and when it is published or rejected. If the supplier opted in to WhatsApp updates, the admin can open a status-specific prefilled WhatsApp message and press Send. WhatsApp messages are not automatically sent in this deployment; automatic sending requires a configured WhatsApp Business Platform account, approved templates for business-initiated messages, and the supplier's explicit opt-in.
+8. To reject, choose **Reject**, enter a clear supplier-facing reason and save the review. The supplier receives an in-app notification; use the WhatsApp update link, if opted in, to send the reason as well.
+9. Keep internal CT notes in `supplier_submission_admin_notes`, which is administrator-only. Supplier-visible submission rows do not contain internal notes. Do not put internal notes in the rejection reason or WhatsApp message.
 
 Supplier submissions are not public listings until an administrator publishes them. Original supplier photos remain private; only copied public listing media is visible on the marketplace.
 
@@ -54,7 +55,7 @@ The customer-facing request details remain separate from private contact data. G
 - Administrator membership is bound to `public.admins.user_id`, referencing `auth.users.id`. `public.is_admin()` requires the current user ID and a confirmed Auth email.
 - Every `/admin` route is checked server-side by `proxy.ts`: it validates the Supabase JWT claims and then calls `public.is_admin()`. Client-side checks remain as a second layer.
 - The proxy applies an enforced nonce-based Content Security Policy. Do not reintroduce a static report-only policy or inline scripts without a nonce.
-- The notification bell receives new database notifications through Supabase Realtime. RLS limits notification reads to the owning account.
+- The notification bell receives new database notifications through Supabase Realtime. RLS limits notification reads to the owning account. Supplier intake notifications are created only after the private photo-upload completion RPC confirms every expected storage object exists.
 - Add or remove administrators through the application and `public.admin_set_user_role`; do not insert an email directly into `public.admins`.
 - Keep Supabase service-role and secret keys out of the browser.
 - `verification-media`, `supplier-submissions` and `order-dispute-evidence` are private buckets. Use authorized signed URLs for review; do not share them publicly.
