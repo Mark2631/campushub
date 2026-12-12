@@ -11,6 +11,10 @@ test('homepage removes the permanent concierge block but keeps the dedicated req
     read('../app/sell/page.tsx'),
   ]);
   assert.doesNotMatch(home, /Need a hand|CampusTrader concierge|showHomeActions|campustrader-home-actions-dismissed/);
+  assert.match(home, /role="dialog"/);
+  assert.match(home, /aria-label="Close request popup"/);
+  assert.match(home, /campustrader-concierge-popup-dismissed/);
+  assert.match(home, /Can’t find what you need/);
   assert.match(request, /Step 1 of 3/);
   assert.match(supplier, /Send an item to CampusTrader/);
 });
