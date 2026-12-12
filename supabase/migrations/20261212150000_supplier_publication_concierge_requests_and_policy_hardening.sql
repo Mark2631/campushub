@@ -702,6 +702,9 @@ CREATE INDEX IF NOT EXISTS delivery_service_requests_listing_id_idx
 CREATE INDEX IF NOT EXISTS item_request_contacts_phone_created_idx
   ON public.item_request_contacts(contact_phone, created_at DESC);
 
+-- Keep the existing notification bell live for new admin intake and supplier decisions.
+ALTER PUBLICATION supabase_realtime ADD TABLE public.notifications;
+
 COMMIT;
 
      OR p_institution_id IS NULL
