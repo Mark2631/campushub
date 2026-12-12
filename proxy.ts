@@ -10,7 +10,7 @@ const supabaseKey =
   process.env.SUPABASE_ANON_KEY;
 
 export async function proxy(request: NextRequest) {
-  const isAdminRoute = request.nextUrl.pathname.startsWith('/admin');
+  const isAdminRoute = request.nextUrl.pathname === '/admin' || request.nextUrl.pathname.startsWith('/admin/');
   if (!supabaseUrl || !supabaseKey) {
     return isAdminRoute
       ? new NextResponse('CampusTrader authentication is not configured.', { status: 503 })
