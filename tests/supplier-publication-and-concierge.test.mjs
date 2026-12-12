@@ -27,6 +27,9 @@ test('supplier submission remains private while the admin can edit and publish a
   assert.match(migration, /ALTER TABLE public\.supplier_submissions DROP COLUMN IF EXISTS admin_note/i);
   assert.match(admin, /from\('supplier_submission_admin_notes'\)/);
   assert.match(migration, /CREATE OR REPLACE FUNCTION public\.admin_publish_supplier_submission/i);
+  assert.match(migration, /CUSTOMER_PRICE_BELOW_SUPPLIER_PRICE/);
+  assert.match(migration, /CREATE TRIGGER notify_supplier_submission_intake/);
+  assert.match(migration, /CREATE TRIGGER notify_supplier_submission_decision/);
   assert.match(migration, /listings_insert_owner_or_admin/);
   assert.match(migration, /NEW\.user_id = auth\.uid\(\)/);
   assert.match(migration, /auth\.uid\(\),\s*v_submission\.supplier_id/);
@@ -71,6 +74,8 @@ test('customer concierge requests are persisted before the WhatsApp handoff', as
   assert.match(migration, /REQUEST_RATE_LIMITED/);
   assert.match(migration, /private\.enforce_concierge_contact_rate_limit/);
   assert.match(migration, /private\.notify_admins_of_item_request/);
+  assert.match(migration, /CREATE TRIGGER notify_admins_of_item_request/);
+  assert.match(migration, /CREATE TRIGGER enforce_concierge_contact_rate_limit/);
   assert.match(migration, /admin_item_request/);
 });
 
