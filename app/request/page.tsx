@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, MapPin, MessageCircle, Package, Sparkles, Truck,
 import Header from '../../components/Header';
 import BottomNav from '../../components/BottomNav';
 import { normalizeKenyanPhone } from '../../lib/phoneValidation';
+import { supabase } from '../../lib/supabase';
 
 type RequestKind = 'product' | 'service' | 'delivery' | 'other';
 const requestKinds: Array<{ value: RequestKind; label: string; Icon: typeof Package }> = [
@@ -27,6 +28,7 @@ export default function RequestPage() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const normalizedPhone = normalizeKenyanPhone(phone);
   const kindLabel = requestKinds.find((item) => item.value === kind)?.label || 'Other';
 
@@ -50,22 +52,45 @@ export default function RequestPage() {
     setStep((current) => Math.min(current + 1, 2));
   }
 
-  function submitRequest(event: React.FormEvent<HTMLFormElement>) {
+  async function submitRequest(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (step !== 2) { continueStep(); return; }
+    setError('');
+    setSubmitting(true);
+    const { data: requestId, error: saveError } = await supabase.rpc('create_concierge_request', {
+      p_kind: kind,
+      p_need: need.trim(),
+      p_details: details.trim(),
+      p_location: location.trim(),
+      p_min_price: null,
+      p_max_price: budget ? Number(budget) : null,
+      p_needed_by: neededBy || null,
+      p_contact_name: name.trim(),
+      p_contact_phone: normalizedPhone,
+    });
+    if (saveError || !requestId) {
+      setSubmitting(false);
+      setError(saveError?.message?.includes('REQUEST_RATE_LIMITED')
+        ? 'This phone number has reached the request limit for today. Please contact CampusTrader directly if this is urgent.'
+        : 'We could not save your request. Please check your connection and try again before opening WhatsApp.');
+      return;
+    }
+    const reference = 'CT-REQ-' + String(requestId).slice(0, 8).toUpperCase();
     const message = [
-      'Hello CampusTrader. I have a request.', '',
-      `Request type: ${kindLabel}`,
-      `What I need: ${need.trim()}`,
-      details.trim() ? `Details: ${details.trim()}` : '',
-      `Location: ${location.trim()}`,
-      budget ? `Budget: KSh ${Number(budget).toLocaleString('en-KE')}` : 'Budget: Please advise',
-      neededBy ? `Needed by: ${neededBy}` : '',
-      `Name: ${name.trim()}`,
-      `Phone: ${normalizedPhone}`, '',
-      'Please confirm availability, the total price and delivery or collection arrangements before I commit.',
-    ].filter(Boolean).join('\n');
-    window.location.assign(`https://wa.me/254745706087?text=${encodeURIComponent(message)}`);
+      'Hello CampusTrader. I have submitted a request through the website.', '',
+      'Request reference: ' + reference,
+      'Request type: ' + kindLabel,
+      'What I need: ' + need.trim(),
+      details.trim() ? 'Details: ' + details.trim() : '',
+      'Location: ' + location.trim(),
+      budget ? 'Budget: up to KSh ' + Number(budget).toLocaleString('en-KE') : 'Budget: Please advise',
+      neededBy ? 'Needed by: ' + neededBy : '',
+      'Name: ' + name.trim(),
+      'Phone: ' + normalizedPhone, '',
+      'Please confirm availability, the full price and delivery or collection arrangements before I commit.',
+    ].filter(Boolean).join('\\n');
+    setSubmitting(false);
+    window.location.assign('https://wa.me/254745706087?text=' + encodeURIComponent(message));
   }
 
   return (
@@ -139,7 +164,7 @@ export default function RequestPage() {
           {error ? <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700 dark:border-rose-400/20 dark:bg-rose-400/[0.07] dark:text-rose-200">{error}</p> : null}
           <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
             <button type="button" disabled={step === 0} onClick={() => { setError(''); setStep((current) => Math.max(current - 1, 0)); }} className="min-h-11 rounded-xl border border-slate-200 px-5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:invisible dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Back</button>
-            {step < 2 ? <button type="button" onClick={continueStep} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:brightness-110">Continue <ArrowRight className="size-4" aria-hidden="true" /></button> : <button type="submit" className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:brightness-110">Continue in WhatsApp <ArrowRight className="size-4" aria-hidden="true" /></button>}
+            {step < 2 ? <button type="button" onClick={continueStep} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:brightness-110">Continue <ArrowRight className="size-4" aria-hidden="true" /></button> : <button type="submit" disabled={submitting} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 disabled:opacity-60">{submitting ? "Saving request…" : "Save request & continue in WhatsApp"} <ArrowRight className="size-4" aria-hidden="true" /></button>}
           </div>
           <p className="text-center text-[10px] leading-5 text-slate-500 dark:text-slate-500">CampusTrader confirms availability, total cost and fulfilment before you commit. No payment or delivery is booked by submitting this form.</p>
         </form>
