@@ -15,11 +15,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://campus-trader.vercel.app'),
+  metadataBase: new URL('https://campustrader.co.ke'),
   title: 'CampusTrader | Campus Shopping in Kenya',
   description: 'Shop curated campus products in Kenya. CampusTrader reviews supplier submissions, confirms availability and coordinates delivery.',
   alternates: {
-    canonical: 'https://campus-trader.vercel.app/',
+    canonical: 'https://campustrader.co.ke/',
   },
   manifest: '/manifest.webmanifest',
   appleWebApp: {
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'CampusTrader | Campus Shopping in Kenya',
     description: 'Shop curated campus products in Kenya. CampusTrader reviews supplier submissions, confirms availability and coordinates delivery.',
-    url: 'https://campus-trader.vercel.app/',
+    url: 'https://campustrader.co.ke/',
     siteName: 'CampusTrader',
     images: [
       {
@@ -94,23 +94,23 @@ export default function RootLayout({
             "@graph": [
               {
                 "@type": "WebSite",
-                "@id": "https://campus-trader.vercel.app/#website",
+                "@id": "https://campustrader.co.ke/#website",
                 name: "CampusTrader",
                 alternateName: ["Campus Trader", "campus-trader.vercel.app"],
-                url: "https://campus-trader.vercel.app/",
+                url: "https://campustrader.co.ke/",
                 description: "A managed campus shopping platform in Kenya with curated products, coordinated orders and campus delivery.",
                 inLanguage: "en-KE",
-                publisher: { "@id": "https://campus-trader.vercel.app/#organization" }
+                publisher: { "@id": "https://campustrader.co.ke/#organization" }
               },
               {
                 "@type": "Organization",
-                "@id": "https://campus-trader.vercel.app/#organization",
+                "@id": "https://campustrader.co.ke/#organization",
                 name: "CampusTrader",
                 alternateName: "Campus Trader",
-                url: "https://campus-trader.vercel.app/",
+                url: "https://campustrader.co.ke/",
                 logo: {
                   "@type": "ImageObject",
-                  url: "https://campus-trader.vercel.app/pwa-icon/512",
+                  url: "https://campustrader.co.ke/pwa-icon/512",
                   width: 512,
                   height: 512
                 }
