@@ -31,14 +31,14 @@ export default function WhatsAppButton({
       return;
     }
     const details = [
-      \`Hi CampusTrader, is "\${listingTitle || 'this item'}" available?\`,
-      price != null && price > 0 ? \`Listed price: KSh \${price.toLocaleString('en-KE')}\` : '',
-      category ? \`Category: \${category}\` : '',
-      condition ? \`Condition: \${condition}\` : '',
-      location ? \`Location: \${location}\` : '',
-      listingId ? \`Reference: \${listingId}\` : '',
+      `Hi CampusTrader, is "${listingTitle || 'this item'}" available?`,
+      price != null && price > 0 ? `Listed price: KSh ${price.toLocaleString('en-KE')}` : '',
+      category ? `Category: ${category}` : '',
+      condition ? `Condition: ${condition}` : '',
+      location ? `Location: ${location}` : '',
+      listingId ? `Reference: ${listingId}` : '',
       'Please confirm the final price and delivery or collection options.',
-    ].filter(Boolean).join('\\n');
+    ].filter(Boolean).join('\n');
 
     window.location.assign(`https://wa.me/${CAMPUS_TRADER_WHATSAPP}?text=${encodeURIComponent(details)}`);
   };
