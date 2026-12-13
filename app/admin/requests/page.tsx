@@ -152,7 +152,7 @@ export default function AdminRequestsPage() {
   return (
     <div className="min-h-screen bg-slate-950 pb-24 text-white">
       <Header />
-      <main className="mx-auto max-w-5xl px-4 pb-10 pt-8">
+      <main className="mx-auto max-w-5xl px-4 pb-10 pt-20 sm:pt-24">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-300">Operations</p><h1 className="mt-1 text-2xl font-bold">Customer requests</h1><p className="mt-2 max-w-2xl text-sm text-slate-400">Requests submitted through the concierge form. The customer still receives the WhatsApp handoff; this queue gives CT a saved record and follow-up details.</p></div>
           <div className="flex flex-wrap gap-3 text-sm font-semibold"><Link href="/admin/suppliers" className="text-blue-300 hover:underline">Supplier submissions</Link><Link href="/admin" className="text-blue-300 hover:underline">Dashboard</Link></div>
