@@ -123,6 +123,7 @@ function CartSummary({ items }: { items: CartItem[] }) {
 
 export default function Home() {
   const { user, institution } = useUser();
+  const primaryInstitution = institution || 'MUST';
   const [listings, setListings] = useState<Listing[]>([]);
   const [query, setQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
@@ -148,13 +149,13 @@ export default function Home() {
     const load = async () => {
       setLoadingListings(true);
       setError(null);
-      const primaryInstitution = user?.id ? institution : 'MUST';
-      const result = await getListings(pageSize, 0, primaryInstitution);
+      const selectedInstitution = primaryInstitution;
+      const result = await getListings(pageSize, 0, selectedInstitution);
       let rows = result.listings;
       let loadError = result.error;
       let usedFallback = false;
 
-      if (!loadError && rows.length === 0 && primaryInstitution !== 'MUST') {
+      if (!loadError && rows.length === 0 && selectedInstitution !== 'MUST') {
         const fallback = await getListings(pageSize, 0, 'MUST');
         if (fallback.listings.length > 0) {
           rows = fallback.listings;
@@ -179,7 +180,7 @@ export default function Home() {
       mounted = false;
       window.removeEventListener('campustrader:listings-refresh', refresh);
     };
-  }, [institution, user?.id]);
+  }, [primaryInstitution, user?.id]);
 
   useEffect(() => {
     const requestedCategory = new URLSearchParams(window.location.search).get('category');
@@ -252,7 +253,7 @@ export default function Home() {
   async function loadMore() {
     if (loadingMore || !hasMore) return;
     setLoadingMore(true);
-    const { listings: nextRows, error: nextError } = await getListings(pageSize, offset, institution);
+    const { listings: nextRows, error: nextError } = await getListings(pageSize, offset, primaryInstitution);
     setLoadingMore(false);
     if (nextError) {
       setError(nextError);
