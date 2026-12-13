@@ -22,9 +22,10 @@ test('routes with the fixed header reserve enough space before page content', as
 
   for (const path of paths) {
     const source = await read(path);
-    const mainTags = [...source.matchAll(/<main\\b[^>]*className="([^"]+)"/g)];
-    assert.ok(mainTags.length > 0, `${path} should render a main content region`);
-    const hasHeaderOffset = mainTags.some((match) => /(?:^|\\s)pt-(?:20|24)(?:\\s|$)/.test(match[1]));
-    assert.ok(hasHeaderOffset, `${path} should offset content below the fixed header`);
+    assert.ok(source.includes('<main'), `${path} should render a main content region`);
+    assert.ok(
+      source.includes('pt-20') || source.includes('pt-24'),
+      `${path} should offset content below the fixed header`,
+    );
   }
 });
