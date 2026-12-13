@@ -8,6 +8,7 @@ import BottomNav from '../../components/BottomNav';
 import { normalizeKenyanPhone } from '../../lib/phoneValidation';
 import { supabase } from '../../lib/supabase';
 import { getInstitutionIdForCode, getInstitutionIdForUser } from '../../lib/institutions';
+import useUser from '../../hooks/useUser';
 
 type RequestKind = 'product' | 'service' | 'delivery' | 'other';
 const requestKinds: Array<{ value: RequestKind; label: string; Icon: typeof Package }> = [
@@ -31,6 +32,7 @@ function formatNeededBy(value: string) {
 }
 
 export default function RequestPage() {
+  const { institution } = useUser();
   const [step, setStep] = useState(0);
   const [kind, setKind] = useState<RequestKind>('product');
   const [need, setNeed] = useState('');
@@ -79,7 +81,7 @@ export default function RequestPage() {
     }
     const institutionId = authData.session?.user
       ? await getInstitutionIdForUser(authData.session.user.id)
-      : await getInstitutionIdForCode('MUST');
+      : await getInstitutionIdForCode(institution || 'MUST');
     if (!institutionId) {
       setSubmitting(false);
       setError('We could not identify the active campus for this request. Please try again or contact CampusTrader directly.');
