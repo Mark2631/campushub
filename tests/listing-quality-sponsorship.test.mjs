@@ -96,4 +96,8 @@ test('guest catalogue and concierge requests respect the selected institution', 
   const guestRequestPolicy = await read('../supabase/migrations/20261213120000_allow_guest_requests_for_active_institutions.sql');
   assert.ok(guestRequestPolicy.includes("i.status = 'active'"));
   assert.ok(!guestRequestPolicy.includes("resolve_institution_code('MUST')"));
+
+  const quickAdd = await read('../components/QuickAddButton.tsx');
+  assert.ok(quickAdd.includes("showToast({ type: 'error'"));
+  assert.ok(quickAdd.includes('try {'));
 });
