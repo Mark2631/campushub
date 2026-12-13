@@ -125,6 +125,7 @@ function CartSummary({ items }: { items: CartItem[] }) {
 export default function Home() {
   const { user, institution, setInstitution } = useUser();
   const primaryInstitution = institution || 'MUST';
+  const [catalogueInstitution, setCatalogueInstitution] = useState(primaryInstitution);
   const [listings, setListings] = useState<Listing[]>([]);
   const [query, setQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
@@ -149,8 +150,10 @@ export default function Home() {
 
     const load = async () => {
       setLoadingListings(true);
+      setHasMore(false);
       setError(null);
       const selectedInstitution = primaryInstitution;
+      setCatalogueInstitution(selectedInstitution);
       const result = await getListings(pageSize, 0, selectedInstitution);
       let rows = result.listings;
       let loadError = result.error;
@@ -166,6 +169,7 @@ export default function Home() {
       }
 
       if (!mounted) return;
+      setCatalogueInstitution(usedFallback ? 'MUST' : selectedInstitution);
       setListings(rows.filter((listing) => String(listing.status || '').toLowerCase() === 'active'));
       setOffset(rows.length);
       setHasMore(rows.length === pageSize);
@@ -254,7 +258,7 @@ export default function Home() {
   async function loadMore() {
     if (loadingMore || !hasMore) return;
     setLoadingMore(true);
-    const { listings: nextRows, error: nextError } = await getListings(pageSize, offset, primaryInstitution);
+    const { listings: nextRows, error: nextError } = await getListings(pageSize, offset, catalogueInstitution);
     setLoadingMore(false);
     if (nextError) {
       setError(nextError);
