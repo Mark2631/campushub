@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 
-const siteUrl = 'https://campus-trader.vercel.app';
+const siteUrl = 'https://campustrader.co.ke';
 
 export default function robots(): MetadataRoute.Robots {
   return {
