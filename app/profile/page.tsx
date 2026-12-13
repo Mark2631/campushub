@@ -62,17 +62,17 @@ export default function ProfilePage() {
   useEffect(() => { void Promise.resolve().then(() => loadDashboard()); }, [loadDashboard]);
 
   if (loading || busy) {
-    return <div className="min-h-screen bg-slate-50 dark:bg-[#020617]"><Header /><main className="mx-auto max-w-4xl space-y-4 px-4 py-10"><div className="h-36 animate-pulse rounded-3xl bg-slate-200 dark:bg-slate-900" /><div className="h-52 animate-pulse rounded-3xl bg-slate-200 dark:bg-slate-900" /></main><BottomNav /></div>;
+    return <div className="min-h-screen bg-slate-50 dark:bg-[#020617]"><Header /><main className="mx-auto max-w-4xl space-y-4 px-4 pt-20 pb-10"><div className="h-36 animate-pulse rounded-3xl bg-slate-200 dark:bg-slate-900" /><div className="h-52 animate-pulse rounded-3xl bg-slate-200 dark:bg-slate-900" /></main><BottomNav /></div>;
   }
 
   if (!user) {
-    return <div className="min-h-screen bg-slate-50 pb-28 text-slate-950 dark:bg-[#020617] dark:text-white"><Header /><main className="mx-auto max-w-xl px-4 py-16"><section className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"><UserRound className="size-8 text-blue-600" /><h1 className="mt-4 text-2xl font-bold">Your account</h1><p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">Sign in to see your enquiries and saved activity.</p><Link href="/signin?next=%2Fprofile" className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white">Sign in</Link></section></main><BottomNav /></div>;
+    return <div className="min-h-screen bg-slate-50 pb-28 text-slate-950 dark:bg-[#020617] dark:text-white"><Header /><main className="mx-auto max-w-xl px-4 pt-24 pb-16"><section className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"><UserRound className="size-8 text-blue-600" /><h1 className="mt-4 text-2xl font-bold">Your account</h1><p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">Sign in to see your enquiries and saved activity.</p><Link href="/signin?next=%2Fprofile" className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white">Sign in</Link></section></main><BottomNav /></div>;
   }
 
   return (
     <div className="min-h-screen bg-slate-50 pb-28 text-slate-950 dark:bg-[#020617] dark:text-white">
       <Header />
-      <main className="mx-auto max-w-4xl space-y-5 px-3 py-6 sm:px-5 sm:py-8">
+      <main className="mx-auto max-w-4xl space-y-5 px-3 pt-20 pb-8 sm:px-5 sm:pt-24">
         <header className="flex items-center justify-between gap-3">
           <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600 dark:text-blue-300">Account overview</p><h1 className="mt-1 text-2xl font-bold sm:text-3xl">Profile</h1></div>
           <Link href="/settings" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"><Settings2 className="size-4" /> Settings</Link>
