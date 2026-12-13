@@ -279,7 +279,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-950 dark:bg-[#020617] dark:text-[#f8fafc]">
       <Header />
-      <main className="mx-auto w-full max-w-6xl px-3 pb-44 pt-5 sm:px-5 sm:pt-7">
+      <main className="mx-auto w-full max-w-6xl px-3 pb-44 pt-20 sm:px-5 sm:pt-24">
         {showHomeActions ? (
           <section aria-label="CampusTrader quick actions" className="mb-5">
             <div className="mb-2 flex items-center justify-between gap-3">
