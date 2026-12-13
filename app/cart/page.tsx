@@ -12,6 +12,7 @@ import { readCart, writeCart, type CartItem } from '../../lib/cart';
 
 const kes = (value: number) => `KSh ${value.toLocaleString('en-KE')}`;
 const CART_ENQUIRY_KEY = 'campustrader-cart-enquiry-key';
+const LAST_ENQUIRY_REF = 'campustrader-last-enquiry-reference';
 
 type EnquiryItem = {
   listing_id: string;
@@ -35,6 +36,7 @@ export default function CartPage() {
   useEffect(() => {
     const sync = () => setItems(readCart());
     sync();
+    setLastEnquiryReference(window.localStorage.getItem(LAST_ENQUIRY_REF) || '');
     window.addEventListener('campustrader:cart-updated', sync);
     window.addEventListener('storage', sync);
     return () => {
@@ -51,6 +53,7 @@ export default function CartPage() {
     writeCart(next);
     idempotencyKeyRef.current = null;
     window.localStorage.removeItem(CART_ENQUIRY_KEY);
+    window.localStorage.removeItem(LAST_ENQUIRY_REF);
     setLastEnquiryReference('');
   };
 
@@ -98,6 +101,7 @@ export default function CartPage() {
       // be closed before the message is sent; the saved idempotency key lets
       // them reopen the same enquiry without creating a duplicate.
       setLastEnquiryReference(reference);
+      window.localStorage.setItem(LAST_ENQUIRY_REF, reference);
       submittingRef.current = false;
       setSubmittingEnquiry(false);
       window.location.assign('https://wa.me/254745706087?text=' + encodeURIComponent(message));
