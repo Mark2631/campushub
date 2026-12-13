@@ -293,7 +293,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
 
     if (created) {
-      setNotifications((current) => [created, ...current.filter((item) => item.id !== localNotification.id)].slice(0, 20));
+      setNotifications((current) => [
+        created,
+        ...current.filter((item) => item.id !== localNotification.id && item.id !== created.id),
+      ].slice(0, 20));
     }
   }, [session]);
 
@@ -304,17 +307,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [notifications]);
 
   const deleteNotification = useCallback(async (notificationId: string) => {
-    setNotifications((current) => current.filter((notification) => notification.id !== notificationId));
-    if (uuidPattern.test(notificationId)) {
-      await deleteNotificationRecord(notificationId);
+    if (!uuidPattern.test(notificationId)) {
+      setNotifications((current) => current.filter((notification) => notification.id !== notificationId));
+      return;
     }
+
+    const { error } = await deleteNotificationRecord(notificationId);
+    if (error) {
+      console.error('Could not delete notification:', error);
+      return;
+    }
+    setNotifications((current) => current.filter((notification) => notification.id !== notificationId));
   }, []);
 
   const clearNotifications = useCallback(async () => {
-    setNotifications([]);
-    if (session?.user?.id) {
-      await clearUserNotifications(session.user.id);
+    if (!session?.user?.id) {
+      setNotifications([]);
+      return;
     }
+
+    const { error } = await clearUserNotifications(session.user.id);
+    if (error) {
+      console.error('Could not clear notifications:', error);
+      return;
+    }
+    setNotifications([]);
   }, [session]);
 
   const showToast = useCallback((toast: { type?: Toast['type']; message: string }) => {
