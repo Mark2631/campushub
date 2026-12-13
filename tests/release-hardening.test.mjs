@@ -230,9 +230,9 @@ test('SEO sitemap includes canonical pages and only indexable active listings', 
 test('homepage exposes consistent CampusTrader site identity and a branded PNG favicon', async () => {
   const source = await read('../app/layout.tsx');
   assert.ok(source.includes('name: "CampusTrader"'));
-  assert.ok(source.includes('https://campus-trader.vercel.app/'));
+  assert.ok(source.includes('https://campustrader.co.ke/'));
   assert.ok(source.includes('"@type": "Organization"'));
-  assert.ok(source.includes('https://campus-trader.vercel.app/pwa-icon/512'));
+  assert.ok(source.includes('https://campustrader.co.ke/pwa-icon/512'));
   assert.ok(source.includes("url: '/pwa-icon/192'"));
 });
 
@@ -248,7 +248,7 @@ test('seller and sign-in routes declare intentional search metadata', async () =
     read('../app/signin/layout.tsx'),
   ]);
   assert.ok(sell.includes('Sell on CampusTrader | Student Marketplace Kenya'));
-  assert.ok(sell.includes('canonical: \'https://campus-trader.vercel.app/sell\''));
+  assert.ok(sell.includes('canonical: \'https://campustrader.co.ke/sell\''));
   assert.ok(signin.includes('index: false'));
 });
 
@@ -338,7 +338,7 @@ test('official CampusTrader mark is reused across header, favicon, manifest and 
   assert.match(favicon, /campustrader-mark-gradient/);
   assert.ok(layout.includes("url: '/pwa-icon/192'"));
   assert.ok(layout.includes("url: '/pwa-icon/180'"));
-  assert.ok(layout.includes('https://campus-trader.vercel.app/pwa-icon/512'));
+  assert.ok(layout.includes('https://campustrader.co.ke/pwa-icon/512'));
   assert.equal(manifest.icons.find((icon) => icon.sizes === '192x192')?.src, '/pwa-icon/192');
   assert.equal(manifest.icons.find((icon) => icon.sizes === '512x512')?.src, '/pwa-icon/512');
   assert.ok(serviceWorker.includes('campustrader-offline-v3'));
