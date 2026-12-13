@@ -8,7 +8,7 @@ export async function signInWithPassword(email: string, password: string) {
 export function getSafeRedirectPath(value?: string | null) {
   if (!value) return undefined;
   const candidate = String(value);
-  if (candidate.includes('\\\\')) return undefined;
+  if (candidate.includes(String.fromCharCode(92))) return undefined;
 
   try {
     const baseOrigin = 'https://campustrader.invalid';
