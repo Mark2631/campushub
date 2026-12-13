@@ -81,18 +81,18 @@ test('onboarding progress widget is removed from the storefront', async () => {
 
 test('guest catalogue and concierge requests respect the selected institution', async () => {
   const home = await read('../app/page.tsx');
-  assert.match(home, /const primaryInstitution = institution \\|\\| 'MUST'/);
-  assert.match(home, /getListings\\(pageSize, 0, selectedInstitution\\)/);
-  assert.match(home, /getListings\\(pageSize, offset, primaryInstitution\\)/);
-  assert.match(home, /id="mobile-institution-select"/);
-  assert.match(home, /setInstitution\\(normalizeInstitution\\(event.target.value\\)\\)/);
-  assert.doesNotMatch(home, /user\\?\\.id \\? institution : 'MUST'/);
+  assert.ok(home.includes("const primaryInstitution = institution || 'MUST'"));
+  assert.ok(home.includes('getListings(pageSize, 0, selectedInstitution)'));
+  assert.ok(home.includes('getListings(pageSize, offset, primaryInstitution)'));
+  assert.ok(home.includes('id="mobile-institution-select"'));
+  assert.ok(home.includes('setInstitution(normalizeInstitution(event.target.value))'));
+  assert.ok(!home.includes("user?.id ? institution : 'MUST'"));
 
   const request = await read('../app/request/page.tsx');
-  assert.match(request, /const \\{ institution \\} = useUser\\(\\)/);
-  assert.match(request, /getInstitutionIdForCode\\(institution \\|\\| 'MUST'\\)/);
+  assert.ok(request.includes('const { institution } = useUser()'));
+  assert.ok(request.includes("getInstitutionIdForCode(institution || 'MUST')"));
 
   const guestRequestPolicy = await read('../supabase/migrations/20261213120000_allow_guest_requests_for_active_institutions.sql');
-  assert.match(guestRequestPolicy, /i.status = 'active'/);
-  assert.doesNotMatch(guestRequestPolicy, /resolve_institution_code\\('MUST'\\)/);
+  assert.ok(guestRequestPolicy.includes("i.status = 'active'"));
+  assert.ok(!guestRequestPolicy.includes("resolve_institution_code('MUST')"));
 });
