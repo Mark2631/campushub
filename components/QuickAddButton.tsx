@@ -9,7 +9,7 @@ import useUser from '../hooks/useUser';
 
 export default function QuickAddButton({ listing }: { listing: Listing }) {
   const router = useRouter();
-  const { user, loading } = useUser();
+  const { user, loading, showToast } = useUser();
   const [added, setAdded] = useState(false);
   const unavailable = listing.price == null || listing.price <= 0;
 
@@ -18,28 +18,32 @@ export default function QuickAddButton({ listing }: { listing: Listing }) {
       router.push(`/listing/${listing.id}`);
       return;
     }
-    const current = readCart();
-    const existing = current.find((item) => item.id === listing.id);
-    const next = existing
-      ? current.map((item) => item.id === listing.id
-          ? { ...item, quantity: Math.min(item.quantity + 1, 10) }
-          : item)
-      : [...current, {
-          id: listing.id,
-          title: listing.title,
-          price: listing.price,
-          image: listing.media_urls?.[0] || null,
-          condition: listing.condition,
-          category: listing.category,
-          quantity: 1,
-        }];
+    try {
+      const current = readCart();
+      const existing = current.find((item) => item.id === listing.id);
+      const next = existing
+        ? current.map((item) => item.id === listing.id
+            ? { ...item, quantity: Math.min(item.quantity + 1, 10) }
+            : item)
+        : [...current, {
+            id: listing.id,
+            title: listing.title,
+            price: listing.price,
+            image: listing.media_urls?.[0] || null,
+            condition: listing.condition,
+            category: listing.category,
+            quantity: 1,
+          }];
 
-    writeCart(next);
-    setAdded(true);
+      writeCart(next);
+      setAdded(true);
 
-    // Preserve the selected item before asking a guest to sign in.
-    if (!user) {
-      router.push(`/signin?next=${encodeURIComponent('/cart')}`);
+      // Preserve the selected item before asking a guest to sign in.
+      if (!user) {
+        router.push(`/signin?next=${encodeURIComponent('/cart')}`);
+      }
+    } catch {
+      showToast({ type: 'error', message: 'Could not save this item to your cart. Please try again.' });
     }
   }
 
