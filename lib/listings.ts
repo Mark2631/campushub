@@ -263,12 +263,20 @@ export async function getListings(limit = 20, offset = 0, institution: string = 
       .eq('status', 'active');
     if (institution) {
       const normalizedInstitution = normalizeInstitution(institution);
-      const institutionId = await getInstitutionIdForCode(normalizedInstitution);
+      const institutionId = await withTimeout(
+        getInstitutionIdForCode(normalizedInstitution),
+        6000,
+        'Campus lookup timed out. Please retry.'
+      );
       // Fail closed when an institution cannot be mapped.
       query.eq('institution_id', institutionId || '00000000-0000-0000-0000-000000000000');
     }
 
-    const { data, error } = await query.order('created_at', { ascending: false }).range(offset, offset + limit - 1).limit(limit);
+    const { data, error } = await withTimeout(
+      query.order('created_at', { ascending: false }).range(offset, offset + limit - 1).limit(limit),
+      10000,
+      'The catalogue request timed out. Please retry.'
+    );
 
     if (error) {
       logSupabaseError('Error fetching listings:', error);
@@ -282,7 +290,11 @@ export async function getListings(limit = 20, offset = 0, institution: string = 
     return { listings: await enrichListingsWithDeadline(liveListings), error: null };
   } catch (err) {
     console.error('Unexpected error fetching listings:', err);
-    return { listings: [] as Listing[], error: GENERIC_ERROR };
+    const timedOut = err instanceof Error && /timed out/i.test(err.message);
+    return {
+      listings: [] as Listing[],
+      error: timedOut ? 'The catalogue is taking too long to respond. Please retry.' : GENERIC_ERROR,
+    };
   }
 }
 
