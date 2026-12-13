@@ -61,12 +61,12 @@ test('guest cart items persist before sign-in and checkout remains account-gated
   assert.match(cart, /Sign in or create a free account/);
   assert.match(cart, /writeCart/);
   assert.match(cartHelpers, /campustrader-cart/);
-  assert.match(button, /readCart\\(\\)/);
-  assert.match(button, /writeCart\\(next\\)/);
+  assert.match(button, /readCart\(\)/);
+  assert.match(button, /writeCart\(next\)/);
   assert.ok(button.indexOf('writeCart(next)') < button.indexOf('if (!user)'));
-  assert.match(button, /signin\\?next=/);
-  assert.match(quickAdd, /readCart\\(\\)/);
-  assert.match(quickAdd, /writeCart\\(next\\)/);
+  assert.match(button, /signin\?next=/);
+  assert.match(quickAdd, /readCart\(\)/);
+  assert.match(quickAdd, /writeCart\(next\)/);
   assert.ok(quickAdd.indexOf('writeCart(next)') < quickAdd.indexOf('if (!user)'));
   assert.ok(header.includes('href="/cart"'));
   assert.match(header, /aria-label="Shopping cart"/);
