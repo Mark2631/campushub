@@ -78,3 +78,11 @@ test('onboarding progress widget is removed from the storefront', async () => {
   const home = await read('../app/page.tsx');
   assert.doesNotMatch(home, /GettingStartedChecklist/);
 });
+
+test('guest catalogue respects the institution selected in the header', async () => {
+  const home = await read('../app/page.tsx');
+  assert.match(home, /const primaryInstitution = institution \|\| 'MUST'/);
+  assert.match(home, /getListings\(pageSize, 0, selectedInstitution\)/);
+  assert.match(home, /getListings\(pageSize, offset, primaryInstitution\)/);
+  assert.doesNotMatch(home, /user\?\.id \? institution : 'MUST'/);
+});
