@@ -45,6 +45,7 @@ export default function OrdersPage() {
   const [deliveryRequests, setDeliveryRequests] = useState<DeliveryRequest[]>([]);
   const [loadingRows, setLoadingRows] = useState(true);
   const [error, setError] = useState('');
+  const [deliveryHistoryError, setDeliveryHistoryError] = useState('');
 
   const loadEnquiries = useCallback(async () => {
     if (!user) return;
@@ -60,8 +61,14 @@ export default function OrdersPage() {
       .eq('requester_id', user.id)
       .order('created_at', { ascending: false })
       .limit(20);
-    if (deliveryError) console.error('Delivery request history could not be loaded:', deliveryError);
-    setDeliveryRequests((deliveryData || []) as DeliveryRequest[]);
+    if (deliveryError) {
+      console.error('Delivery request history could not be loaded:', deliveryError);
+      setDeliveryHistoryError('Delivery request history could not be loaded. Refresh and try again.');
+      setDeliveryRequests([]);
+    } else {
+      setDeliveryHistoryError('');
+      setDeliveryRequests((deliveryData || []) as DeliveryRequest[]);
+    }
     if (queryError) {
       setError('Your enquiry history could not be loaded. Refresh and try again.');
       setRows([]);
@@ -148,7 +155,7 @@ export default function OrdersPage() {
           const riderPhone = normalizeKenyanPhone(request.assigned_rider_phone || '') || '';
           const availability = request.rider_availability === 'available' ? 'Rider available' : request.rider_availability === 'assigned' ? 'Rider assigned' : request.rider_availability === 'unavailable' ? 'Rider unavailable' : 'Checking rider availability';
           return <article key={request.id} className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold">{request.item_description}</p><p className="mt-1 text-xs text-slate-500">{new Date(request.created_at).toLocaleDateString('en-KE')} · {request.pickup_location} → {request.dropoff_location}</p></div><span className="rounded-full border border-slate-200 px-2.5 py-1 text-xs font-semibold capitalize dark:border-slate-700">{request.status.replace(/_/g, ' ')}</span></div><div className="mt-3 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70"><p className="text-xs font-bold text-slate-700 dark:text-slate-200">{availability}</p>{request.assigned_rider_name ? <p className="mt-1 text-sm">{request.assigned_rider_name}</p> : null}{request.assigned_rider_phone ? <div className="mt-2 flex gap-3 text-xs"><a href={riderPhone ? `tel:+${riderPhone}` : undefined} className="font-semibold text-blue-600 underline dark:text-blue-300">Call rider</a><a href={riderPhone ? `https://wa.me/${riderPhone}` : undefined} target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-600 underline dark:text-blue-300">WhatsApp rider</a></div> : null}</div></article>;
-        }) : <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-slate-700">No delivery requests yet.</div>}</section> : null}
+        }) : deliveryHistoryError ? <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-200">{deliveryHistoryError}<button onClick={() => { setLoadingRows(true); void loadEnquiries(); }} className="ml-2 font-semibold underline">Retry</button></div> : <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-slate-700">No delivery requests yet.</div>}</section> : null}
       </main>
       <BottomNav />
     </div>
