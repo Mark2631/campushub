@@ -11,6 +11,8 @@ import { supabase } from '../../lib/supabase';
 import { readCart, writeCart, type CartItem } from '../../lib/cart';
 
 const kes = (value: number) => `KSh ${value.toLocaleString('en-KE')}`;
+const CART_ENQUIRY_KEY = 'campustrader-cart-enquiry-key';
+const LAST_ENQUIRY_REF = 'campustrader-last-enquiry-reference';
 
 type EnquiryItem = {
   listing_id: string;
@@ -27,12 +29,14 @@ export default function CartPage() {
   const [items, setItems] = useState<CartItem[]>([]);
   const [enquiryError, setEnquiryError] = useState('');
   const [submittingEnquiry, setSubmittingEnquiry] = useState(false);
+  const [lastEnquiryReference, setLastEnquiryReference] = useState('');
   const submittingRef = useRef(false);
   const idempotencyKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     const sync = () => setItems(readCart());
     sync();
+    setLastEnquiryReference(window.localStorage.getItem(LAST_ENQUIRY_REF) || '');
     window.addEventListener('campustrader:cart-updated', sync);
     window.addEventListener('storage', sync);
     return () => {
@@ -48,6 +52,9 @@ export default function CartPage() {
     setItems(next);
     writeCart(next);
     idempotencyKeyRef.current = null;
+    window.localStorage.removeItem(CART_ENQUIRY_KEY);
+    window.localStorage.removeItem(LAST_ENQUIRY_REF);
+    setLastEnquiryReference('');
   };
 
   async function continueInWhatsApp() {
@@ -55,8 +62,9 @@ export default function CartPage() {
     submittingRef.current = true;
     setSubmittingEnquiry(true);
     setEnquiryError('');
-    const idempotencyKey = idempotencyKeyRef.current ?? globalThis.crypto.randomUUID();
+    const idempotencyKey = idempotencyKeyRef.current ?? window.localStorage.getItem(CART_ENQUIRY_KEY) ?? globalThis.crypto.randomUUID();
     idempotencyKeyRef.current = idempotencyKey;
+    window.localStorage.setItem(CART_ENQUIRY_KEY, idempotencyKey);
 
     try {
       const { data, error } = await supabase.rpc('create_whatsapp_order_enquiry', {
@@ -89,9 +97,11 @@ export default function CartPage() {
         'I understand this WhatsApp message is an order enquiry, not a confirmed order or proof of payment.',
       ].join('\n');
 
-      writeCart([]);
-      setItems([]);
-      idempotencyKeyRef.current = null;
+      // Keep the cart until the customer chooses to clear it. WhatsApp may
+      // be closed before the message is sent; the saved idempotency key lets
+      // them reopen the same enquiry without creating a duplicate.
+      setLastEnquiryReference(reference);
+      window.localStorage.setItem(LAST_ENQUIRY_REF, reference);
       window.location.assign('https://wa.me/254745706087?text=' + encodeURIComponent(message));
     } catch (error) {
       console.error('Could not save WhatsApp order enquiry:', error);
@@ -111,7 +121,10 @@ export default function CartPage() {
             <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Your cart</h1>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{itemCount} {itemCount === 1 ? 'item' : 'items'}</p>
           </div>
-          <Link href="/" className="text-xs font-semibold text-blue-600 transition hover:underline dark:text-blue-300">Continue shopping</Link>
+          <div className="flex items-center gap-3">
+            {items.length > 0 ? <button type="button" onClick={() => update([])} className="text-xs font-semibold text-slate-500 transition hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-300">Clear cart</button> : null}
+            <Link href="/" className="text-xs font-semibold text-blue-600 transition hover:underline dark:text-blue-300">Continue shopping</Link>
+          </div>
         </div>
 
         {!loading && !user ? (
@@ -161,8 +174,9 @@ export default function CartPage() {
               <div className="flex items-center justify-between text-sm"><span className="text-slate-500 dark:text-slate-400">Items subtotal</span><strong className="text-lg font-bold">{kes(total)}</strong></div>
               <p className="mt-2 text-[11px] leading-5 text-slate-500 dark:text-slate-400">Delivery is not included. CampusTrader will reconfirm availability, any price changes, delivery or collection, and the final amount.</p>
               {hasUnpricedItems ? <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[10px] leading-5 text-amber-800 dark:bg-amber-400/[0.07] dark:text-amber-200">Some items have no displayed price. The team will quote these in WhatsApp before you commit.</p> : null}
+              {lastEnquiryReference ? <p role="status" className="mt-3 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs leading-5 text-blue-900 dark:border-blue-400/20 dark:bg-blue-400/[0.07] dark:text-blue-100">Enquiry {lastEnquiryReference} is saved. If you did not send the WhatsApp message, you can reopen it below. Your cart stays here until you clear it.</p> : null}
               <button type="button" onClick={continueInWhatsApp} disabled={submittingEnquiry} className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-60">
-                {submittingEnquiry ? 'Saving enquiry…' : 'Continue in WhatsApp'} <ArrowRight className="size-4" aria-hidden="true" />
+                {submittingEnquiry ? 'Saving enquiry…' : lastEnquiryReference ? 'Reopen WhatsApp enquiry' : 'Continue in WhatsApp'} <ArrowRight className="size-4" aria-hidden="true" />
               </button>
               {enquiryError ? <p role="alert" className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-xs leading-5 text-rose-700 dark:bg-rose-400/[0.07] dark:text-rose-200">{enquiryError}</p> : null}
               <p className="mt-3 text-center text-[10px] leading-5 text-slate-500 dark:text-slate-500">This sends an order enquiry, not a confirmed order or payment. Your order is only confirmed after CampusTrader verifies stock and agrees the final details with you.</p>
