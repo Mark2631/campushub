@@ -5,11 +5,21 @@ export async function signInWithPassword(email: string, password: string) {
   return supabase.auth.signInWithPassword({ email, password });
 }
 
-function getSafeRedirectPath(value?: string | null) {
+export function getSafeRedirectPath(value?: string | null) {
   if (!value) return undefined;
-  const path = String(value);
-  if (path.startsWith('/') && !path.startsWith('//')) return path;
-  return undefined;
+  const candidate = String(value);
+  if (candidate.includes(String.fromCharCode(92))) return undefined;
+
+  try {
+    const baseOrigin = 'https://campustrader.invalid';
+    const target = new URL(candidate, baseOrigin);
+    if (target.origin !== baseOrigin || !target.pathname.startsWith('/') || target.pathname.startsWith('//')) {
+      return undefined;
+    }
+    return `${target.pathname}${target.search}${target.hash}`;
+  } catch {
+    return undefined;
+  }
 }
 
 export async function signUpWithPassword(email: string, password: string, fullName: string, phone?: string, next?: string, institution: string = 'MUST') {

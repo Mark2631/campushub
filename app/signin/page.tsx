@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff } from 'lucide-react';
 import Header from '../../components/Header';
 import useUser from '../../hooks/useUser';
-import { sendPasswordResetEmail, signInWithPassword, signUpWithPassword } from '../../lib/auth';
+import { getSafeRedirectPath, sendPasswordResetEmail, signInWithPassword, signUpWithPassword } from '../../lib/auth';
 import { normalizeKenyanPhone } from '../../lib/profiles';
 import { institutionLabel, SUPPORTED_INSTITUTIONS, type Institution } from '../../lib/validation';
 
@@ -113,7 +113,7 @@ function SignInPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loading, refreshSession, showToast } = useUser();
-  const next = searchParams.get('next') || '/';
+  const next = getSafeRedirectPath(searchParams.get('next')) || '/';
   const callbackError = searchParams.get('error');
   const requestedMode = searchParams.get('mode');
   const initialEmail = useMemo(() => rememberedEmail(), []);
@@ -143,9 +143,9 @@ function SignInPageContent() {
 
   useEffect(() => {
     if (!loading && user) {
-      router.replace('/');
+      router.replace(next);
     }
-  }, [loading, router, user]);
+  }, [loading, next, router, user]);
 
   const persistEmail = (email: string) => {
     if (typeof window !== 'undefined' && email) {

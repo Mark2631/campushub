@@ -19,7 +19,7 @@ type Props = {
   }>;
 };
 
-const siteUrl = 'https://campus-trader.vercel.app';
+const siteUrl = 'https://campustrader.co.ke';
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;

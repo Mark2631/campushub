@@ -18,11 +18,6 @@ export default function QuickAddButton({ listing }: { listing: Listing }) {
       router.push(`/listing/${listing.id}`);
       return;
     }
-    if (!user) {
-      router.push(`/signin?next=${encodeURIComponent('/cart')}`);
-      return;
-    }
-
     const current = readCart();
     const existing = current.find((item) => item.id === listing.id);
     const next = existing
@@ -41,6 +36,11 @@ export default function QuickAddButton({ listing }: { listing: Listing }) {
 
     writeCart(next);
     setAdded(true);
+
+    // Preserve the selected item before asking a guest to sign in.
+    if (!user) {
+      router.push(`/signin?next=${encodeURIComponent('/cart')}`);
+    }
   }
 
   return (

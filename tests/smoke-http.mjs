@@ -23,8 +23,9 @@ server.stderr.on('data', (chunk) => { logs += chunk.toString(); });
 
 async function getResponse(path) {
   const response = await fetch(`${baseUrl}${path}`, { redirect: 'manual' });
+  const expectedMissingListing = path === '/listing/not-a-valid-uuid' && response.status === 404;
   assert.ok(
-    response.status >= 200 && response.status < 400,
+    (response.status >= 200 && response.status < 400) || expectedMissingListing,
     `${path} returned HTTP ${response.status}\n${logs}`,
   );
   return response;
@@ -52,12 +53,23 @@ try {
   const routes = [
     '/',
     '/sell',
+    '/request',
+    '/cart',
     '/profile',
     '/orders',
     '/messages',
     '/signin',
+    '/signin?next=%2Fcart',
+    '/admin',
+    '/admin/suppliers',
+    '/admin/requests',
+    '/admin/enquiries',
+    '/listing/not-a-valid-uuid',
     '/help',
     '/explore',
+    '/sitemap.xml',
+    '/robots.txt',
+    '/auth/callback',
     '/manifest.webmanifest',
     '/favicon.png',
     '/pwa-icon/180',

@@ -2,25 +2,25 @@
 
 import { useRouter } from 'next/navigation';
 import useUser from '../hooks/useUser';
-import type { CartItem } from '../lib/cart';
+import { readCart, writeCart, type CartItem } from '../lib/cart';
 
 export default function AddToCartButton({ listing }: { listing: Omit<CartItem, 'quantity'> }) {
   const { user, loading } = useUser();
   const router = useRouter();
 
   function add() {
-    if (!user) {
-      router.push(`/signin?next=${encodeURIComponent('/cart')}`);
-      return;
-    }
     try {
-      const current: CartItem[] = JSON.parse(localStorage.getItem('campustrader-cart') || '[]');
+      const current = readCart();
       const existing = current.find((item) => item.id === listing.id);
       const next = existing
         ? current.map((item) => item.id === listing.id ? { ...item, quantity: Math.min(item.quantity + 1, 10) } : item)
         : [...current, { ...listing, quantity: 1 }];
-      localStorage.setItem('campustrader-cart', JSON.stringify(next));
-      window.dispatchEvent(new Event('campustrader:cart-updated'));
+      writeCart(next);
+
+      if (!user) {
+        router.push(`/signin?next=${encodeURIComponent('/cart')}`);
+        return;
+      }
       router.push('/cart');
     } catch {
       window.alert('Your cart could not be updated. Please try again.');

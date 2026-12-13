@@ -36,12 +36,27 @@ export async function createNotificationRecord(data: {
       return { notification: null, error: GENERIC_ERROR };
     }
 
-    const notification = Array.isArray(result) ? result[0] : result;
-    if (!notification || typeof notification !== 'object' || !('id' in notification)) {
-      return { notification: null, error: null };
+    const payload = Array.isArray(result) ? result[0] : result;
+    const notificationId = payload && typeof payload === 'object' && 'notification_id' in payload
+      ? String((payload as { notification_id?: unknown }).notification_id || '')
+      : '';
+    if (!isValidUuid(notificationId)) {
+      return { notification: null, error: GENERIC_ERROR };
     }
 
-    return { notification: notification as AppNotification, error: null };
+    const { data: notification, error: fetchError } = await supabase
+      .from('notifications')
+      .select('id,type,title,body,read,created_at')
+      .eq('id', notificationId)
+      .eq('user_id', data.userId)
+      .maybeSingle();
+
+    if (fetchError) {
+      console.error('Created notification could not be retrieved:', serializeError(fetchError));
+      return { notification: null, error: GENERIC_ERROR };
+    }
+
+    return { notification: notification as AppNotification | null, error: null };
   } catch (error) {
     console.error('Self-notification RPC failed:', serializeError(error));
     return { notification: null, error: GENERIC_ERROR };
@@ -139,11 +154,11 @@ export async function deleteNotificationRecord(notificationId: string) {
 
   const { error } = await supabase
     .from('notifications')
-    .update({ read: true })
+    .delete()
     .eq('id', notificationId);
 
   if (error) {
-    console.error('Notification archive failed:', serializeError(error));
+    console.error('Notification delete failed:', serializeError(error));
     return { error: GENERIC_ERROR };
   }
 
@@ -157,7 +172,7 @@ export async function clearUserNotifications(userId: string) {
 
   const { error } = await supabase
     .from('notifications')
-    .update({ read: true })
+    .delete()
     .eq('user_id', userId);
 
   if (error) {

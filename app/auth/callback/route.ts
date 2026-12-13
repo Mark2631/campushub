@@ -6,7 +6,7 @@ function getSafeRedirectPath(value: string | null, origin: string) {
 
   try {
     const target = new URL(value, origin);
-    if (target.origin !== origin || !target.pathname.startsWith('/') || target.pathname.startsWith('//')) return '/';
+    if (value.includes(String.fromCharCode(92)) || target.origin !== origin || !target.pathname.startsWith('/') || target.pathname.startsWith('//')) return '/';
     return `${target.pathname}${target.search}${target.hash}`;
   } catch {
     return '/';

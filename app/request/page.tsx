@@ -18,6 +18,18 @@ const requestKinds: Array<{ value: RequestKind; label: string; Icon: typeof Pack
 ];
 const steps = [{ title: 'Tell us what you need' }, { title: 'Where should we help?' }, { title: 'Review and send' }];
 
+function localDateInputValue(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function formatNeededBy(value: string) {
+  const date = new Date(`${value}T00:00:00`);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('en-KE', { dateStyle: 'medium' });
+}
+
 export default function RequestPage() {
   const [step, setStep] = useState(0);
   const [kind, setKind] = useState<RequestKind>('product');
@@ -31,6 +43,7 @@ export default function RequestPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const normalizedPhone = normalizeKenyanPhone(phone);
+  const minNeededBy = localDateInputValue(new Date());
   const kindLabel = requestKinds.find((item) => item.value === kind)?.label || 'Other';
 
   function validateStep() {
@@ -98,7 +111,7 @@ export default function RequestPage() {
       `Location: ${location.trim()}`,
       details.trim() ? `Details: ${details.trim()}` : '',
       budget ? `Budget: up to KSh ${Number(budget).toLocaleString('en-KE')}` : '',
-      neededBy ? `Needed by: ${neededBy}` : '',
+      neededBy ? `Needed by: ${formatNeededBy(neededBy)}` : '',
       `Name: ${name.trim()} · Phone: ${normalizedPhone}`,
       `Request reference: ${reference}`,
     ].filter(Boolean).join('\n');
@@ -134,7 +147,7 @@ export default function RequestPage() {
               <label className="mt-4 block text-xs font-semibold text-slate-600 dark:text-slate-300">Helpful details<textarea value={details} onChange={(event) => setDetails(event.target.value)} rows={3} maxLength={1000} placeholder="Brand, size, preferred service, timing or anything else we should know..." className="mt-2 w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm font-normal text-slate-950 outline-none transition focus:border-blue-400 dark:border-white/[0.08] dark:bg-[#0b111b] dark:text-white" /></label>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">Budget (KSh)<input value={budget} onChange={(event) => setBudget(event.target.value)} type="number" min="0" step="1" inputMode="numeric" placeholder="Optional — we can advise" className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3.5 text-sm font-normal text-slate-950 outline-none focus:border-blue-400 dark:border-white/[0.08] dark:bg-[#0b111b] dark:text-white" /></label>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">When do you need it?<input value={neededBy} onChange={(event) => setNeededBy(event.target.value)} placeholder="e.g. Today, tomorrow, this week" maxLength={80} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3.5 text-sm font-normal text-slate-950 outline-none focus:border-blue-400 dark:border-white/[0.08] dark:bg-[#0b111b] dark:text-white" /></label>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">When do you need it? (optional)<input type="date" value={neededBy} min={minNeededBy} onChange={(event) => setNeededBy(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3.5 text-sm font-normal text-slate-950 outline-none focus:border-blue-400 dark:border-white/[0.08] dark:bg-[#0b111b] dark:text-white" /></label>
               </div>
               <div className="mt-4 rounded-2xl bg-blue-50 p-3 text-xs leading-5 text-blue-900 dark:bg-blue-400/[0.08] dark:text-blue-100">Be specific where possible: a model, size, quantity or preferred time helps us find a match. Leave the budget blank if you are not sure.</div>
             </section>
@@ -146,7 +159,7 @@ export default function RequestPage() {
               <h2 className="mt-1 text-lg font-bold">Where should we help?</h2>
               <p className="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">We use this to check whether a supplier or rider can serve your location and to know how to follow up. Your contact details are not displayed publicly.</p>
               <div className="mt-4 space-y-4">
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">Campus, building or landmark *<input value={location} onChange={(event) => setLocation(event.target.value)} required maxLength={180} placeholder="e.g. MUST Main Campus, hostels, library" className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3.5 text-sm font-normal text-slate-950 outline-none focus:border-blue-400 dark:border-white/[0.08] dark:bg-[#0b111b] dark:text-white" /></label>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">Campus, building or landmark *<input value={location} onChange={(event) => setLocation(event.target.value)} required maxLength={120} placeholder="e.g. MUST Main Campus, hostels, library" className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3.5 text-sm font-normal text-slate-950 outline-none focus:border-blue-400 dark:border-white/[0.08] dark:bg-[#0b111b] dark:text-white" /></label>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">Your name *<input value={name} onChange={(event) => setName(event.target.value)} required maxLength={100} placeholder="Name for the follow-up" autoComplete="name" className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3.5 text-sm font-normal text-slate-950 outline-none focus:border-blue-400 dark:border-white/[0.08] dark:bg-[#0b111b] dark:text-white" /></label>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">Mobile number *<input value={phone} onChange={(event) => setPhone(event.target.value)} required type="tel" inputMode="tel" autoComplete="tel" maxLength={20} placeholder="0712345678" className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3.5 text-sm font-normal text-slate-950 outline-none focus:border-blue-400 dark:border-white/[0.08] dark:bg-[#0b111b] dark:text-white" /></label>
               </div>
@@ -162,7 +175,7 @@ export default function RequestPage() {
               <dl className="mt-4 divide-y divide-slate-100 rounded-2xl border border-slate-200 px-4 dark:divide-slate-800 dark:border-slate-700">
                 {[
                   ['Request', kindLabel], ['What you need', need.trim()], ['Details', details.trim() || 'Not provided'],
-                  ['Budget', budget ? `KSh ${Number(budget).toLocaleString('en-KE')}` : 'Please advise'], ['Needed by', neededBy || 'Flexible'],
+                  ['Budget', budget ? `KSh ${Number(budget).toLocaleString('en-KE')}` : 'Please advise'], ['Needed by', neededBy ? formatNeededBy(neededBy) : 'Flexible'],
                   ['Location', location.trim()], ['Name', name.trim()], ['Mobile', normalizedPhone || phone],
                 ].map(([label, value]) => <div key={label} className="flex flex-col gap-1 py-3 sm:flex-row sm:justify-between sm:gap-4"><dt className="text-xs text-slate-500 dark:text-slate-400">{label}</dt><dd className="break-words text-sm font-semibold sm:max-w-[65%] sm:text-right">{value}</dd></div>)}
               </dl>
