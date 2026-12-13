@@ -83,7 +83,8 @@ test('guest catalogue and concierge requests respect the selected institution', 
   const home = await read('../app/page.tsx');
   assert.ok(home.includes("const primaryInstitution = institution || 'MUST'"));
   assert.ok(home.includes('getListings(pageSize, 0, selectedInstitution)'));
-  assert.ok(home.includes('getListings(pageSize, offset, primaryInstitution)'));
+  assert.ok(home.includes('getListings(pageSize, offset, catalogueInstitution)'));
+  assert.ok(home.includes("setCatalogueInstitution(usedFallback ? 'MUST' : selectedInstitution)"));
   assert.ok(home.includes('id="mobile-institution-select"'));
   assert.ok(home.includes('setInstitution(normalizeInstitution(event.target.value))'));
   assert.ok(!home.includes("user?.id ? institution : 'MUST'"));
