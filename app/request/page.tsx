@@ -100,7 +100,7 @@ export default function RequestPage() {
       budget ? `Budget: up to KSh ${Number(budget).toLocaleString('en-KE')}` : '',
       neededBy ? `Needed by: ${neededBy}` : '',
       `Name: ${name.trim()} · Phone: ${normalizedPhone}`,
-      `Reference: ${reference}`,
+      `Request reference: ${reference}`,
     ].filter(Boolean).join('\n');
     setSubmitting(false);
     window.location.assign('https://wa.me/254745706087?text=' + encodeURIComponent(message));
