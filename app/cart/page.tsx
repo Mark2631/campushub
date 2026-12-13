@@ -122,7 +122,7 @@ export default function CartPage() {
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{itemCount} {itemCount === 1 ? 'item' : 'items'}</p>
           </div>
           <div className="flex items-center gap-3">
-            {items.length > 0 ? <button type="button" onClick={() => update([])} className="text-xs font-semibold text-slate-500 transition hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-300">Clear cart</button> : null}
+            {items.length > 0 ? <button type="button" disabled={submittingEnquiry} onClick={() => update([])} className="text-xs font-semibold text-slate-500 transition hover:text-rose-600 disabled:opacity-40 dark:text-slate-400 dark:hover:text-rose-300">Clear cart</button> : null}
             <Link href="/" className="text-xs font-semibold text-blue-600 transition hover:underline dark:text-blue-300">Continue shopping</Link>
           </div>
         </div>
