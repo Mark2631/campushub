@@ -93,15 +93,15 @@ export default function RequestPage() {
     }
     const reference = 'CT-REQ-' + String(requestId).slice(0, 8).toUpperCase();
     const message = [
-      \`Hi CampusTrader, please help me find: \${need.trim()}.\`,
-      \`Type: \${kindLabel}\`,
-      \`Location: \${location.trim()}\`,
-      details.trim() ? \`Details: \${details.trim()}\` : '',
-      budget ? \`Budget: up to KSh \${Number(budget).toLocaleString('en-KE')}\` : '',
-      neededBy ? \`Needed by: \${neededBy}\` : '',
-      \`Name: \${name.trim()} · Phone: \${normalizedPhone}\`,
-      \`Reference: \${reference}\`,
-    ].filter(Boolean).join('\\n');
+      `Hi CampusTrader, please help me find: ${need.trim()}.`,
+      `Type: ${kindLabel}`,
+      `Location: ${location.trim()}`,
+      details.trim() ? `Details: ${details.trim()}` : '',
+      budget ? `Budget: up to KSh ${Number(budget).toLocaleString('en-KE')}` : '',
+      neededBy ? `Needed by: ${neededBy}` : '',
+      `Name: ${name.trim()} · Phone: ${normalizedPhone}`,
+      `Reference: ${reference}`,
+    ].filter(Boolean).join('\n');
     setSubmitting(false);
     window.location.assign('https://wa.me/254745706087?text=' + encodeURIComponent(message));
   }
