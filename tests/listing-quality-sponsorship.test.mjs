@@ -49,17 +49,25 @@ test('product detail uses managed cart flow and does not expose peer seller acti
   assert.doesNotMatch(detail, /MessageSellerButton|WhatsAppButton|DeliveryRequestButton|ListingInventoryManager|Stock confirmation/);
 });
 
-test('cart is account-gated and persists cart contents locally', async () => {
-  const [cart, button, header, nav] = await Promise.all([
+test('guest cart items persist before sign-in and checkout remains account-gated', async () => {
+  const [cart, button, quickAdd, cartHelpers, header, nav] = await Promise.all([
     read('../app/cart/page.tsx'),
     read('../components/AddToCartButton.tsx'),
+    read('../components/QuickAddButton.tsx'),
+    read('../lib/cart.ts'),
     read('../components/Header.tsx'),
     read('../components/BottomNav.tsx'),
   ]);
   assert.match(cart, /Sign in or create a free account/);
   assert.match(cart, /writeCart/);
-  assert.match(button, /campustrader-cart/);
-  assert.match(button, /signin\?next=/);
+  assert.match(cartHelpers, /campustrader-cart/);
+  assert.match(button, /readCart\\(\\)/);
+  assert.match(button, /writeCart\\(next\\)/);
+  assert.ok(button.indexOf('writeCart(next)') < button.indexOf('if (!user)'));
+  assert.match(button, /signin\\?next=/);
+  assert.match(quickAdd, /readCart\\(\\)/);
+  assert.match(quickAdd, /writeCart\\(next\\)/);
+  assert.ok(quickAdd.indexOf('writeCart(next)') < quickAdd.indexOf('if (!user)'));
   assert.ok(header.includes('href="/cart"'));
   assert.match(header, /aria-label="Shopping cart"/);
   assert.doesNotMatch(nav, /label: 'Cart'/);
