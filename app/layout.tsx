@@ -96,7 +96,7 @@ export default function RootLayout({
                 "@type": "WebSite",
                 "@id": "https://campustrader.co.ke/#website",
                 name: "CampusTrader",
-                alternateName: ["Campus Trader", "campus-trader.vercel.app"],
+                alternateName: ["Campus Trader", "campustrader.co.ke"],
                 url: "https://campustrader.co.ke/",
                 description: "A managed campus shopping platform in Kenya with curated products, coordinated orders and campus delivery.",
                 inLanguage: "en-KE",
