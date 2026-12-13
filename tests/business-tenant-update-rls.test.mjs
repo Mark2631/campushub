@@ -13,3 +13,10 @@ test('business owners cannot move business records outside their own institution
   assert.match(migration, /WITH CHECK/);
   assert.match(migration, /COALESCE\(public\.is_admin\(\), false\)/);
 });
+
+test('business owners cannot reactivate or terminate a business outside admin moderation', async () => {
+  const migration = await read('../supabase/migrations/20261213140000_guard_business_status_changes.sql');
+  assert.match(migration, /NEW\.status IS DISTINCT FROM OLD\.status/);
+  assert.match(migration, /business status can only be changed by an administrator/);
+  assert.match(migration, /COALESCE\(public\.is_admin\(\), false\)/);
+});
