@@ -102,6 +102,8 @@ export default function CartPage() {
       // them reopen the same enquiry without creating a duplicate.
       setLastEnquiryReference(reference);
       window.localStorage.setItem(LAST_ENQUIRY_REF, reference);
+      submittingRef.current = false;
+      setSubmittingEnquiry(false);
       window.location.assign('https://wa.me/254745706087?text=' + encodeURIComponent(message));
     } catch (error) {
       console.error('Could not save WhatsApp order enquiry:', error);
