@@ -84,6 +84,8 @@ test('guest catalogue respects the institution selected in the header', async ()
   assert.match(home, /const primaryInstitution = institution \|\| 'MUST'/);
   assert.match(home, /getListings\(pageSize, 0, selectedInstitution\)/);
   assert.match(home, /getListings\(pageSize, offset, primaryInstitution\)/);
+  assert.match(home, /id="mobile-institution-select"/);
+  assert.match(home, /setInstitution\(normalizeInstitution\(event.target.value\)\)/);
   assert.doesNotMatch(home, /user\?\.id \? institution : 'MUST'/);
 
   const request = await read('../app/request/page.tsx');
