@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { supabase } from '../lib/supabase';
 
-const siteUrl = 'https://campus-trader.vercel.app';
+const siteUrl = 'https://campustrader.co.ke';
 
 // Read active listings at request time. This route must not be frozen at build
 // time, when CI may only have placeholder Supabase credentials.
