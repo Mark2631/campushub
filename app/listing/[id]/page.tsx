@@ -157,7 +157,7 @@ export default async function ListingPage({ params }: Props) {
         />
       ) : null}
       <Header />
-      <main className="mx-auto w-full max-w-5xl px-3 pb-10 pt-6 sm:px-5 sm:pt-8">
+      <main className="mx-auto w-full max-w-5xl px-3 pb-10 pt-20 sm:px-5 sm:pt-24">
         <div className="mx-auto max-w-5xl space-y-8">
           <div className="rounded-[26px] border border-slate-200 bg-white p-4 shadow-sm dark:border-white/[0.07] dark:bg-[#121824] dark:shadow-none sm:p-6 md:p-8">
             <div className="mb-6 sm:mb-8">
