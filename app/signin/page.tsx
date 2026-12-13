@@ -143,9 +143,9 @@ function SignInPageContent() {
 
   useEffect(() => {
     if (!loading && user) {
-      router.replace('/');
+      router.replace(next);
     }
-  }, [loading, router, user]);
+  }, [loading, next, router, user]);
 
   const persistEmail = (email: string) => {
     if (typeof window !== 'undefined' && email) {
