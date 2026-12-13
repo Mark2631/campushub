@@ -167,7 +167,7 @@ export default function AdminRequestsPage() {
                 ? `${row.min_price != null ? money(Number(row.min_price)) : 'No minimum'} – ${row.max_price != null ? money(Number(row.max_price)) : 'No maximum'}`
                 : 'Budget not specified';
               const phone = contact?.contact_phone ? whatsappNumber(contact.contact_phone) : '';
-              const message = `Hello ${contact?.contact_name || 'there'}, this is CampusTrader following up on request CT-REQ-${row.id.slice(0,8).toUpperCase()} for "${row.title}". We are checking availability and will confirm the full price and fulfilment details before you commit.`;
+              const message = `Hi ${contact?.contact_name || 'there'}, we're following up on CT-REQ-${row.id.slice(0,8).toUpperCase()}: "${row.title}". We're checking availability and will confirm the price and fulfilment options.`;
               const wa = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}` : '';
               return (
                 <article key={row.id} className="rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:p-5">
