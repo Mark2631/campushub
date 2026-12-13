@@ -22,7 +22,7 @@ export default function HelpPage() {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-white">
       <Header />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 pb-28 sm:py-8">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-20 pb-28 sm:pt-24">
         <p className="text-xs font-bold uppercase tracking-wide text-blue-600 dark:text-blue-300">CampusTrader guide</p>
         <h1 className="mt-2 text-2xl font-bold sm:text-3xl">How CampusTrader works</h1>
         <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">A curated campus shop. Browse freely, shop with an account, and let CT coordinate the supplier and delivery side.</p>
