@@ -24,6 +24,7 @@ import useUser from '../hooks/useUser';
 import { getListings, type Listing } from '../lib/listings';
 import { readCart, type CartItem } from '../lib/cart';
 import { STANDARD_CATEGORIES, listingBelongsToCategory } from '../lib/categories';
+import { institutionLabel, normalizeInstitution, SUPPORTED_INSTITUTIONS } from '../lib/validation';
 import { isSponsoredPlacementActive } from '../lib/listingFreshness';
 
 const pageSize = 100;
@@ -122,7 +123,9 @@ function CartSummary({ items }: { items: CartItem[] }) {
 }
 
 export default function Home() {
-  const { user, institution } = useUser();
+  const { user, institution, setInstitution } = useUser();
+  const primaryInstitution = institution || 'MUST';
+  const [catalogueInstitution, setCatalogueInstitution] = useState(primaryInstitution);
   const [listings, setListings] = useState<Listing[]>([]);
   const [query, setQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
@@ -147,14 +150,16 @@ export default function Home() {
 
     const load = async () => {
       setLoadingListings(true);
+      setHasMore(false);
       setError(null);
-      const primaryInstitution = user?.id ? institution : 'MUST';
-      const result = await getListings(pageSize, 0, primaryInstitution);
+      const selectedInstitution = primaryInstitution;
+      setCatalogueInstitution(selectedInstitution);
+      const result = await getListings(pageSize, 0, selectedInstitution);
       let rows = result.listings;
       let loadError = result.error;
       let usedFallback = false;
 
-      if (!loadError && rows.length === 0 && primaryInstitution !== 'MUST') {
+      if (!loadError && rows.length === 0 && selectedInstitution !== 'MUST') {
         const fallback = await getListings(pageSize, 0, 'MUST');
         if (fallback.listings.length > 0) {
           rows = fallback.listings;
@@ -164,6 +169,7 @@ export default function Home() {
       }
 
       if (!mounted) return;
+      setCatalogueInstitution(usedFallback ? 'MUST' : selectedInstitution);
       setListings(rows.filter((listing) => String(listing.status || '').toLowerCase() === 'active'));
       setOffset(rows.length);
       setHasMore(rows.length === pageSize);
@@ -179,7 +185,7 @@ export default function Home() {
       mounted = false;
       window.removeEventListener('campustrader:listings-refresh', refresh);
     };
-  }, [institution, user?.id]);
+  }, [primaryInstitution, user?.id]);
 
   useEffect(() => {
     const requestedCategory = new URLSearchParams(window.location.search).get('category');
@@ -252,7 +258,7 @@ export default function Home() {
   async function loadMore() {
     if (loadingMore || !hasMore) return;
     setLoadingMore(true);
-    const { listings: nextRows, error: nextError } = await getListings(pageSize, offset, institution);
+    const { listings: nextRows, error: nextError } = await getListings(pageSize, offset, catalogueInstitution);
     setLoadingMore(false);
     if (nextError) {
       setError(nextError);
@@ -273,7 +279,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-950 dark:bg-[#020617] dark:text-[#f8fafc]">
       <Header />
-      <main className="mx-auto w-full max-w-6xl px-3 pb-44 pt-5 sm:px-5 sm:pt-7">
+      <main className="mx-auto w-full max-w-6xl px-3 pb-44 pt-20 sm:px-5 sm:pt-24">
         {showHomeActions ? (
           <section aria-label="CampusTrader quick actions" className="mb-5">
             <div className="mb-2 flex items-center justify-between gap-3">
@@ -302,6 +308,19 @@ export default function Home() {
           <div>
             <p className="text-xs font-semibold text-blue-700 dark:text-blue-400">CampusTrader</p>
             <h1 className="mt-1 text-[25px] font-bold leading-tight tracking-tight text-slate-950 dark:text-white sm:text-3xl">Campus marketplace</h1>
+            <div className="mt-2 flex items-center gap-2 sm:hidden">
+              <label htmlFor="mobile-institution-select" className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Shopping at</label>
+              <select
+                id="mobile-institution-select"
+                value={institution}
+                onChange={(event) => setInstitution(normalizeInstitution(event.target.value))}
+                className="max-w-[min(68vw,260px)] rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-blue-400 dark:border-white/[0.08] dark:bg-[#0f172a] dark:text-slate-200"
+              >
+                {SUPPORTED_INSTITUTIONS.map((option) => (
+                  <option key={option} value={option}>{institutionLabel(option)}</option>
+                ))}
+              </select>
+            </div>
           </div>
           <Link href="/saved" aria-label="Open saved products" className="mb-1 hidden size-10 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-500 shadow-sm dark:border-white/[0.08] dark:bg-[#0f172a] dark:text-slate-300 sm:inline-flex">
             <Heart className="size-4" strokeWidth={1.8} aria-hidden="true" />

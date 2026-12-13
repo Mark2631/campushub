@@ -11,7 +11,8 @@ Google OAuth configuration (manual steps)
 - Go to Credentials → Create Credentials → OAuth client ID → Web application
 - Name: CampusTrader (Web)
 - Authorized JavaScript origins:
-  - https://campus-trader.vercel.app
+  - https://campustrader.co.ke
+  - https://www.campustrader.co.ke
 - Authorized redirect URIs (exact):
   - https://<your-supabase-project>.supabase.co/auth/v1/callback
     (Replace <your-supabase-project> with your Supabase project host — e.g., hnhhednibexcfwfizawy.supabase.co)
@@ -22,7 +23,8 @@ Google OAuth configuration (manual steps)
 - Enable Google provider
 - Paste the Web OAuth Client ID and Client Secret (do NOT use client secret in frontend)
 - Ensure the Site URL / Allowed redirect URLs include the production callback and app URL.
-  - Site URL: https://campus-trader.vercel.app
+  - Site URL: https://campustrader.co.ke
+  - Additional redirect URL: https://www.campustrader.co.ke/auth/callback
   - Make sure the Supabase project settings have the correct Site URL.
 
 4) Vercel / Environment variables

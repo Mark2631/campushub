@@ -534,7 +534,7 @@ export default function AdminPage() {
     return (
       <div className="flex min-h-screen flex-col bg-black pb-24 text-white">
         <Header />
-        <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:py-8">
+        <main className="mx-auto w-full max-w-7xl px-4 pt-20 pb-6 sm:pt-24 sm:pb-8">
           <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-8 text-center text-zinc-400">Checking access...</div>
         </main>
         <BottomNav />
@@ -546,7 +546,7 @@ export default function AdminPage() {
     return (
       <div className="flex min-h-screen flex-col bg-black pb-24 text-white">
         <Header />
-        <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:py-8">
+        <main className="mx-auto w-full max-w-7xl px-4 pt-20 pb-6 sm:pt-24 sm:pb-8">
           <div className="rounded-2xl border border-red-900/70 bg-red-950/30 p-8 text-center">
             <h2 className="text-2xl font-bold text-red-100">Access denied.</h2>
             <p className="mt-2 text-sm text-red-200/80">This area is restricted to the CampusTrader admin account.</p>
@@ -560,7 +560,7 @@ export default function AdminPage() {
   return (
     <div className="flex min-h-screen flex-col bg-black pb-24 text-white">
       <Header />
-      <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:py-8">
+      <main className="mx-auto w-full max-w-7xl px-4 pt-20 pb-6 sm:pt-24 sm:pb-8">
         <header className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <div className="mb-4">

@@ -48,7 +48,7 @@ export default function ExplorePage() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-950 dark:bg-[#020617] dark:text-white">
       <Header />
-      <main className="mx-auto max-w-5xl px-4 pb-28 pt-6 sm:px-6 sm:pt-9">
+      <main className="mx-auto max-w-5xl px-4 pb-28 pt-20 sm:px-6 sm:pt-24">
         <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-blue-600 dark:text-blue-300">Explore categories</p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Shop by category</h1>
         <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500 dark:text-slate-400">

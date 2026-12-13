@@ -8,6 +8,7 @@ import BottomNav from '../../components/BottomNav';
 import { normalizeKenyanPhone } from '../../lib/phoneValidation';
 import { supabase } from '../../lib/supabase';
 import { getInstitutionIdForCode, getInstitutionIdForUser } from '../../lib/institutions';
+import useUser from '../../hooks/useUser';
 
 type RequestKind = 'product' | 'service' | 'delivery' | 'other';
 const requestKinds: Array<{ value: RequestKind; label: string; Icon: typeof Package }> = [
@@ -31,6 +32,7 @@ function formatNeededBy(value: string) {
 }
 
 export default function RequestPage() {
+  const { institution } = useUser();
   const [step, setStep] = useState(0);
   const [kind, setKind] = useState<RequestKind>('product');
   const [need, setNeed] = useState('');
@@ -79,7 +81,7 @@ export default function RequestPage() {
     }
     const institutionId = authData.session?.user
       ? await getInstitutionIdForUser(authData.session.user.id)
-      : await getInstitutionIdForCode('MUST');
+      : await getInstitutionIdForCode(institution || 'MUST');
     if (!institutionId) {
       setSubmitting(false);
       setError('We could not identify the active campus for this request. Please try again or contact CampusTrader directly.');
@@ -122,7 +124,7 @@ export default function RequestPage() {
   return (
     <div className="min-h-screen bg-slate-50 pb-28 text-slate-950 dark:bg-[#020617] dark:text-white">
       <Header />
-      <main className="mx-auto max-w-3xl px-3 pb-10 pt-6 sm:px-5 sm:pt-8">
+      <main className="mx-auto max-w-3xl px-3 pb-10 pt-20 sm:px-5 sm:pt-24">
         <Link href="/" className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 transition hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-300"><ArrowLeft className="size-4" aria-hidden="true" /> Back to shop</Link>
         <section className="mt-5 overflow-hidden rounded-[26px] border border-white/[0.08] bg-[#020617] p-5 text-white shadow-[0_18px_48px_rgba(20,23,50,0.22)] sm:p-7">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.07] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.17em] text-blue-200"><MessageCircle className="size-3.5" aria-hidden="true" /> CampusTrader request desk</span>

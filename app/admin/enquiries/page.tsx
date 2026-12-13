@@ -137,7 +137,7 @@ export default function AdminEnquiriesPage() {
   return (
     <div className="min-h-screen bg-slate-950 pb-24 text-white">
       <Header />
-      <main className="mx-auto max-w-5xl px-4 pb-10 pt-8">
+      <main className="mx-auto max-w-5xl px-4 pb-10 pt-20 sm:pt-24">
         <div className="mb-6 flex items-end justify-between gap-4">
           <div><p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-300">Operations</p><h1 className="mt-1 text-2xl font-bold">WhatsApp order enquiries</h1><p className="mt-2 text-sm text-slate-400">Saved cart enquiries awaiting availability checks and customer follow-up. These are not confirmed orders or payments.</p></div>
           <Link href="/admin" className="shrink-0 text-sm font-semibold text-blue-300 hover:underline">Admin dashboard</Link>

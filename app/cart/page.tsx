@@ -112,7 +112,7 @@ export default function CartPage() {
   return (
     <div className="min-h-screen bg-slate-50 pb-28 text-slate-950 dark:bg-[#020617] dark:text-white">
       <Header />
-      <main className="mx-auto max-w-3xl px-3 pb-10 pt-6 sm:px-5 sm:pt-8">
+      <main className="mx-auto max-w-3xl px-3 pb-10 pt-20 sm:px-5 sm:pt-24">
         <div className="mb-6 flex items-end justify-between gap-3">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-blue-600 dark:text-blue-300">Your selection</p>

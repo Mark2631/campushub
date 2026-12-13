@@ -103,4 +103,4 @@ node --test tests/*.test.mjs
 - Supplier approval does not auto-publish a listing.
 - The existing codebase still contains legacy peer-to-peer messaging, order and delivery components; they must not be treated as supported customer workflows until explicitly re-enabled and audited.
 
-Production domain: https://campus-trader.vercel.app
+Production domain: https://campustrader.co.ke
