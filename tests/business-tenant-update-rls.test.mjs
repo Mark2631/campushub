@@ -20,3 +20,10 @@ test('business owners cannot reactivate or terminate a business outside admin mo
   assert.match(migration, /business status can only be changed by an administrator/);
   assert.match(migration, /COALESCE\(public\.is_admin\(\), false\)/);
 });
+
+test('public business cards are hidden when their institution is inactive', async () => {
+  const migration = await read('../supabase/migrations/20261213150000_scope_public_businesses_to_active_institutions.sql');
+  assert.match(migration, /TO anon/);
+  assert.match(migration, /i\.status = 'active'/);
+  assert.match(migration, /i\.id = businesses\.institution_id/);
+});
