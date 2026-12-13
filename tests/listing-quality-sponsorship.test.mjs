@@ -91,4 +91,8 @@ test('guest catalogue and concierge requests respect the selected institution', 
   const request = await read('../app/request/page.tsx');
   assert.match(request, /const \\{ institution \\} = useUser\\(\\)/);
   assert.match(request, /getInstitutionIdForCode\\(institution \\|\\| 'MUST'\\)/);
+
+  const guestRequestPolicy = await read('../supabase/migrations/20261213120000_allow_guest_requests_for_active_institutions.sql');
+  assert.match(guestRequestPolicy, /i.status = 'active'/);
+  assert.doesNotMatch(guestRequestPolicy, /resolve_institution_code\\('MUST'\\)/);
 });
