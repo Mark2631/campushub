@@ -1,7 +1,7 @@
 'use client';
 
 import { MessageCircle } from 'lucide-react';
-import { CAMPUS_TRADER_WHATSAPP_URL } from '../lib/contact';
+import { CAMPUS_TRADER_PHONE_DISPLAY, CAMPUS_TRADER_WHATSAPP_URL } from '../lib/contact';
 
 const advertisingWhatsAppUrl =
   CAMPUS_TRADER_WHATSAPP_URL + '?text=' +
@@ -13,7 +13,7 @@ export default function AdvertiseWithUs() {
       aria-label="Advertise or request through CampusTrader"
       className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-[#111827] px-4 py-3 shadow-sm dark:border-white/[0.08] dark:bg-[#111827]"
     >
-      <p className="min-w-0 text-sm font-medium text-sm font-semibold text-white">
+      <div className="min-w-0"><p className="text-sm font-semibold text-white">
         Advertise or request anything from CampusTrader
       </p>
       <a
