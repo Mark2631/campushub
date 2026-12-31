@@ -7,7 +7,8 @@ import ListingImageGallery from '../../../components/ListingImageGallery';
 import SaveListingButton from '../../../components/SaveListingButton';
 import SponsoredListingManager from '../../../components/SponsoredListingManager';
 import AddToCartButton from '../../../components/AddToCartButton';
-import { getListingById } from '../../../lib/listings';
+import { getListingById, getListings } from '../../../lib/listings';
+import ListingCard from '../../../components/ListingCard';
 import HelpContactAction from '../../../components/HelpContactAction';
 import { isValidUuid } from '../../../lib/validation';
 
@@ -102,6 +103,11 @@ export default async function ListingPage({ params }: Props) {
       </div>
     );
   }
+
+  const { listings: relatedListings } = await getListings(40, 0, listing.campus);
+  const similarListings = relatedListings
+    .filter((item) => item.id !== listing.id && item.category.toLowerCase() === listing.category.toLowerCase() && item.status === 'active')
+    .slice(0, 4);
 
   const formattedDate = new Date(listing.created_at).toLocaleDateString('en-US', {
     year: 'numeric',
@@ -234,6 +240,20 @@ export default async function ListingPage({ params }: Props) {
               </div>
             </div>
           </div>
+          {similarListings.length > 0 ? (
+            <section aria-labelledby="similar-products-heading" className="space-y-4">
+              <div className="flex items-end justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-600 dark:text-blue-300">Keep exploring</p>
+                  <h2 id="similar-products-heading" className="text-xl font-bold text-slate-950 dark:text-white">Similar products</h2>
+                </div>
+                <Link href={`/?category=${encodeURIComponent(listing.category)}`} className="text-xs font-semibold text-blue-700 hover:underline dark:text-blue-300">View more</Link>
+              </div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+                {similarListings.map((item) => <ListingCard key={item.id} listing={item} />)}
+              </div>
+            </section>
+          ) : null}
         </div>
       </main>
       <BottomNav />
