@@ -72,7 +72,7 @@ export default function SellPage() {
       'Location: ' + (location.trim() || 'Not provided'),
       '',
       'I will attach the product photographs in this WhatsApp chat. Please review and confirm the customer price before publication.',
-    ].join('\\n');
+    ].join('\n');
 
     setBusy(true);
     window.location.assign(CAMPUS_TRADER_WHATSAPP_URL + '?text=' + encodeURIComponent(message));
