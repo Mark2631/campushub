@@ -14,7 +14,7 @@ const conditions = ['New', 'Used', 'Refurbished', 'Service'];
 const allowedImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 export default function SellPage() {
-  const { user, loading } = useUser();
+  const { loading } = useUser();
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('Electronics');
   const [price, setPrice] = useState('');
@@ -87,12 +87,7 @@ export default function SellPage() {
         <Link href="/request" className="flex flex-col justify-center rounded-2xl border border-slate-200 p-4 transition hover:border-blue-300 dark:border-slate-700"><p className="text-xs font-bold text-slate-500 dark:text-slate-400">REQUEST DESK</p><h2 className="mt-1 font-bold">Request anything</h2><p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">Need a product, service, pickup or delivery? Tell us what you need.</p><span className="mt-2 text-xs font-semibold text-blue-600 dark:text-blue-300">Make a request →</span></Link>
       </section>
       {loading ? <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">Loading…</div> : (
-        <section className="rounded-2xl border border-blue-100 bg-blue-50 p-5 text-sm leading-6 text-blue-950 dark:border-blue-400/15 dark:bg-blue-400/[0.07] dark:text-blue-100">
-          <h2 className="font-bold">Sign in to submit an item</h2>
-          <p className="mt-2 text-xs">Supplier details and photos are stored privately so the CampusTrader team can review and follow up.</p>
-          <Link href="/signin?next=%2Fsell" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-blue-600 px-4 text-xs font-bold text-white">Sign in to continue</Link>
-        </section>
-      ) : (
+
       <form onSubmit={sendToCampusTrader} className="space-y-5 rounded-[24px] border border-slate-200 bg-white p-4 shadow-sm dark:border-white/[0.07] dark:bg-[#0f172a] dark:shadow-none sm:p-6">
         <section><div className="mb-3 flex items-center justify-between"><div><h2 className="font-semibold">Product photos</h2><p className="text-xs text-slate-500 dark:text-slate-400">Add up to 6 clear photos, including condition details.</p></div><span className="text-xs font-medium text-slate-500">{images.length}/6</span></div>
           <button type="button" onClick={() => inputRef.current?.click()} className="flex min-h-28 w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-5 text-sm font-semibold text-slate-700 hover:border-blue-400 dark:border-white/[0.08] dark:bg-[#0b111b] dark:text-slate-200"><span className="text-2xl">＋</span> Add product photos<span className="mt-1 text-xs font-normal text-slate-500">JPG, PNG or WebP · up to 8 MB each</span></button>
