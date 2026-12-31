@@ -104,7 +104,7 @@ export default async function ListingPage({ params }: Props) {
     );
   }
 
-  const { listings: relatedListings } = await getListings(40, 0, listing.campus);
+  const { listings: relatedListings } = await getListings(40, 0, listing.campus || undefined);
   const similarListings = relatedListings
     .filter((item) => item.id !== listing.id && item.category.toLowerCase() === listing.category.toLowerCase() && item.status === 'active')
     .slice(0, 4);
