@@ -1,8 +1,7 @@
 'use client';
 
 import { normalizeKenyanPhone } from '../lib/phoneValidation';
-
-const CAMPUS_TRADER_WHATSAPP = '254753092312';
+import { CAMPUS_TRADER_WHATSAPP } from '../lib/contact';
 
 export default function WhatsAppButton({
   listingId,
