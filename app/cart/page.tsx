@@ -100,7 +100,7 @@ export default function CartPage() {
       setLastEnquiryReference(reference);
       submittingRef.current = false;
       setSubmittingEnquiry(false);
-      window.location.assign('https://wa.me/254745706087?text=' + encodeURIComponent(message));
+      window.location.assign('https://wa.me/254753092312?text=' + encodeURIComponent(message));
     } catch (error) {
       console.error('Could not save WhatsApp order enquiry:', error);
       setEnquiryError('We could not save your enquiry. Please check your connection and try again.');
