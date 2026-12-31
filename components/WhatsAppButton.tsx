@@ -2,7 +2,7 @@
 
 import { normalizeKenyanPhone } from '../lib/phoneValidation';
 
-const CAMPUS_TRADER_WHATSAPP = '254745706087';
+const CAMPUS_TRADER_WHATSAPP = '254753092312';
 
 export default function WhatsAppButton({
   listingId,
