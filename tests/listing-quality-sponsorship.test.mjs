@@ -10,7 +10,7 @@ test('supplier submissions are handed off to CampusTrader WhatsApp for review', 
   ]);
   assert.match(sell, /Send an item to CampusTrader/);
   assert.match(sell, /CAMPUS_TRADER_WHATSAPP_URL/);
-  assert.match(sell, /attach the selected photos/);
+  assert.match(sell, /attach the product photographs/);
   assert.match(sell, /Supplier asking price|Your asking price/);
   assert.match(sell, /Send product to CampusTrader/);
   assert.doesNotMatch(sell, /Sign in to submit an item/);
