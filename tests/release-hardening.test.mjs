@@ -196,7 +196,7 @@ test('supplier submissions are sent to CampusTrader WhatsApp and never self-publ
     read('../supabase/migrations/20261208055604_secure_supplier_submissions.sql'),
   ]);
   assert.match(source, /CAMPUS_TRADER_WHATSAPP_URL/);
-  assert.match(source, /attach the selected photos/);
+  assert.match(source, /attach the product photographs/);
   assert.match(source, /Send product to CampusTrader/);
   assert.doesNotMatch(source, /Sign in to submit an item/);
   assert.doesNotMatch(source, /navigator\.share|254745706087/);
