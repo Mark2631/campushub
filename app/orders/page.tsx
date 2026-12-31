@@ -144,7 +144,7 @@ export default function OrdersPage() {
                 </div>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                   <p className="text-sm font-bold">Displayed subtotal: {money(Number(row.displayed_subtotal))}</p>
-                  <a href="https://wa.me/254745706087" className="text-xs font-semibold text-blue-600 underline dark:text-blue-300">Contact CampusTrader</a>
+                  <a href="https://wa.me/254753092312" className="text-xs font-semibold text-blue-600 underline dark:text-blue-300">Contact CampusTrader</a>
                 </div>
               </article>
             ))}
