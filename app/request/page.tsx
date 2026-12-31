@@ -118,7 +118,7 @@ export default function RequestPage() {
       `Request reference: ${reference}`,
     ].filter(Boolean).join('\n');
     setSubmitting(false);
-    window.location.assign('https://wa.me/254745706087?text=' + encodeURIComponent(message));
+    window.location.assign('https://wa.me/254753092312?text=' + encodeURIComponent(message));
   }
 
   return (
