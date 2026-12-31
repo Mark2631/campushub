@@ -190,16 +190,16 @@ test('conversation history and hide remain available after listing deletion with
 });
 
 
-test('supplier submissions are saved for private review and never self-publish', async () => {
+test('supplier submissions are sent to CampusTrader WhatsApp and never self-publish', async () => {
   const [source, migration] = await Promise.all([
     read('../app/sell/page.tsx'),
     read('../supabase/migrations/20261208055604_secure_supplier_submissions.sql'),
   ]);
-  assert.match(source, /from\('supplier_submissions'\)\.insert/);
-  assert.match(source, /from\('supplier-submissions'\)/);
-  assert.match(source, /Submit for review/);
-  assert.match(source, /Sign in to submit an item/);
-  assert.doesNotMatch(source, /navigator\.share|wa\.me\/254745706087/);
+  assert.match(source, /CAMPUS_TRADER_WHATSAPP_URL/);
+  assert.match(source, /attach the selected photos/);
+  assert.match(source, /Send product to CampusTrader/);
+  assert.doesNotMatch(source, /Sign in to submit an item/);
+  assert.doesNotMatch(source, /navigator\.share|254745706087/);
   assert.match(migration, /public\s*=\s*false/i);
   assert.match(migration, /supplier_submissions_select_scoped/i);
 });
