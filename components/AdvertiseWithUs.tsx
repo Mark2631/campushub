@@ -3,17 +3,17 @@
 import { MessageCircle } from 'lucide-react';
 
 const advertisingWhatsAppUrl =
-  'https://wa.me/254745706087?text=' +
-  encodeURIComponent('Hi, I would like to advertise a product or service on CampusTrader.');
+  'https://wa.me/254753092312?text=' +
+  encodeURIComponent('Hi CampusTrader, I would like to advertise or request something.');
 
 export default function AdvertiseWithUs() {
   return (
     <section
-      aria-label="Advertise with us"
-      className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-[#0f172a] px-3 py-3 shadow-sm dark:border-white/[0.07] dark:bg-[#0f172a]"
+      aria-label="Advertise or request through CampusTrader"
+      className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-[#111827] px-4 py-3 shadow-sm dark:border-white/[0.08] dark:bg-[#111827]"
     >
       <p className="min-w-0 text-sm font-medium text-sm font-semibold text-white">
-        Advertise with us
+        Advertise or request anything from CampusTrader
       </p>
       <a
         href={advertisingWhatsAppUrl}
