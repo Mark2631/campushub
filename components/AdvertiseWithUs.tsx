@@ -1,9 +1,10 @@
 'use client';
 
 import { MessageCircle } from 'lucide-react';
+import { CAMPUS_TRADER_WHATSAPP_URL } from '../lib/contact';
 
 const advertisingWhatsAppUrl =
-  'https://wa.me/254753092312?text=' +
+  CAMPUS_TRADER_WHATSAPP_URL + '?text=' +
   encodeURIComponent('Hi CampusTrader, I would like to advertise or request something.');
 
 export default function AdvertiseWithUs() {
