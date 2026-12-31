@@ -17,7 +17,7 @@ test('marketplace home gives suppliers a direct WhatsApp advertising path withou
   assert.ok(advert.includes('Chat with me'));
   assert.ok(!advert.includes('+254 745 706 087'));
   assert.ok(advert.includes('<MessageCircle className="h-4 w-4" aria-hidden="true" />'));
-  assert.ok(advert.includes('rounded-xl border border-zinc-200'));
+  assert.ok(advert.includes('rounded-2xl border border-slate-200'));
 });
 
 test('D-Delivery admin queue prioritizes open work and supports useful search filters', async () => {
