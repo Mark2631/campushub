@@ -725,3 +725,25 @@ export async function uploadListingMedia(bucket: string, userId: string, file: F
 
   return { publicUrl, error: null };
 }
+
+
+export type VerifiedListingReview = {
+  rating: number;
+  comment: string;
+  created_at: string;
+  verified_purchase: true;
+};
+
+export async function getVerifiedListingReviews(listingId: string): Promise<VerifiedListingReview[]> {
+  if (!listingId) return [];
+  try {
+    const { data, error } = await supabase.rpc('get_verified_product_reviews', { p_listing_id: listingId });
+    if (error || !Array.isArray(data)) return [];
+    return data.filter((review): review is VerifiedListingReview =>
+      review && typeof review.rating === 'number' && typeof review.comment === 'string'
+      && typeof review.created_at === 'string' && review.verified_purchase === true
+    );
+  } catch {
+    return [];
+  }
+}
