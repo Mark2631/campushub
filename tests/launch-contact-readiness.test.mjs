@@ -3,38 +3,46 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const read = async (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('supplier submission stores details and photos privately for review', async () => {
-  const sell = await read('../app/sell/page.tsx');
-  assert.match(sell, /from\('supplier_submissions'\)\.insert/);
-  assert.match(sell, /from\('supplier-submissions'\)/);
-  assert.match(sell, /Supplier asking price|Your asking price/);
-  assert.match(sell, /contactPhone/);
-  assert.match(sell, /review the item and contact you/);
-  assert.match(sell, /Sign in to submit an item/);
-  assert.doesNotMatch(sell, /navigator\.share|wa\.me\/254745706087/);
+test('supplier submission hands product details to the primary CampusTrader WhatsApp', async () => {
+  const [sell, contact] = await Promise.all([read('../app/sell/page.tsx'), read('../lib/contact.ts')]);
+  assert.match(sell, /Send your product to CampusTrader/);
+  assert.match(sell, /campusTraderWhatsAppLink/);
+  assert.match(sell, /attach authentic product photos or a short video/);
+  assert.match(sell, /Nothing goes live automatically/);
+  assert.doesNotMatch(sell, /supplier_submissions|Sign in to submit an item/);
+  assert.match(contact, /254753092312/);
 });
 
-test('managed product details replace direct seller messaging with add to cart', async () => {
-  const detail = await read('../app/listing/[id]/page.tsx');
-  const button = await read('../components/AddToCartButton.tsx');
-  assert.match(detail, /<AddToCartButton/);
-  assert.doesNotMatch(detail, /MessageSellerButton|WhatsAppButton|DeliveryRequestButton/);
+test('product details support options, guest add-to-cart and similar product discovery', async () => {
+  const [detail, purchase, button] = await Promise.all([
+    read('../app/listing/[id]/page.tsx'),
+    read('../components/ListingVariantPurchase.tsx'),
+    read('../components/AddToCartButton.tsx'),
+  ]);
+  assert.match(detail, /ListingVariantPurchase/);
+  assert.match(detail, /Similar products/);
+  assert.match(detail, /verifiedReviews/);
+  assert.match(purchase, /Choose product options/);
   assert.match(button, /Add to cart/);
-  assert.match(button, /signin\?next=/);
+  assert.doesNotMatch(button, /signin\?next=/);
 });
 
-test('guest users can browse while supplier submissions and cart require an account', async () => {
-  const sell = await read('../app/sell/page.tsx');
-  const header = await read('../components/Header.tsx');
-  const nav = await read('../components/BottomNav.tsx');
-  const cart = await read('../app/cart/page.tsx');
-  assert.match(sell, /useUser/);
-  assert.match(sell, /Sign in to submit an item/);
+test('customers can submit products, requests and cash-on-delivery orders without registering', async () => {
+  const [sell, request, cart, header] = await Promise.all([
+    read('../app/sell/page.tsx'),
+    read('../app/request/page.tsx'),
+    read('../app/cart/page.tsx'),
+    read('../components/Header.tsx'),
+  ]);
+  assert.match(sell, /Send product on WhatsApp/);
+  assert.match(request, /Send request on WhatsApp/);
+  assert.match(cart, /Place cash-on-delivery order/);
+  assert.match(cart, /No account required/);
+  assert.doesNotMatch(cart, /Sign in or create a free account/);
   assert.ok(header.includes('href="/cart"'));
   assert.match(header, /aria-label="Shopping cart"/);
-  assert.doesNotMatch(nav, /label: 'Cart'/);
-  assert.match(cart, /Sign in or create a free account/);
 });
+
 test('personal accounts do not need identity verification while business review remains available', async () => {
   const [profile, admin] = await Promise.all([
     read('../app/settings/page.tsx'),
