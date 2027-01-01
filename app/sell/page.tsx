@@ -6,6 +6,7 @@ import { ArrowLeft, MessageCircle } from 'lucide-react';
 import Header from '../../components/Header';
 import BottomNav from '../../components/BottomNav';
 import { campusTraderWhatsAppLink, CAMPUS_TRADER_PHONE_DISPLAY } from '../../lib/contact';
+import { trackAnalyticsEvent } from '../../lib/analytics';
 
 const categories = ['Electronics', 'Fashion', 'Home & Living', 'Books & Stationery', 'Food & Drinks', 'Accommodation & Rentals', 'Services', 'Beauty & Personal Care', 'Sports & Outdoors', 'Business Offers', 'Other'];
 
@@ -48,6 +49,7 @@ export default function SellPage() {
       'Please review the product and confirm the customer price before publishing.',
     ].join('\n');
 
+    trackAnalyticsEvent('generate_lead', { lead_type: 'supplier_product_submission', product_category: category });
     window.location.assign(campusTraderWhatsAppLink(message));
   }
 
