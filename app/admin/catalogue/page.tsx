@@ -26,6 +26,9 @@ type ManagedListing = {
   estimated_delivery: string | null;
   return_policy: string | null;
   specifications: string | null;
+  stock_total: number | null;
+  stock_reserved: number;
+  stock_sold: number;
   status: string;
 };
 
@@ -100,7 +103,7 @@ export default function AdminCataloguePage() {
       videoUrl: item.video_url || '',
       variants: variantsToText(item.product_variants || []),
       similarIds: (item.similar_listing_ids || []).join(', '),
-      stock: '',
+      stock: item.stock_total == null ? '' : String(item.stock_total),
       deliveryFee: item.delivery_fee == null ? '' : String(item.delivery_fee),
       estimatedDelivery: item.estimated_delivery || '',
       returnPolicy: item.return_policy || '',
@@ -188,6 +191,7 @@ export default function AdminCataloguePage() {
       setError('Similar product references must be valid listing IDs, separated by commas.');
       return;
     }
+    if (!selectedId && !form.stock.trim()) { setError('Set the real starting stock before publishing a new product.'); return; }
     if (form.stock.trim() && (!Number.isInteger(Number(form.stock)) || Number(form.stock) < 0)) {
       setError('Stock must be a whole number of zero or more.');
       return;
@@ -267,7 +271,7 @@ export default function AdminCataloguePage() {
               <label className="text-xs font-semibold">Condition<select value={form.condition} onChange={e=>setForm({...form,condition:e.target.value})} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm dark:border-white/10 dark:bg-[#0b111b]"><option value="new">New</option><option value="used">Pre-owned</option><option value="refurbished">Refurbished</option></select></label>
               <label className="text-xs font-semibold">Customer price (KSh) *<input value={form.price} onChange={e=>setForm({...form,price:e.target.value})} type="number" min="1" step="1" required className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
               <label className="text-xs font-semibold">Previous price (KSh)<input value={form.compareAtPrice} onChange={e=>setForm({...form,compareAtPrice:e.target.value})} type="number" min="1" step="1" className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /><span className="mt-1 block text-[10px] font-normal text-slate-400">Optional. Must be at least the current price.</span></label>
-              <label className="text-xs font-semibold sm:col-span-2">Product description *<textarea value={form.description} onChange={e=>setForm({...form,description:e.target.value})} required minLength={12} maxLength={3000} rows={4} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
+              <label className="text-xs font-semibold sm:col-span-2">Product description *<textarea value={form.description} onChange={e=>setForm({...form,description:e.target.value})} required minLength={12} maxLength={3000} rows={4} placeholder="Explain what the item is, what it does, its condition, important features and what is included." className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /><span className="mt-2 block text-[10px] font-normal leading-5 text-slate-500">Avoid: “Black backpack, 20 litres, polyester.” Better: “A lightweight 20-litre backpack suitable for everyday commuting, with a dedicated laptop compartment and adjustable shoulder straps.”</span></label>
               <label className="text-xs font-semibold sm:col-span-2">Location<input value={form.location} onChange={e=>setForm({...form,location:e.target.value})} maxLength={120} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
               <label className="text-xs font-semibold">Delivery charge (KSh)<input value={form.deliveryFee} onChange={e=>setForm({...form,deliveryFee:e.target.value})} type="number" min="0" step="1" placeholder="Leave blank to confirm per order" className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
               <label className="text-xs font-semibold">Estimated delivery<input value={form.estimatedDelivery} onChange={e=>setForm({...form,estimatedDelivery:e.target.value})} maxLength={120} placeholder="e.g. 1–2 days, confirmed by WhatsApp" className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
@@ -294,7 +298,7 @@ export default function AdminCataloguePage() {
                   {!listings.filter((item) => item.id !== selectedId && item.status === 'active').length ? <p className="p-2 text-[11px] text-slate-400">Add more products to select recommendations.</p> : null}
                 </div>
               </div>
-              <label className="text-xs font-semibold">Set total stock<input value={form.stock} onChange={e=>setForm({...form,stock:e.target.value})} type="number" min="0" step="1" placeholder="Leave blank to keep current stock" className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /><span className="mt-1 block text-[10px] font-normal text-slate-400">Orders reserve stock at checkout. Completed orders move reserved units to sold; cancellations release them.</span></label>
+              <label className="text-xs font-semibold">Total stock<input value={form.stock} onChange={e=>setForm({...form,stock:e.target.value})} type="number" min="0" step="1" placeholder="Actual available quantity" className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /><span className="mt-1 block text-[10px] font-normal text-slate-400">Reserved: {selectedId ? (listings.find(item=>item.id===selectedId)?.stock_reserved ?? 0) : 0} · Sold: {selectedId ? (listings.find(item=>item.id===selectedId)?.stock_sold ?? 0) : 0}. Orders reserve stock at checkout; completion moves reserved units to sold; cancellation releases them. Leave blank only to keep an existing tracked stock record.</span></label>
             </div>
             {error ? <p role="alert" className="rounded-xl bg-red-50 p-3 text-xs text-red-700 dark:bg-red-400/[0.08] dark:text-red-200">{error}</p> : null}
             {message ? <p role="status" className="rounded-xl bg-blue-50 p-3 text-xs text-blue-800 dark:bg-blue-400/[0.08] dark:text-blue-200">{message}</p> : null}
