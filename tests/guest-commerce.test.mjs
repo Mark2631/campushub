@@ -7,7 +7,7 @@ const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 test('guest checkout sends product identifiers and quantities, never trusts browser prices', async () => {
   const [cart, migration] = await Promise.all([
     read('../app/cart/page.tsx'),
-    read('../supabase/migrations/20270101190000_managed_commerce_guest_cod_catalogue.sql'),
+    read('../supabase/migrations/20270101184146_managed_commerce_guest_cod_catalogue.sql'),
   ]);
   assert.match(cart, /create_guest_cod_order_with_rewards/);
   assert.match(cart, /listing_id: item\.id/);
@@ -20,7 +20,7 @@ test('guest checkout sends product identifiers and quantities, never trusts brow
 
 test('guest order records are private and admin access is guarded', async () => {
   const [migration, orders] = await Promise.all([
-    read('../supabase/migrations/20270101190000_managed_commerce_guest_cod_catalogue.sql'),
+    read('../supabase/migrations/20270101184146_managed_commerce_guest_cod_catalogue.sql'),
     read('../app/admin/orders/page.tsx'),
   ]);
   assert.match(migration, /alter table private\.guest_cod_orders enable row level security/i);
@@ -33,7 +33,7 @@ test('guest order records are private and admin access is guarded', async () => 
 test('checkout calculates original subtotal, discounts and delivery charge from the database', async () => {
   const [cart, migration] = await Promise.all([
     read('../app/cart/page.tsx'),
-    read('../supabase/migrations/20270101231000_calculate_order_delivery_charge_from_catalogue.sql'),
+    read('../supabase/migrations/20270101185614_calculate_order_delivery_charge_from_catalogue.sql'),
   ]);
   assert.match(cart, /deliveryFeeEstimate/);
   assert.match(cart, /Total payable|Provisional total/);
@@ -45,7 +45,7 @@ test('checkout calculates original subtotal, discounts and delivery charge from 
 test('referral rewards are earned only after completion and can be redeemed by the same phone', async () => {
   const [cart, migration, admin] = await Promise.all([
     read('../app/cart/page.tsx'),
-    read('../supabase/migrations/20270101210000_customer_referrals_and_completion_rewards.sql'),
+    read('../supabase/migrations/20270101184856_customer_referrals_and_completion_rewards.sql'),
     read('../app/admin/orders/page.tsx'),
   ]);
   assert.match(cart, /p_referral_code/);
@@ -61,7 +61,7 @@ test('referral rewards are earned only after completion and can be redeemed by t
 test('reviews are accepted once and only for completed guest purchases', async () => {
   const [reviewPage, migration, detail] = await Promise.all([
     read('../app/review/[token]/page.tsx'),
-    read('../supabase/migrations/20270101220000_verified_guest_purchase_reviews.sql'),
+    read('../supabase/migrations/20270101185032_verified_guest_purchase_reviews.sql'),
     read('../app/listing/[id]/page.tsx'),
   ]);
   assert.match(migration, /o\.status = 'completed'/);
@@ -74,7 +74,7 @@ test('reviews are accepted once and only for completed guest purchases', async (
 test('admin catalogue supports secure media uploads, variations, similar products and inventory', async () => {
   const [catalogue, migration] = await Promise.all([
     read('../app/admin/catalogue/page.tsx'),
-    read('../supabase/migrations/20270101200000_harden_managed_listing_admin_rpc.sql'),
+    read('../supabase/migrations/20270101184201_harden_managed_listing_admin_rpc.sql'),
   ]);
   assert.match(catalogue, /uploadPublicFile/);
   assert.match(catalogue, /storageBuckets\.listingMedia/);
