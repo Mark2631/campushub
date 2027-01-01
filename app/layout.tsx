@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { AppProvider } from '../components/AppProvider';
 import PWAInstallPrompt from '../components/PWAInstallPrompt';
+import GoogleAnalytics from '../components/GoogleAnalytics';
 import './globals.css';
 
 const geistSans = Geist({
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
   title: { default: 'CampusTrader | Second-hand & Refurbished Shopping in Meru', template: '%s | CampusTrader' },
   keywords: ['CampusTrader', 'Campus Trader', 'second-hand products Meru', 'refurbished products Meru', 'Meru University marketplace', 'MUST marketplace', 'local businesses Meru', 'services in Meru', 'campus shopping Kenya'],
   description: 'Find second-hand and refurbished products, campus essentials, local services and business offers in Meru and Meru University. Browse clear listings and order with cash on delivery.',
+  verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION },
   alternates: {
     canonical: 'https://campustrader.co.ke/',
   },
@@ -88,6 +90,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full overflow-x-hidden flex flex-col">
+        <GoogleAnalytics />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify({
