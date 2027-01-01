@@ -73,8 +73,8 @@ export default function AdminOrdersPage() {
             const referrerPhone = normalizeKenyanPhone(order.referrer_phone || '')?.replace(/[^0-9]/g, '') || '';
             const referralRewardMessage = `Hello. Your friend completed a CampusTrader order using your referral code. Your KSh 100 reward credit is ${order.referral_reward_code}. Use it on your next cash-on-delivery order with the same phone number.`;
             const referralRewardUrl = referrerPhone && order.referral_reward_code ? `https://wa.me/${referrerPhone}?text=${encodeURIComponent(referralRewardMessage)}` : '#';
-            const reviewLinks = (order.items || []).map((item) => `${item.title}: https://campustrader.co.ke/review/${item.review_token}`).join('\\n');
-            const reviewRequestMessage = `Hello ${order.customer_name}, thank you for completing your CampusTrader order ${order.order_number}. Please leave a verified review for the item(s) you received:\\n${reviewLinks}`;
+            const reviewLinks = (order.items || []).map((item) => `${item.title}: https://campustrader.co.ke/review/${item.review_token}`).join('\n');
+            const reviewRequestMessage = `Hello ${order.customer_name}, thank you for completing your CampusTrader order ${order.order_number}. Please leave a verified review for the item(s) you received:\n${reviewLinks}`;
             const reviewRequestUrl = customerPhone ? `https://wa.me/${customerPhone}?text=${encodeURIComponent(reviewRequestMessage)}` : '#';
             return (
               <article key={order.id} className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-white/[0.08] dark:bg-[#0f172a]">
