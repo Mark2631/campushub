@@ -82,7 +82,7 @@ export default function AdminCataloguePage() {
   }, []);
 
   useEffect(() => {
-    if (isAdmin) void load();
+    if (isAdmin) void Promise.resolve().then(() => load());
   }, [isAdmin, load]);
 
   const filtered = useMemo(() => listings.filter((item) =>
