@@ -8,7 +8,7 @@ import SaveListingButton from '../../../components/SaveListingButton';
 import SponsoredListingManager from '../../../components/SponsoredListingManager';
 import ListingVariantPurchase from '../../../components/ListingVariantPurchase';
 import ListingCard from '../../../components/ListingCard';
-import { getListingById, getListings } from '../../../lib/listings';
+import { getListingById, getListings, getVerifiedListingReviews } from '../../../lib/listings';
 import HelpContactAction from '../../../components/HelpContactAction';
 import { isValidUuid } from '../../../lib/validation';
 
@@ -106,6 +106,8 @@ export default async function ListingPage({ params }: Props) {
 
   const { listings: catalogueListings } = await getListings(100, 0, listing.campus || 'MUST');
   const selectedSimilarIds = new Set(listing.similar_listing_ids || []);
+  const verifiedReviews = await getVerifiedListingReviews(listing.id);
+  const averageRating = verifiedReviews.length ? verifiedReviews.reduce((sum, review) => sum + review.rating, 0) / verifiedReviews.length : 0;
   const similarListings = selectedSimilarIds.size
     ? catalogueListings.filter((item) => item.id !== listing.id && selectedSimilarIds.has(item.id)).slice(0, 6)
     : catalogueListings.filter((item) => item.id !== listing.id && item.category.toLowerCase() === listing.category.toLowerCase()).slice(0, 6);
@@ -206,6 +208,12 @@ export default async function ListingPage({ params }: Props) {
                     </div>
                   ) : null}
                 </div>
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 text-xs leading-5 dark:border-white/[0.08] dark:bg-[#0f172a]">
+                  <p className="flex justify-between gap-3"><span className="text-slate-500 dark:text-slate-400">Delivery charge</span><strong>{listing.delivery_fee != null ? `KSh ${listing.delivery_fee.toLocaleString('en-KE')}` : 'Confirmed before dispatch'}</strong></p>
+                  <p className="mt-2 flex justify-between gap-3"><span className="text-slate-500 dark:text-slate-400">Estimated delivery</span><strong>{listing.estimated_delivery || 'Agreed with you on WhatsApp'}</strong></p>
+                  <p className="mt-2"><span className="text-slate-500 dark:text-slate-400">Returns and issues</span><br /><strong>{listing.return_policy || 'Contact CampusTrader before ordering if you need clarification. We confirm the item condition and return terms with you before dispatch.'}</strong></p>
+                  <p className="mt-3 border-t border-slate-100 pt-3 text-[11px] text-slate-500 dark:border-white/[0.06] dark:text-slate-400">Cash on delivery. You can inspect the agreed item on delivery before paying. Product photos and descriptions should reflect the actual item.</p>
+                </div>
 
                 <div className="space-y-4 rounded-[24px] border border-slate-200 bg-white p-5 dark:border-white/[0.07] dark:bg-[#121824] sm:p-6">
                   <div>
@@ -261,6 +269,17 @@ export default async function ListingPage({ params }: Props) {
               </div>
             </section>
           ) : null}
+          <section aria-labelledby="verified-reviews-heading" className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-white/[0.08] dark:bg-[#0f172a] sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-blue-600 dark:text-blue-300">Purchase-verified feedback</p><h2 id="verified-reviews-heading" className="mt-1 text-lg font-bold">Customer reviews</h2></div>
+              {verifiedReviews.length ? <div className="text-right"><p className="text-lg font-bold">{averageRating.toFixed(1)} / 5</p><p className="text-[10px] text-slate-500">{verifiedReviews.length} verified {verifiedReviews.length === 1 ? 'review' : 'reviews'}</p></div> : null}
+            </div>
+            {verifiedReviews.length ? (
+              <div className="mt-4 divide-y divide-slate-100 dark:divide-white/[0.06]">
+                {verifiedReviews.map((review,index)=><article key={review.created_at + index} className="py-3 first:pt-0 last:pb-0"><div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold">{'★'.repeat(review.rating)}{'☆'.repeat(5-review.rating)}</span><span className="rounded-full bg-blue-50 px-2 py-1 text-[9px] font-bold text-blue-700 dark:bg-blue-400/10 dark:text-blue-200">Verified purchase</span></div><p className="mt-2 text-sm leading-6 text-slate-700 dark:text-slate-200">{review.comment}</p><p className="mt-1 text-[10px] text-slate-400">{new Date(review.created_at).toLocaleDateString('en-KE')}</p></article>)}
+              </div>
+            ) : <p className="mt-3 text-xs leading-5 text-slate-500 dark:text-slate-400">No verified reviews yet. Reviews are only accepted after CampusTrader marks an order as completed.</p>}
+          </section>
         </div>
       </main>
       <BottomNav />
