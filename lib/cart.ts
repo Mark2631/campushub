@@ -3,6 +3,7 @@ export type CartItem = {
   title: string;
   price: number | null;
   compareAtPrice?: number | null;
+  deliveryFee?: number | null;
   image: string | null;
   condition: string;
   category: string;
@@ -25,6 +26,7 @@ export function readCart(): CartItem[] {
       ...item,
       quantity: Math.min(item.quantity, 10),
       compareAtPrice: typeof item.compareAtPrice === 'number' ? item.compareAtPrice : null,
+      deliveryFee: typeof item.deliveryFee === 'number' ? item.deliveryFee : null,
       variantLabel: typeof item.variantLabel === 'string' ? item.variantLabel.slice(0, 120) : null,
     }));
   } catch {
