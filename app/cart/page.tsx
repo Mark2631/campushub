@@ -49,7 +49,10 @@ export default function CartPage() {
     };
   }, []);
 
-  const subtotal = useMemo(() => items.reduce((sum, item) => sum + (item.price || 0) * item.quantity, 0), [items]);
+  const subtotal = useMemo(() => items.reduce((sum, item) => {
+    const regularPrice = item.compareAtPrice && item.price && item.compareAtPrice > item.price ? item.compareAtPrice : (item.price || 0);
+    return sum + regularPrice * item.quantity;
+  }, 0), [items]);
   const discounts = useMemo(() => items.reduce((sum, item) => {
     const compare = Number(item.compareAtPrice || 0);
     const price = Number(item.price || 0);
