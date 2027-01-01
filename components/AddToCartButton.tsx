@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import type { CartItem } from '../lib/cart';
 import { readCart, writeCart } from '../lib/cart';
+import { trackAnalyticsEvent } from '../lib/analytics';
 
 type ListingForCart = Omit<CartItem, 'quantity'>;
 
@@ -19,6 +20,7 @@ export default function AddToCartButton({ listing }: { listing: ListingForCart }
         : item)
       : [...current, { ...listing, quantity: 1 }];
     writeCart(next);
+    trackAnalyticsEvent('add_to_cart', { currency: 'KES', value: listing.price, items: [{ item_id: listing.id, item_name: listing.title, price: listing.price, quantity: 1 }] });
     router.push('/cart');
   }
 
