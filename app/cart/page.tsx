@@ -19,6 +19,9 @@ type GuestOrderResult = {
   delivery_fee: number;
   total_amount: number;
   delivery_fee_pending: boolean;
+  share_code: string;
+  referral_discount: number;
+  reward_discount: number;
 };
 
 export default function CartPage() {
@@ -28,6 +31,8 @@ export default function CartPage() {
   const [location, setLocation] = useState('');
   const [note, setNote] = useState('');
   const [referralCode, setReferralCode] = useState('');
+  const [rewardCode, setRewardCode] = useState('');
+  const [copiedShareCode, setCopiedShareCode] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [order, setOrder] = useState<GuestOrderResult | null>(null);
@@ -73,7 +78,7 @@ export default function CartPage() {
     setBusy(true);
     try {
       const { supabase } = await import('../../lib/supabase');
-      const { data, error: rpcError } = await supabase.rpc('create_guest_cod_order', {
+      const { data, error: rpcError } = await supabase.rpc('create_guest_cod_order_with_rewards', {
         p_customer_name: name.trim(),
         p_customer_phone: normalizedPhone,
         p_delivery_location: location.trim(),
@@ -84,13 +89,18 @@ export default function CartPage() {
           variant_label: item.variantLabel || '',
         })),
         p_referral_code: referralCode.trim() || null,
+        p_reward_code: rewardCode.trim() || null,
       });
       const result = (Array.isArray(data) ? data[0] : data) as GuestOrderResult | null;
       if (rpcError || !result?.id || !result.order_number) {
         console.error('Guest COD order failed:', rpcError);
         setError(rpcError?.message?.includes('INSUFFICIENT_STOCK')
           ? 'One or more products no longer have enough stock. Review your cart and try again.'
-          : 'We could not place the order. Check your details and connection, then try again.');
+          : rpcError?.message?.includes('INVALID_REFERRAL_CODE')
+            ? 'That referral code could not be found. Check it or remove it and try again.'
+            : rpcError?.message?.includes('INVALID_OR_USED_REWARD_CODE')
+              ? 'That reward code is invalid, already used or belongs to a different phone number.'
+              : 'We could not place the order. Check your details and connection, then try again.');
         return;
       }
       setOrder(result);
@@ -119,9 +129,16 @@ export default function CartPage() {
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Reference <strong>{order.order_number}</strong>. CampusTrader will contact you on WhatsApp to confirm stock, delivery charges and the delivery arrangement.</p>
             <div className="mt-4 space-y-2 rounded-xl bg-slate-50 p-4 text-sm dark:bg-white/[0.04]">
               <p className="flex justify-between"><span>Items</span><strong>{kes(order.subtotal)}</strong></p>
-              {order.discount_total > 0 ? <p className="flex justify-between text-blue-700 dark:text-blue-300"><span>Discount</span><strong>−{kes(order.discount_total)}</strong></p> : null}
+              {order.discount_total > 0 ? <p className="flex justify-between text-blue-700 dark:text-blue-300"><span>Total discounts and credits</span><strong>−{kes(order.discount_total)}</strong></p> : null}
+              {order.referral_discount > 0 ? <p className="flex justify-between text-blue-700 dark:text-blue-300"><span>Friend referral discount</span><strong>−{kes(order.referral_discount)}</strong></p> : null}
+              {order.reward_discount > 0 ? <p className="flex justify-between text-blue-700 dark:text-blue-300"><span>Reward credit used</span><strong>−{kes(order.reward_discount)}</strong></p> : null}
               <p className="flex justify-between"><span>Delivery</span><strong>To be confirmed</strong></p>
               <div className="flex justify-between border-t border-slate-200 pt-2 dark:border-white/10"><span>Provisional total</span><strong>{kes(order.total_amount)}</strong></div>
+            </div>
+            <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-400/20 dark:bg-blue-400/[0.07]">
+              <p className="text-xs font-bold text-blue-950 dark:text-blue-100">Your referral code: {order.share_code}</p>
+              <p className="mt-1 text-[11px] leading-5 text-blue-900/80 dark:text-blue-100/80">Share this with a friend. They receive KSh 50 off their first eligible order, and you earn KSh 100 credit after their order is completed.</p>
+              <button type="button" onClick={() => { void navigator.clipboard?.writeText(order.share_code).then(() => setCopiedShareCode(true)).catch(() => setCopiedShareCode(false)); }} className="mt-2 rounded-lg border border-blue-300 px-3 py-2 text-[11px] font-bold text-blue-800 dark:border-blue-300/30 dark:text-blue-100">{copiedShareCode ? 'Code copied' : 'Copy referral code'}</button>
             </div>
             <p className="mt-4 text-xs leading-5 text-slate-500 dark:text-slate-400">Payment method: Cash on delivery. Do not send money before CampusTrader confirms the order and delivery details.</p>
             <Link href="/" className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white">Back to catalogue <ArrowRight className="size-4" /></Link>
@@ -176,7 +193,8 @@ export default function CartPage() {
                   <label className="block text-xs font-semibold">Phone number *<input value={phone} onChange={e=>setPhone(e.target.value)} required type="tel" inputMode="tel" autoComplete="tel" placeholder="0712 345 678" maxLength={20} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
                   <label className="block text-xs font-semibold">Delivery location *<textarea value={location} onChange={e=>setLocation(e.target.value)} required rows={2} maxLength={300} placeholder="Campus, hostel, estate and a clear landmark" className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
                   <label className="block text-xs font-semibold">Delivery instructions <span className="font-normal text-slate-400">(optional)</span><textarea value={note} onChange={e=>setNote(e.target.value)} rows={2} maxLength={500} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
-                  <label className="block text-xs font-semibold">Referral code <span className="font-normal text-slate-400">(optional)</span><input value={referralCode} onChange={e=>setReferralCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,32))} maxLength={32} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal uppercase dark:border-white/10 dark:bg-[#0b111b]" /></label>
+                  <label className="block text-xs font-semibold">Friend referral code <span className="font-normal text-slate-400">(optional)</span><input value={referralCode} onChange={e=>setReferralCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,32))} maxLength={32} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal uppercase dark:border-white/10 dark:bg-[#0b111b]" /></label>
+                  <label className="block text-xs font-semibold">Reward credit code <span className="font-normal text-slate-400">(optional)</span><input value={rewardCode} onChange={e=>setRewardCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,32))} maxLength={32} placeholder="CTCREDIT-..." className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal uppercase dark:border-white/10 dark:bg-[#0b111b]" /><span className="mt-1 block text-[10px] font-normal text-slate-400">Reward credits are tied to the phone number used for checkout.</span></label>
                   <div className="rounded-xl bg-slate-50 p-3 text-xs dark:bg-white/[0.04]">
                     <p className="flex justify-between"><span>Subtotal</span><strong>{kes(subtotal)}</strong></p>
                     {discounts > 0 ? <p className="mt-1 flex justify-between text-blue-700 dark:text-blue-300"><span>Discounts</span><strong>−{kes(discounts)}</strong></p> : null}
