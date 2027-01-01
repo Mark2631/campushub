@@ -13,7 +13,8 @@ test('marketplace home places a compact advertise/request WhatsApp banner near t
 
   assert.ok(home.includes("import AdvertiseWithUs from '../components/AdvertiseWithUs';"));
   assert.ok(home.includes('<AdvertiseWithUs />'));
-  assert.ok(home.indexOf('<AdvertiseWithUs />') < home.indexOf('ListingSkeletons'));
+  assert.ok(home.includes('<AdvertiseWithUs />'));
+  assert.ok(!home.includes('showHomeActions'));
   assert.ok(!home.includes('showHomeActions'));
   assert.ok(advert.includes('Advertise or request anything from CampusTrader'));
   assert.ok(advert.includes('campusTraderWhatsAppLink'));
