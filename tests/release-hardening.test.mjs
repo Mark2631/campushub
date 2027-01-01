@@ -72,7 +72,7 @@ test('application pins the patched Next.js release and matching ESLint integrati
 test('legacy payment RPC remains revoked while guest COD checkout is separately secured', async () => {
   const [historical, current, cart] = await Promise.all([
     read('../supabase/migrations/20261025080659_grant_authenticated_marketplace_order_rpc_20261025.sql'),
-    read('../supabase/migrations/20270101190000_managed_commerce_guest_cod_catalogue.sql'),
+    read('../supabase/migrations/20270101184146_managed_commerce_guest_cod_catalogue.sql'),
     read('../app/cart/page.tsx'),
   ]);
   assert.match(historical, /GRANT EXECUTE ON FUNCTION public\.create_marketplace_order/i);
