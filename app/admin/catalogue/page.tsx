@@ -138,10 +138,10 @@ export default function AdminCataloguePage() {
         if (result.error || !result.publicUrl) throw new Error(result.error || 'Image upload failed.');
         uploaded.push(result.publicUrl);
       }
-      if (uploaded.length) setForm((current) => ({ ...current, mediaUrls: [...current.mediaUrls.split('\n').map((url) => url.trim()).filter(Boolean), ...uploaded].join('\n') }));
     } catch (uploadError) {
       setError(uploadError instanceof Error ? uploadError.message : 'Image upload failed. Try again.');
     } finally {
+      if (uploaded.length) setForm((current) => ({ ...current, mediaUrls: [...current.mediaUrls.split('\n').map((url) => url.trim()).filter(Boolean), ...uploaded].join('\n') }));
       setMediaUploading(false);
     }
   }
