@@ -68,7 +68,7 @@ export default function AdminOrdersPage() {
           {orders.map((order) => {
             const draft = drafts[order.id] || { status: order.status, deliveryFee: String(order.delivery_fee), note: order.admin_note || '' };
             const customerMessage = `Hello ${order.customer_name}, this is CampusTrader. We are following up on order ${order.order_number}. Your items subtotal is ${kes(order.subtotal)} and discount is ${kes(order.discount_total)}. Delivery is ${kes(Number(draft.deliveryFee || 0))}. Current total: ${kes(Math.max(0, order.subtotal-order.discount_total+Number(draft.deliveryFee || 0)))}. Please confirm the delivery location: ${order.delivery_location}`;
-            const customerPhone = normalizeKenyanPhone(order.customer_phone)?.replace(/\\D/g, '') || '';
+            const customerPhone = normalizeKenyanPhone(order.customer_phone)?.replace(/[^0-9]/g, '') || '';
             const customerWhatsAppUrl = customerPhone ? `https://wa.me/${customerPhone}?text=${encodeURIComponent(customerMessage)}` : '#';
             return (
               <article key={order.id} className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-white/[0.08] dark:bg-[#0f172a]">
