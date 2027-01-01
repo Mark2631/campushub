@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Plus, Check } from 'lucide-react';
 import type { Listing } from '../lib/listings';
 import { readCart, writeCart } from '../lib/cart';
+import { trackAnalyticsEvent } from '../lib/analytics';
 
 export default function QuickAddButton({ listing }: { listing: Listing }) {
   const router = useRouter();
@@ -35,6 +36,7 @@ export default function QuickAddButton({ listing }: { listing: Listing }) {
         }];
 
     writeCart(next);
+    trackAnalyticsEvent('add_to_cart', { currency: 'KES', value: listing.price, items: [{ item_id: listing.id, item_name: listing.title, price: listing.price, quantity: 1 }] });
     setAdded(true);
   }
 
