@@ -140,6 +140,13 @@ export default function AdminCataloguePage() {
     setMediaUploading(false);
   }
 
+  function toggleSimilarListing(listingId: string, checked: boolean) {
+    const selected = new Set(form.similarIds.split(/[\\s,]+/).map((id) => id.trim()).filter(Boolean));
+    if (checked) selected.add(listingId);
+    else selected.delete(listingId);
+    setForm((current) => ({ ...current, similarIds: [...selected].join(', ') }));
+  }
+
   async function saveProduct(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
@@ -251,8 +258,18 @@ export default function AdminCataloguePage() {
               </div>
               {mediaUploading ? <p role="status" className="sm:col-span-2 text-xs text-blue-600 dark:text-blue-300">Uploading product media…</p> : null}
               <label className="text-xs font-semibold sm:col-span-2">Variations<textarea value={form.variants} onChange={e=>setForm({...form,variants:e.target.value})} rows={3} placeholder={'One group per line, e.g.\nColour: Black, Blue\nSize: Small, Medium, Large'} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs font-normal dark:border-white/10 dark:bg-[#0b111b]" /><span className="mt-1 block text-[10px] font-normal text-slate-400">Each line becomes a buyer selection. Keep options comma-separated.</span></label>
-              <label className="text-xs font-semibold sm:col-span-2">Similar product listing IDs<textarea value={form.similarIds} onChange={e=>setForm({...form,similarIds:e.target.value})} rows={2} placeholder="Paste product IDs separated by commas" className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
-              <label className="text-xs font-semibold">Set total stock<input value={form.stock} onChange={e=>setForm({...form,stock:e.target.value})} type="number" min="0" step="1" placeholder="Leave blank to keep current stock" className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
+              <div className="sm:col-span-2">
+                <p className="text-xs font-semibold">Similar products</p>
+                <p className="mt-1 text-[10px] text-slate-400">Choose products to recommend below this product on its detail page.</p>
+                <div className="mt-2 max-h-52 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-2 dark:border-white/10">
+                  {listings.filter((item) => item.id !== selectedId && item.status === 'active').slice(0, 60).map((item) => {
+                    const checked = form.similarIds.split(/[\\s,]+/).includes(item.id);
+                    return <label key={item.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-xs hover:bg-slate-50 dark:hover:bg-white/[0.04]"><input type="checkbox" checked={checked} onChange={(event) => toggleSimilarListing(item.id, event.target.checked)} /><span className="min-w-0 flex-1 truncate">{item.title}</span><span className="shrink-0 text-[10px] text-slate-400">{item.category}</span></label>;
+                  })}
+                  {!listings.filter((item) => item.id !== selectedId && item.status === 'active').length ? <p className="p-2 text-[11px] text-slate-400">Add more products to select recommendations.</p> : null}
+                </div>
+              </div>
+              <label className="text-xs font-semibold">Set total stock<input value={form.stock} onChange={e=>setForm({...form,stock:e.target.value})} type="number" min="0" step="1" placeholder="Leave blank to keep current stock" className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /><span className="mt-1 block text-[10px] font-normal text-slate-400">Orders reserve stock at checkout. Completed orders move reserved units to sold; cancellations release them.</span></label>
             </div>
             {error ? <p role="alert" className="rounded-xl bg-red-50 p-3 text-xs text-red-700 dark:bg-red-400/[0.08] dark:text-red-200">{error}</p> : null}
             {message ? <p role="status" className="rounded-xl bg-blue-50 p-3 text-xs text-blue-800 dark:bg-blue-400/[0.08] dark:text-blue-200">{message}</p> : null}
