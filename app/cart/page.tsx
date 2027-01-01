@@ -8,6 +8,7 @@ import Header from '../../components/Header';
 import BottomNav from '../../components/BottomNav';
 import { readCart, writeCart, type CartItem } from '../../lib/cart';
 import { normalizeKenyanPhone } from '../../lib/phoneValidation';
+import { trackAnalyticsEvent } from '../../lib/analytics';
 
 const kes = (value: number) => `KSh ${value.toLocaleString('en-KE', { maximumFractionDigits: 0 })}`;
 
@@ -80,6 +81,7 @@ export default function CartPage() {
     if (location.trim().length < 5) { setError('Enter a campus, estate, hostel or clear delivery landmark.'); return; }
     if (!items.length || hasUnpricedItems) { setError('Remove unavailable or unpriced products before checkout.'); return; }
 
+    trackAnalyticsEvent('begin_checkout', { currency: 'KES', value: provisionalTotal, items: items.map((item) => ({ item_id: item.id, item_name: item.title, price: item.price, quantity: item.quantity })) });
     submitting.current = true;
     setBusy(true);
     try {
@@ -110,6 +112,7 @@ export default function CartPage() {
         return;
       }
       setOrder(result);
+      trackAnalyticsEvent('purchase', { transaction_id: result.order_number, currency: 'KES', value: result.total_amount, shipping: result.delivery_fee, coupon: [referralCode.trim(), rewardCode.trim()].filter(Boolean).join(','), items: items.map((item) => ({ item_id: item.id, item_name: item.title, price: item.price, quantity: item.quantity })) });
       writeCart([]);
       setItems([]);
     } catch (submitError) {
