@@ -2,9 +2,11 @@ export type CartItem = {
   id: string;
   title: string;
   price: number | null;
+  compareAtPrice?: number | null;
   image: string | null;
   condition: string;
   category: string;
+  variantLabel?: string | null;
   quantity: number;
 };
 
@@ -19,7 +21,12 @@ export function readCart(): CartItem[] {
       item && typeof item.id === 'string' && typeof item.title === 'string'
       && typeof item.quantity === 'number' && Number.isInteger(item.quantity)
       && item.quantity > 0 && (typeof item.price === 'number' || item.price === null)
-    ).map((item) => ({ ...item, quantity: Math.min(item.quantity, 10) }));
+    ).map((item) => ({
+      ...item,
+      quantity: Math.min(item.quantity, 10),
+      compareAtPrice: typeof item.compareAtPrice === 'number' ? item.compareAtPrice : null,
+      variantLabel: typeof item.variantLabel === 'string' ? item.variantLabel.slice(0, 120) : null,
+    }));
   } catch {
     return [];
   }
