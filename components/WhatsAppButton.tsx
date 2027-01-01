@@ -26,7 +26,7 @@ export default function WhatsAppButton({
   const openWhatsApp = () => {
     if (phoneNumber && !listingTitle) {
       const directNumber = normalizeKenyanPhone(phoneNumber);
-      if (directNumber) window.location.assign(`https://wa.me/${directNumber}`);
+      if (directNumber) window.location.assign(`https://wa.me/${directNumber.replace(/[^0-9]/g, '')}`);
       return;
     }
     const details = [
