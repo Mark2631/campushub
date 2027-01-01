@@ -16,8 +16,10 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://campustrader.co.ke'),
-  title: 'CampusTrader | Campus Shopping in Kenya',
-  description: 'Shop curated campus products in Kenya. CampusTrader reviews supplier submissions, confirms availability and coordinates delivery.',
+  title: 'CampusTrader | Second-hand & Refurbished Shopping in Meru',
+  title: { default: 'CampusTrader | Second-hand & Refurbished Shopping in Meru', template: '%s | CampusTrader' },
+  keywords: ['CampusTrader', 'Campus Trader', 'second-hand products Meru', 'refurbished products Meru', 'Meru University marketplace', 'MUST marketplace', 'local businesses Meru', 'services in Meru', 'campus shopping Kenya'],
+  description: 'Find second-hand and refurbished products, campus essentials, local services and business offers in Meru and Meru University. Browse clear listings and order with cash on delivery.',
   alternates: {
     canonical: 'https://campustrader.co.ke/',
   },
@@ -29,7 +31,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'CampusTrader | Campus Shopping in Kenya',
-    description: 'Shop curated campus products in Kenya. CampusTrader reviews supplier submissions, confirms availability and coordinates delivery.',
+    description: 'Find second-hand and refurbished products, campus essentials, local services and business offers in Meru and Meru University. Browse clear listings and order with cash on delivery.',
     url: 'https://campustrader.co.ke/',
     siteName: 'CampusTrader',
     images: [
@@ -98,7 +100,8 @@ export default function RootLayout({
                 name: "CampusTrader",
                 alternateName: ["Campus Trader", "campustrader.co.ke"],
                 url: "https://campustrader.co.ke/",
-                description: "A managed campus shopping platform in Kenya with curated products, coordinated orders and campus delivery.",
+                description: "A managed marketplace for second-hand and refurbished products, campus essentials, local businesses and services in Meru County, Kenya.",
+                areaServed: { "@type": "AdministrativeArea", name: "Meru County, Kenya" },
                 inLanguage: "en-KE",
                 publisher: { "@id": "https://campustrader.co.ke/#organization" }
               },
@@ -108,6 +111,7 @@ export default function RootLayout({
                 name: "CampusTrader",
                 alternateName: "Campus Trader",
                 url: "https://campustrader.co.ke/",
+                contactPoint: { "@type": "ContactPoint", telephone: "+254753092312", contactType: "customer service", areaServed: "KE", availableLanguage: ["English", "Swahili"] },
                 logo: {
                   "@type": "ImageObject",
                   url: "https://campustrader.co.ke/pwa-icon/512",
