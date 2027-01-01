@@ -19,7 +19,6 @@ type GuestOrderResult = {
   delivery_fee: number;
   total_amount: number;
   delivery_fee_pending: boolean;
-  delivery_fee_pending: boolean;
   share_code: string;
   referral_discount: number;
   reward_discount: number;
