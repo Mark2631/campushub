@@ -2,6 +2,7 @@
 
 import { MessageCircle } from 'lucide-react';
 import { CAMPUS_TRADER_PHONE_DISPLAY, campusTraderWhatsAppLink } from '../lib/contact';
+import { trackAnalyticsEvent } from '../lib/analytics';
 
 export default function AdvertiseWithUs() {
   return (
@@ -15,6 +16,7 @@ export default function AdvertiseWithUs() {
       </div>
       <a
         href={campusTraderWhatsAppLink('Hi CampusTrader, I would like to advertise or request something.')}
+        onClick={() => trackAnalyticsEvent('generate_lead', { lead_type: 'advertise_or_request' })}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat with CampusTrader on WhatsApp"
