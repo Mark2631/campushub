@@ -12,6 +12,7 @@ const staticPages: MetadataRoute.Sitemap = [
   { url: `${siteUrl}/community` },
   { url: `${siteUrl}/help` },
   { url: `${siteUrl}/sell` },
+  { url: `${siteUrl}/request` },
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
