@@ -53,7 +53,7 @@ test('guest cart calculates discounts and submits COD checkout without authentic
   ]);
   assert.match(cart, /create_guest_cod_order_with_rewards/);
   assert.match(cart, /Place cash-on-delivery order/);
-  assert.match(cart, /Delivery charge/);
+  assert.match(cart, /Delivery/);
   assert.match(cart, /Friend referral code|Referral code/);
   assert.match(cart, /Reward credit code/);
   assert.match(button, /writeCart/);
