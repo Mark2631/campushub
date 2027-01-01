@@ -33,9 +33,9 @@ test('guest cash-on-delivery checkout is enabled while legacy payment and peer m
     read('../app/cart/page.tsx'),
     read('../supabase/migrations/20261208061720_retire_unreleased_checkout_and_fulfilment_rpcs.sql'),
   ]);
-  assert.match(orderRoute, /redirect\('\\/cart'\\)/);
-  assert.match(messages, /redirect\('\\/orders'\\)/);
-  assert.match(conversation, /redirect\('\\/orders'\\)/);
+  assert.ok(orderRoute.includes("redirect('/cart')"));
+  assert.ok(messages.includes("redirect('/orders')"));
+  assert.ok(conversation.includes("redirect('/orders')"));
   assert.match(cart, /create_guest_cod_order_with_rewards/);
   assert.match(cart, /Place cash-on-delivery order/);
   assert.match(cart, /No account required/);
