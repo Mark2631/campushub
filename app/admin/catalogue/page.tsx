@@ -157,6 +157,8 @@ export default function AdminCataloguePage() {
 
   function toggleSimilarListing(listingId: string, checked: boolean) {
     const selected = new Set(form.similarIds.split(/[\s,]+/).map((id) => id.trim()).filter(Boolean));
+    if (checked && selected.size >= 12) { setError('Choose no more than 12 similar products.'); return; }
+    setError('');
     if (checked) selected.add(listingId);
     else selected.delete(listingId);
     setForm((current) => ({ ...current, similarIds: [...selected].join(', ') }));
