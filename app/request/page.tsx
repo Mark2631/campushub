@@ -7,6 +7,7 @@ import Header from '../../components/Header';
 import BottomNav from '../../components/BottomNav';
 import { normalizeKenyanPhone } from '../../lib/phoneValidation';
 import { campusTraderWhatsAppLink, CAMPUS_TRADER_PHONE_DISPLAY } from '../../lib/contact';
+import { trackAnalyticsEvent } from '../../lib/analytics';
 
 export default function RequestPage() {
   const [kind, setKind] = useState('Product');
@@ -40,6 +41,7 @@ export default function RequestPage() {
       '',
       'Please confirm availability, the total price and delivery arrangements before I commit.',
     ].filter(Boolean).join('\n');
+    trackAnalyticsEvent('generate_lead', { lead_type: 'customer_request', request_type: kind });
     window.location.assign(campusTraderWhatsAppLink(message));
   }
 
