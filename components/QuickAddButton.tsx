@@ -27,6 +27,7 @@ export default function QuickAddButton({ listing }: { listing: Listing }) {
           title: listing.title,
           price: listing.price,
           compareAtPrice: listing.compare_at_price ?? null,
+          deliveryFee: listing.delivery_fee ?? null,
           image: listing.media_urls?.[0] || null,
           condition: listing.condition,
           category: listing.category,
