@@ -128,17 +128,22 @@ export default function AdminCataloguePage() {
     if (existing.length + files.length > 8) { setError('A product can have up to 8 images. Remove an image URL before adding more.'); return; }
     setMediaUploading(true); setError('');
     const uploaded: string[] = [];
-    for (const file of files) {
-      const validation = validateUploadFile(file, 'image');
-      if (validation) { setError(validation); break; }
-      const compressed = await compressImageFile(file);
-      const path = `campustrader/${user.id}/${Date.now()}-${safeFileName(compressed.name)}`;
-      const result = await uploadPublicFile(storageBuckets.listingMedia, user.id, compressed, { path });
-      if (result.error || !result.publicUrl) { setError(result.error || 'Image upload failed.'); break; }
-      uploaded.push(result.publicUrl);
+    try {
+      for (const file of files) {
+        const validation = validateUploadFile(file, 'image');
+        if (validation) throw new Error(validation);
+        const compressed = await compressImageFile(file);
+        const path = `campustrader/${user.id}/${crypto.randomUUID()}-${safeFileName(compressed.name)}`;
+        const result = await uploadPublicFile(storageBuckets.listingMedia, user.id, compressed, { path });
+        if (result.error || !result.publicUrl) throw new Error(result.error || 'Image upload failed.');
+        uploaded.push(result.publicUrl);
+      }
+      if (uploaded.length) setForm((current) => ({ ...current, mediaUrls: [...current.mediaUrls.split('\n').map((url) => url.trim()).filter(Boolean), ...uploaded].join('\n') }));
+    } catch (uploadError) {
+      setError(uploadError instanceof Error ? uploadError.message : 'Image upload failed. Try again.');
+    } finally {
+      setMediaUploading(false);
     }
-    if (uploaded.length) setForm((current) => ({ ...current, mediaUrls: [...current.mediaUrls.split('\n').map((url) => url.trim()).filter(Boolean), ...uploaded].join('\n') }));
-    setMediaUploading(false);
   }
 
   async function uploadProductVideo(event: React.ChangeEvent<HTMLInputElement>) {
@@ -148,11 +153,16 @@ export default function AdminCataloguePage() {
     const validation = validateUploadFile(file, 'video');
     if (validation) { setError(validation); return; }
     setMediaUploading(true); setError('');
-    const path = `campustrader/${user.id}/${Date.now()}-${safeFileName(file.name)}`;
-    const result = await uploadPublicFile(storageBuckets.listingMedia, user.id, file, { path });
-    if (result.error || !result.publicUrl) setError(result.error || 'Video upload failed.');
-    else setForm((current) => ({ ...current, videoUrl: result.publicUrl || '' }));
-    setMediaUploading(false);
+    try {
+      const path = `campustrader/${user.id}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
+      const result = await uploadPublicFile(storageBuckets.listingMedia, user.id, file, { path });
+      if (result.error || !result.publicUrl) throw new Error(result.error || 'Video upload failed.');
+      setForm((current) => ({ ...current, videoUrl: result.publicUrl || '' }));
+    } catch (uploadError) {
+      setError(uploadError instanceof Error ? uploadError.message : 'Video upload failed. Try again.');
+    } finally {
+      setMediaUploading(false);
+    }
   }
 
   function toggleSimilarListing(listingId: string, checked: boolean) {
