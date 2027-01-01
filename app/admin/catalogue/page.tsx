@@ -22,6 +22,10 @@ type ManagedListing = {
   video_url: string | null;
   product_variants: Array<{ name: string; options: string[] }>;
   similar_listing_ids: string[];
+  delivery_fee: number | null;
+  estimated_delivery: string | null;
+  return_policy: string | null;
+  specifications: string | null;
   status: string;
 };
 
@@ -38,12 +42,16 @@ type ProductForm = {
   variants: string;
   similarIds: string;
   stock: string;
+  deliveryFee: string;
+  estimatedDelivery: string;
+  returnPolicy: string;
+  specifications: string;
 };
 
 const emptyForm: ProductForm = {
   title: '', description: '', category: 'Electronics', price: '', compareAtPrice: '',
   condition: 'used', location: 'Meru University / Meru', mediaUrls: '', videoUrl: '',
-  variants: '', similarIds: '', stock: '',
+  variants: '', similarIds: '', stock: '', deliveryFee: '', estimatedDelivery: '', returnPolicy: '', specifications: '',
 };
 
 function variantsToText(variants: ManagedListing['product_variants']) {
@@ -93,6 +101,10 @@ export default function AdminCataloguePage() {
       variants: variantsToText(item.product_variants || []),
       similarIds: (item.similar_listing_ids || []).join(', '),
       stock: '',
+      deliveryFee: item.delivery_fee == null ? '' : String(item.delivery_fee),
+      estimatedDelivery: item.estimated_delivery || '',
+      returnPolicy: item.return_policy || '',
+      specifications: item.specifications || '',
     });
     setError('');
     setMessage('');
@@ -207,8 +219,17 @@ export default function AdminCataloguePage() {
         return;
       }
       const createdId = typeof result.data === 'string' ? result.data : selectedId;
+      if (!createdId) { setError('The product was saved but the listing reference was not returned. Refresh the catalogue before retrying.'); return; }
+      const commerceDetails = await supabase.rpc('admin_update_listing_commerce_details', {
+        p_listing_id: createdId,
+        p_delivery_fee: form.deliveryFee.trim() ? Number(form.deliveryFee) : null,
+        p_estimated_delivery: form.estimatedDelivery.trim() || null,
+        p_return_policy: form.returnPolicy.trim() || null,
+        p_specifications: form.specifications.trim() || null,
+      });
+      if (commerceDetails.error) { setError('Product saved, but delivery and return details were not saved. Reopen the product and retry those fields.'); return; }
       setMessage(selectedId ? 'Product updated.' : 'Product added to the catalogue.');
-      if (createdId) setSelectedId(createdId);
+      setSelectedId(createdId);
       await load();
     } catch {
       setError('The product could not be saved. Your changes have not been confirmed.');
@@ -248,6 +269,10 @@ export default function AdminCataloguePage() {
               <label className="text-xs font-semibold">Previous price (KSh)<input value={form.compareAtPrice} onChange={e=>setForm({...form,compareAtPrice:e.target.value})} type="number" min="1" step="1" className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /><span className="mt-1 block text-[10px] font-normal text-slate-400">Optional. Must be at least the current price.</span></label>
               <label className="text-xs font-semibold sm:col-span-2">Product description *<textarea value={form.description} onChange={e=>setForm({...form,description:e.target.value})} required minLength={12} maxLength={3000} rows={4} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
               <label className="text-xs font-semibold sm:col-span-2">Location<input value={form.location} onChange={e=>setForm({...form,location:e.target.value})} maxLength={120} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
+              <label className="text-xs font-semibold">Delivery charge (KSh)<input value={form.deliveryFee} onChange={e=>setForm({...form,deliveryFee:e.target.value})} type="number" min="0" step="1" placeholder="Leave blank to confirm per order" className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
+              <label className="text-xs font-semibold">Estimated delivery<input value={form.estimatedDelivery} onChange={e=>setForm({...form,estimatedDelivery:e.target.value})} maxLength={120} placeholder="e.g. 1–2 days, confirmed by WhatsApp" className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
+              <label className="text-xs font-semibold sm:col-span-2">Returns and refund policy<textarea value={form.returnPolicy} onChange={e=>setForm({...form,returnPolicy:e.target.value})} rows={3} maxLength={800} placeholder="State the exact return conditions and how customers should report an item that differs from its description." className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
+              <label className="text-xs font-semibold sm:col-span-2">Product specifications<textarea value={form.specifications} onChange={e=>setForm({...form,specifications:e.target.value})} rows={3} maxLength={2500} placeholder="Brand/model, dimensions, materials, key features, defects and included accessories." className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
               <div className="sm:col-span-2">
                 <label className="text-xs font-semibold">Upload product photos<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={uploadProductImages} disabled={mediaUploading} className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
                 <label className="mt-3 block text-xs font-semibold">Product image URLs<textarea value={form.mediaUrls} onChange={e=>setForm({...form,mediaUrls:e.target.value})} rows={3} placeholder="Uploaded image URLs appear here. You can also paste HTTPS URLs, one per line." className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
