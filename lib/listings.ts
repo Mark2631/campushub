@@ -26,6 +26,9 @@ export interface Listing {
   category: string;
   listing_type?: string | null;
   price: number | null;
+  compare_at_price?: number | null;
+  product_variants?: Array<{ name: string; options: string[] }>;
+  similar_listing_ids?: string[];
   negotiable: boolean;
   condition: string;
   status: string;
@@ -181,6 +184,15 @@ function normalizeListingRow(row: Partial<ListingRow>): ListingRow {
     category,
     listing_type: row.listing_type ?? null,
     price: row.price ?? null,
+    compare_at_price: row.compare_at_price == null ? null : Number(row.compare_at_price),
+    product_variants: Array.isArray(row.product_variants) ? row.product_variants.flatMap((variant) => {
+      if (!variant || typeof variant !== 'object') return [];
+      const item = variant as { name?: unknown; options?: unknown };
+      const name = typeof item.name === 'string' ? item.name.trim().slice(0, 60) : '';
+      const options = Array.isArray(item.options) ? item.options.filter((option): option is string => typeof option === 'string' && option.trim().length > 0).map((option) => option.trim().slice(0, 80)).slice(0, 30) : [];
+      return name && options.length ? [{ name, options }] : [];
+    }) : [],
+    similar_listing_ids: Array.isArray(row.similar_listing_ids) ? row.similar_listing_ids.filter((id): id is string => typeof id === 'string') : [],
     negotiable: Boolean(row.negotiable),
     condition: normalizeListingCondition(row.condition || 'used', category),
     status: row.status || 'active',
@@ -259,7 +271,7 @@ export async function getListings(limit = 20, offset = 0, institution: string = 
   try {
     const query = supabase
       .from('listings')
-      .select('id, user_id, title, description, price, category, listing_type, negotiable, condition, location, media_urls, status, created_at, seller_id, business_id')
+      .select('id, user_id, title, description, price, compare_at_price, product_variants, similar_listing_ids, category, listing_type, negotiable, condition, location, media_urls, status, created_at, seller_id, business_id')
       .eq('status', 'active');
     if (institution) {
       const normalizedInstitution = normalizeInstitution(institution);
@@ -520,7 +532,7 @@ export async function getListingById(id: string) {
   try {
     const { data, error } = await supabase
       .from('listings')
-      .select('id, user_id, business_id, seller_id, title, description, category, listing_type, price, negotiable, condition, status, location, campus, created_at, updated_at, media_urls, video_url')
+      .select('id, user_id, business_id, seller_id, title, description, category, listing_type, price, compare_at_price, product_variants, similar_listing_ids, negotiable, condition, status, location, campus, created_at, updated_at, media_urls, video_url')
       .eq('id', id)
       .maybeSingle();
 
