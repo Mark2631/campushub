@@ -3,21 +3,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('supplier submission is persisted privately for administrator review', async () => {
-  const [sell, migration] = await Promise.all([
-    read('../app/sell/page.tsx'),
-    read('../supabase/migrations/20261208055604_secure_supplier_submissions.sql'),
-  ]);
-  assert.match(sell, /Send an item to CampusTrader/);
-  assert.match(sell, /from\('supplier_submissions'\)\.insert/);
-  assert.match(sell, /from\('supplier-submissions'\)/);
-  assert.match(sell, /Supplier asking price|Your asking price/);
-  assert.match(sell, /Submit for review/);
-  assert.match(sell, /Sign in to submit an item/);
-  assert.doesNotMatch(sell, /navigator\.share|wa\.me\/254745706087/);
-  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.supplier_submissions/i);
-  assert.match(migration, /public\.is_admin\(\)/i);
-  assert.match(migration, /public\s*=\s*false/i);
+test('supplier product handoff goes directly to WhatsApp for admin review', async () => {
+  const sell = await read('../app/sell/page.tsx');
+  assert.match(sell, /Send your product to CampusTrader/);
+  assert.match(sell, /campusTraderWhatsAppLink/);
+  assert.match(sell, /attach authentic product photos or a short video/);
+  assert.doesNotMatch(sell, /supplier_submissions|Sign in to submit an item/);
 });
 
 test('sponsored label is the only image overlay and condition is in product details', async () => {
@@ -41,29 +32,35 @@ test('sponsored placements remain admin-controlled and time-limited', async () =
   assert.match(manager, /admin_set_listing_sponsorship/);
 });
 
-test('product detail uses managed cart flow and does not expose peer seller actions', async () => {
+test('product detail supports videos, variations, similar products and verified reviews', async () => {
   const detail = await read('../app/listing/[id]/page.tsx');
-  assert.match(detail, /AddToCartButton/);
   assert.match(detail, /ListingImageGallery/);
-  assert.doesNotMatch(detail, /Delivery, inspection & returns|Delivery cost|Estimated delivery|Inspection & returns|CampusTrader-managed shopping/);
-  assert.doesNotMatch(detail, /MessageSellerButton|WhatsAppButton|DeliveryRequestButton|ListingInventoryManager|Stock confirmation/);
+  assert.match(detail, /listing\.video_url/);
+  assert.match(detail, /ListingVariantPurchase/);
+  assert.match(detail, /Similar products/);
+  assert.match(detail, /verifiedReviews/);
+  assert.match(detail, /Purchase-verified feedback/);
+  assert.match(detail, /Cash on delivery/);
 });
 
-test('cart is account-gated and persists cart contents locally', async () => {
-  const [cart, button, header, nav] = await Promise.all([
+test('guest cart calculates discounts and submits COD checkout without authentication', async () => {
+  const [cart, button, header, adminOrders, catalogue] = await Promise.all([
     read('../app/cart/page.tsx'),
     read('../components/AddToCartButton.tsx'),
     read('../components/Header.tsx'),
-    read('../components/BottomNav.tsx'),
+    read('../app/admin/orders/page.tsx'),
+    read('../app/admin/catalogue/page.tsx'),
   ]);
-  assert.match(cart, /Sign in or create a free account/);
-  assert.match(cart, /writeCart/);
-  assert.match(button, /campustrader-cart/);
-  assert.match(button, /signin\?next=/);
+  assert.match(cart, /create_guest_cod_order_with_rewards/);
+  assert.match(cart, /Place cash-on-delivery order/);
+  assert.match(cart, /Delivery charge/);
+  assert.match(cart, /Friend referral code|Referral code/);
+  assert.match(cart, /Reward credit code/);
+  assert.match(button, /writeCart/);
+  assert.doesNotMatch(cart, /Sign in or create a free account/);
+  assert.match(adminOrders, /Guest COD orders/);
+  assert.match(catalogue, /Managed catalogue/);
   assert.ok(header.includes('href="/cart"'));
-  assert.match(header, /aria-label="Shopping cart"/);
-  assert.doesNotMatch(nav, /label: 'Cart'/);
-  assert.doesNotMatch(nav, /label: 'Messages'/);
 });
 
 test('onboarding progress widget is removed from the storefront', async () => {
