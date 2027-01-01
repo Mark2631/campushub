@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     statusBarStyle: 'black-translucent',
   },
   openGraph: {
-    title: 'CampusTrader | Campus Shopping in Kenya',
+    title: 'CampusTrader | Second-hand & Refurbished Shopping in Meru',
     description: 'Find second-hand and refurbished products, campus essentials, local services and business offers in Meru and Meru University. Browse clear listings and order with cash on delivery.',
     url: 'https://campustrader.co.ke/',
     siteName: 'CampusTrader',
@@ -46,8 +46,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'CampusTrader | Campus Shopping in Kenya',
-    description: 'Shop curated campus products in Kenya. CampusTrader reviews supplier submissions, confirms availability and coordinates delivery.',
+    title: 'CampusTrader | Second-hand & Refurbished Shopping in Meru',
+    description: 'Find second-hand and refurbished products, campus essentials, local services and business offers in Meru County and Meru University.',
     images: ['/opengraph-image'],
   },
   icons: {
