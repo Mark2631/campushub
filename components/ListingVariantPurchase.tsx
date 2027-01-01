@@ -39,7 +39,9 @@ export default function ListingVariantPurchase({ listing, variants }: Props) {
           </select>
         </label>
       ))}
-      <AddToCartButton listing={{ ...listing, variantLabel: variantLabel || null }} />
+      {variants.length > 0 && variants.some((variant) => !selected[variant.name]) ? (
+        <button type="button" disabled className="w-full rounded-xl bg-slate-200 px-5 py-4 text-sm font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">Choose product options</button>
+      ) : <AddToCartButton listing={{ ...listing, variantLabel: variantLabel || null }} />}
     </div>
   );
 }
