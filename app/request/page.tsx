@@ -65,7 +65,7 @@ export default function RequestPage() {
       `Phone: ${normalizedPhone}`, '',
       'Please confirm availability, the total price and delivery or collection arrangements before I commit.',
     ].filter(Boolean).join('\n');
-    window.location.assign(`https://wa.me/254745706087?text=${encodeURIComponent(message)}`);
+    window.location.assign(`https://wa.me/254753092312?text=${encodeURIComponent(message)}`);
   }
 
   return (
