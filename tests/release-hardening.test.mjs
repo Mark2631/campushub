@@ -75,12 +75,12 @@ test('legacy payment RPC remains revoked while guest COD checkout is separately 
     read('../supabase/migrations/20270101190000_managed_commerce_guest_cod_catalogue.sql'),
     read('../app/cart/page.tsx'),
   ]);
-  assert.match(historical, /grant execute on function public\\.create_marketplace_order/i);
-  assert.match(current, /create table if not exists private\\.guest_cod_orders/i);
-  assert.match(current, /create or replace function public\\.create_guest_cod_order/i);
-  assert.match(current, /grant execute on function public\\.create_guest_cod_order/i);
+  assert.match(historical, /GRANT EXECUTE ON FUNCTION public\.create_marketplace_order/i);
+  assert.match(current, /create table if not exists private\.guest_cod_orders/i);
+  assert.match(current, /create or replace function public\.create_guest_cod_order/i);
+  assert.match(current, /grant execute on function public\.create_guest_cod_order/i);
   assert.match(cart, /create_guest_cod_order_with_rewards/);
-  assert.doesNotMatch(current, /grant execute on function public\\.create_marketplace_order/i);
+  assert.doesNotMatch(current, /grant execute on function public\.create_marketplace_order/i);
 });
 
 test('database performance migration covers previously unindexed foreign keys', async () => {
