@@ -362,7 +362,7 @@ test('supplier submission does not create or edit public listings directly', asy
     read('../lib/listings.ts'),
   ]);
   assert.match(sell, /Send an item to CampusTrader/);
-  assert.match(sell, /Submi(tting|t) an item does not publish it automatically/);
+  assert.match(sell, /Nothing is published until CampusTrader approves it/);
   assert.doesNotMatch(sell, /insertListing|updateListing|removeExistingImage|editDataLoadedId/);
   assert.ok(listings.includes('const mediaUrls = data.mediaUrls === undefined ? existingMedia : data.mediaUrls;'));
   assert.ok(listings.includes('const videoUrl = data.videoUrl === undefined'));
