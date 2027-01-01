@@ -40,7 +40,7 @@ test('admin authorization migration binds membership to verified Auth user IDs',
 
 test('guest checkout uses a server-priced order RPC with a private customer order record', async () => {
   const [sql, cart] = await Promise.all([
-    read('../supabase/migrations/20270101190000_managed_commerce_guest_cod_catalogue.sql'),
+    read('../supabase/migrations/20270101184146_managed_commerce_guest_cod_catalogue.sql'),
     read('../app/cart/page.tsx'),
   ]);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS private\.guest_cod_orders/i);
