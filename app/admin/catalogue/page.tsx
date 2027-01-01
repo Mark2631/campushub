@@ -7,6 +7,7 @@ import Header from '../../../components/Header';
 import BottomNav from '../../../components/BottomNav';
 import useUser from '../../../hooks/useUser';
 import { supabase } from '../../../lib/supabase';
+import { compressImageFile, safeFileName, storageBuckets, uploadPublicFile, validateUploadFile } from '../../../lib/storage';
 
 type ManagedListing = {
   id: string;
@@ -50,12 +51,13 @@ function variantsToText(variants: ManagedListing['product_variants']) {
 }
 
 export default function AdminCataloguePage() {
-  const { loading, adminLoading, isAdmin } = useUser();
+  const { loading, adminLoading, isAdmin, user } = useUser();
   const [listings, setListings] = useState<ManagedListing[]>([]);
   const [selectedId, setSelectedId] = useState('');
   const [form, setForm] = useState<ProductForm>(emptyForm);
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
+  const [mediaUploading, setMediaUploading] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -101,6 +103,41 @@ export default function AdminCataloguePage() {
     setForm(emptyForm);
     setError('');
     setMessage('Create a new CampusTrader catalogue product.');
+  }
+
+  async function uploadProductImages(event: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files || []);
+    event.target.value = '';
+    if (!files.length || !user?.id) return;
+    const existing = form.mediaUrls.split('\n').map((url) => url.trim()).filter(Boolean);
+    if (existing.length + files.length > 8) { setError('A product can have up to 8 images. Remove an image URL before adding more.'); return; }
+    setMediaUploading(true); setError('');
+    const uploaded: string[] = [];
+    for (const file of files) {
+      const validation = validateUploadFile(file, 'image');
+      if (validation) { setError(validation); break; }
+      const compressed = await compressImageFile(file);
+      const path = `campustrader/${user.id}/${Date.now()}-${safeFileName(compressed.name)}`;
+      const result = await uploadPublicFile(storageBuckets.listingMedia, user.id, compressed, { path });
+      if (result.error || !result.publicUrl) { setError(result.error || 'Image upload failed.'); break; }
+      uploaded.push(result.publicUrl);
+    }
+    if (uploaded.length) setForm((current) => ({ ...current, mediaUrls: [...current.mediaUrls.split('\n').map((url) => url.trim()).filter(Boolean), ...uploaded].join('\n') }));
+    setMediaUploading(false);
+  }
+
+  async function uploadProductVideo(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !user?.id) return;
+    const validation = validateUploadFile(file, 'video');
+    if (validation) { setError(validation); return; }
+    setMediaUploading(true); setError('');
+    const path = `campustrader/${user.id}/${Date.now()}-${safeFileName(file.name)}`;
+    const result = await uploadPublicFile(storageBuckets.listingMedia, user.id, file, { path });
+    if (result.error || !result.publicUrl) setError(result.error || 'Video upload failed.');
+    else setForm((current) => ({ ...current, videoUrl: result.publicUrl || '' }));
+    setMediaUploading(false);
   }
 
   async function saveProduct(event: React.FormEvent<HTMLFormElement>) {
@@ -204,15 +241,22 @@ export default function AdminCataloguePage() {
               <label className="text-xs font-semibold">Previous price (KSh)<input value={form.compareAtPrice} onChange={e=>setForm({...form,compareAtPrice:e.target.value})} type="number" min="1" step="1" className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /><span className="mt-1 block text-[10px] font-normal text-slate-400">Optional. Must be at least the current price.</span></label>
               <label className="text-xs font-semibold sm:col-span-2">Product description *<textarea value={form.description} onChange={e=>setForm({...form,description:e.target.value})} required minLength={12} maxLength={3000} rows={4} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
               <label className="text-xs font-semibold sm:col-span-2">Location<input value={form.location} onChange={e=>setForm({...form,location:e.target.value})} maxLength={120} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
-              <label className="text-xs font-semibold sm:col-span-2">Product image URLs<textarea value={form.mediaUrls} onChange={e=>setForm({...form,mediaUrls:e.target.value})} rows={3} placeholder="One HTTPS image URL per line" className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
-              <label className="text-xs font-semibold sm:col-span-2">Product video URL<input value={form.videoUrl} onChange={e=>setForm({...form,videoUrl:e.target.value})} type="url" placeholder="https://..." className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
+              <div className="sm:col-span-2">
+                <label className="text-xs font-semibold">Upload product photos<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={uploadProductImages} disabled={mediaUploading} className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
+                <label className="mt-3 block text-xs font-semibold">Product image URLs<textarea value={form.mediaUrls} onChange={e=>setForm({...form,mediaUrls:e.target.value})} rows={3} placeholder="Uploaded image URLs appear here. You can also paste HTTPS URLs, one per line." className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="text-xs font-semibold">Upload product video<input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={uploadProductVideo} disabled={mediaUploading} className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
+                <label className="mt-3 block text-xs font-semibold">Product video URL<input value={form.videoUrl} onChange={e=>setForm({...form,videoUrl:e.target.value})} type="url" placeholder="Uploaded video URL or HTTPS video URL" className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
+              </div>
+              {mediaUploading ? <p role="status" className="sm:col-span-2 text-xs text-blue-600 dark:text-blue-300">Uploading product media…</p> : null}
               <label className="text-xs font-semibold sm:col-span-2">Variations<textarea value={form.variants} onChange={e=>setForm({...form,variants:e.target.value})} rows={3} placeholder={'One group per line, e.g.\nColour: Black, Blue\nSize: Small, Medium, Large'} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs font-normal dark:border-white/10 dark:bg-[#0b111b]" /><span className="mt-1 block text-[10px] font-normal text-slate-400">Each line becomes a buyer selection. Keep options comma-separated.</span></label>
               <label className="text-xs font-semibold sm:col-span-2">Similar product listing IDs<textarea value={form.similarIds} onChange={e=>setForm({...form,similarIds:e.target.value})} rows={2} placeholder="Paste product IDs separated by commas" className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-xs font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
               <label className="text-xs font-semibold">Set total stock<input value={form.stock} onChange={e=>setForm({...form,stock:e.target.value})} type="number" min="0" step="1" placeholder="Leave blank to keep current stock" className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm font-normal dark:border-white/10 dark:bg-[#0b111b]" /></label>
             </div>
             {error ? <p role="alert" className="rounded-xl bg-red-50 p-3 text-xs text-red-700 dark:bg-red-400/[0.08] dark:text-red-200">{error}</p> : null}
             {message ? <p role="status" className="rounded-xl bg-blue-50 p-3 text-xs text-blue-800 dark:bg-blue-400/[0.08] dark:text-blue-200">{message}</p> : null}
-            <button type="submit" disabled={busy} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white disabled:opacity-50"><Save className="size-4" />{busy ? 'Saving product…' : selectedId ? 'Save product changes' : 'Publish product'}</button>
+            <button type="submit" disabled={busy || mediaUploading} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white disabled:opacity-50"><Save className="size-4" />{busy ? 'Saving product…' : selectedId ? 'Save product changes' : 'Publish product'}</button>
           </form>
         </div>
       </main>
