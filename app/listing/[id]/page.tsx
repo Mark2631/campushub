@@ -247,7 +247,7 @@ export default async function ListingPage({ params }: Props) {
                 <SponsoredListingManager listingId={listing.id} isSponsored={listing.is_sponsored === true} />
 
                 <div className="flex flex-col gap-3">
-                  {listing.status === 'sold' ? <button type="button" disabled className="w-full cursor-not-allowed rounded-xl bg-slate-200 px-5 py-4 text-sm font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">Sold out</button> : <ListingVariantPurchase listing={{ id: listing.id, title: listing.title, price: listing.price, compareAtPrice: listing.compare_at_price ?? null, image: productImages[0] || null, condition: listing.condition, category: listing.category }} variants={listing.product_variants || []} />}
+                  {listing.status === 'sold' ? <button type="button" disabled className="w-full cursor-not-allowed rounded-xl bg-slate-200 px-5 py-4 text-sm font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">Sold out</button> : <ListingVariantPurchase listing={{ id: listing.id, title: listing.title, price: listing.price, compareAtPrice: listing.compare_at_price ?? null, deliveryFee: listing.delivery_fee ?? null, image: productImages[0] || null, condition: listing.condition, category: listing.category }} variants={listing.product_variants || []} />}
                   <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4 dark:border-blue-400/15 dark:bg-blue-400/[0.07]"><p className="text-sm font-semibold">Need help checking this item or arranging delivery?</p><HelpContactAction /></div>
                   <SaveListingButton listingId={listing.id} />
                   <ReportButton targetType="listing" targetId={listing.id} />
