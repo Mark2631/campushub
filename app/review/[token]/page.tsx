@@ -30,7 +30,7 @@ export default function VerifiedReviewPage() {
       setLoading(false);
     }
     if (token) void load();
-    else { setError('Review link is invalid.'); setLoading(false); }
+    else void Promise.resolve().then(() => { if (active) { setError('Review link is invalid.'); setLoading(false); } });
     return () => { active = false; };
   }, [token]);
 
