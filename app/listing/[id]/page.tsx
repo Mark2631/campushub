@@ -6,8 +6,9 @@ import ReportButton from '../../../components/ReportButton';
 import ListingImageGallery from '../../../components/ListingImageGallery';
 import SaveListingButton from '../../../components/SaveListingButton';
 import SponsoredListingManager from '../../../components/SponsoredListingManager';
-import AddToCartButton from '../../../components/AddToCartButton';
-import { getListingById } from '../../../lib/listings';
+import ListingVariantPurchase from '../../../components/ListingVariantPurchase';
+import ListingCard from '../../../components/ListingCard';
+import { getListingById, getListings } from '../../../lib/listings';
 import HelpContactAction from '../../../components/HelpContactAction';
 import { isValidUuid } from '../../../lib/validation';
 
@@ -19,7 +20,7 @@ type Props = {
   }>;
 };
 
-const siteUrl = 'https://campus-trader.vercel.app';
+const siteUrl = 'https://campustrader.co.ke';
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
@@ -102,6 +103,12 @@ export default async function ListingPage({ params }: Props) {
       </div>
     );
   }
+
+  const { listings: catalogueListings } = await getListings(100, 0, listing.campus || 'MUST');
+  const selectedSimilarIds = new Set(listing.similar_listing_ids || []);
+  const similarListings = selectedSimilarIds.size
+    ? catalogueListings.filter((item) => item.id !== listing.id && selectedSimilarIds.has(item.id)).slice(0, 6)
+    : catalogueListings.filter((item) => item.id !== listing.id && item.category.toLowerCase() === listing.category.toLowerCase()).slice(0, 6);
 
   const formattedDate = new Date(listing.created_at).toLocaleDateString('en-US', {
     year: 'numeric',
@@ -190,8 +197,14 @@ export default async function ListingPage({ params }: Props) {
                 <div className="rounded-[24px] border border-blue-100 bg-blue-50 dark:bg-blue-950/30 p-6 dark:border-blue-400/15 dark:bg-blue-950/30">
                   <p className="text-sm font-semibold text-blue-700 dark:text-blue-300">Price</p>
                   <p className="mt-3 text-3xl font-bold text-blue-700 sm:text-4xl dark:text-blue-300">
-                    {listing.price != null && listing.price > 0 ? `KSh ${listing.price.toLocaleString()}` : 'Price on request'}
+                    {listing.price != null && listing.price > 0 ? `KSh ${listing.price.toLocaleString('en-KE')}` : 'Price on request'}
                   </p>
+                  {listing.compare_at_price && listing.price && listing.compare_at_price > listing.price ? (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                      <span className="text-slate-500 line-through">KSh {listing.compare_at_price.toLocaleString('en-KE')}</span>
+                      <span className="rounded-full bg-blue-100 px-2 py-1 font-bold text-blue-800 dark:bg-blue-400/10 dark:text-blue-200">Save KSh {(listing.compare_at_price - listing.price).toLocaleString('en-KE')}</span>
+                    </div>
+                  ) : null}
                 </div>
 
                 <div className="space-y-4 rounded-[24px] border border-slate-200 bg-white p-5 dark:border-white/[0.07] dark:bg-[#121824] sm:p-6">
@@ -226,7 +239,7 @@ export default async function ListingPage({ params }: Props) {
                 <SponsoredListingManager listingId={listing.id} isSponsored={listing.is_sponsored === true} />
 
                 <div className="flex flex-col gap-3">
-                  {listing.status === 'sold' ? <button type="button" disabled className="w-full cursor-not-allowed rounded-xl bg-slate-200 px-5 py-4 text-sm font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">Sold out</button> : <AddToCartButton listing={{ id: listing.id, title: listing.title, price: listing.price, image: productImages[0] || null, condition: listing.condition, category: listing.category }} />}
+                  {listing.status === 'sold' ? <button type="button" disabled className="w-full cursor-not-allowed rounded-xl bg-slate-200 px-5 py-4 text-sm font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">Sold out</button> : <ListingVariantPurchase listing={{ id: listing.id, title: listing.title, price: listing.price, compareAtPrice: listing.compare_at_price ?? null, image: productImages[0] || null, condition: listing.condition, category: listing.category }} variants={listing.product_variants || []} />}
                   <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4 dark:border-blue-400/15 dark:bg-blue-400/[0.07]"><p className="text-sm font-semibold">Need help checking this item or arranging delivery?</p><HelpContactAction /></div>
                   <SaveListingButton listingId={listing.id} />
                   <ReportButton targetType="listing" targetId={listing.id} />
@@ -234,6 +247,20 @@ export default async function ListingPage({ params }: Props) {
               </div>
             </div>
           </div>
+          {similarListings.length > 0 ? (
+            <section aria-labelledby="similar-products-heading" className="space-y-3">
+              <div className="flex items-end justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-blue-600 dark:text-blue-300">More to explore</p>
+                  <h2 id="similar-products-heading" className="text-xl font-bold">Similar products</h2>
+                </div>
+                <Link href="/" className="text-xs font-semibold text-blue-600 hover:underline dark:text-blue-300">View catalogue</Link>
+              </div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                {similarListings.map((item) => <ListingCard key={item.id} listing={item} />)}
+              </div>
+            </section>
+          ) : null}
         </div>
       </main>
       <BottomNav />
