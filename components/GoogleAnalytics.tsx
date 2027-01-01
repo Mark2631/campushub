@@ -11,8 +11,8 @@ declare global {
   }
 }
 
-const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
-const validMeasurementId = measurementId && /^G-[A-Z0-9]+$/.test(measurementId);
+const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || '';
+const validMeasurementId = /^G-[A-Z0-9]+$/.test(measurementId);
 
 export default function GoogleAnalytics() {
   const pathname = usePathname();
