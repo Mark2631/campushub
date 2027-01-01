@@ -10,6 +10,7 @@ type Props = {
     title: string;
     price: number | null;
     compareAtPrice?: number | null;
+    deliveryFee?: number | null;
     image: string | null;
     condition: string;
     category: string;
