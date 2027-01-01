@@ -13,7 +13,10 @@ test('marketplace home gives suppliers a direct WhatsApp advertising path withou
   assert.ok(home.includes("import AdvertiseWithUs from '../components/AdvertiseWithUs';"));
   assert.ok(home.includes('<AdvertiseWithUs />'));
   assert.ok(advert.includes('Advertise or request anything from CampusTrader'));
-  assert.ok(advert.includes('https://wa.me/254753092312?text='));
+  assert.ok(advert.includes("import { CAMPUS_TRADER_PHONE_DISPLAY, CAMPUS_TRADER_WHATSAPP_URL } from '../lib/contact';"));
+  assert.ok(advert.includes('href={advertisingWhatsAppUrl}'));
+  assert.ok(advert.includes('{CAMPUS_TRADER_PHONE_DISPLAY}'));
+  assert.ok(advert.includes('CAMPUS_TRADER_WHATSAPP_URL +'));
   assert.ok(advert.includes('Chat with me'));
   assert.ok(!advert.includes('+254 745 706 087'));
   assert.ok(advert.includes('<MessageCircle className="h-4 w-4" aria-hidden="true" />'));
