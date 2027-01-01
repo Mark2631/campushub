@@ -4,24 +4,30 @@ import { MessageCircle } from 'lucide-react';
 import { CAMPUS_TRADER_PHONE_DISPLAY, CAMPUS_TRADER_WHATSAPP_URL } from '../lib/contact';
 
 const advertisingWhatsAppUrl =
-  CAMPUS_TRADER_WHATSAPP_URL + '?text=' +
+  CAMPUS_TRADER_WHATSAPP_URL +
+  '?text=' +
   encodeURIComponent('Hi CampusTrader, I would like to advertise or request something.');
 
 export default function AdvertiseWithUs() {
   return (
     <section
       aria-label="Advertise or request through CampusTrader"
-      className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-[#111827] px-4 py-3 shadow-sm dark:border-white/[0.08] dark:bg-[#111827]"
+      className="mb-4 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-[#111827] px-4 py-3 shadow-sm dark:border-white/[0.08] dark:bg-[#111827] sm:flex-row sm:items-center sm:justify-between"
     >
-      <div className="min-w-0"><p className="text-sm font-semibold text-white">
-        Advertise or request anything from CampusTrader
-      </p>
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-white">
+          Advertise or request anything from CampusTrader
+        </p>
+        <p className="mt-1 text-xs text-slate-300">
+          WhatsApp: {CAMPUS_TRADER_PHONE_DISPLAY}
+        </p>
+      </div>
       <a
         href={advertisingWhatsAppUrl}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat with us on WhatsApp about advertising"
-        className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
+        className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#111827]"
       >
         <MessageCircle className="h-4 w-4" aria-hidden="true" />
         <span>Chat with me</span>
