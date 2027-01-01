@@ -16,7 +16,6 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://campustrader.co.ke'),
-  title: 'CampusTrader | Second-hand & Refurbished Shopping in Meru',
   title: { default: 'CampusTrader | Second-hand & Refurbished Shopping in Meru', template: '%s | CampusTrader' },
   keywords: ['CampusTrader', 'Campus Trader', 'second-hand products Meru', 'refurbished products Meru', 'Meru University marketplace', 'MUST marketplace', 'local businesses Meru', 'services in Meru', 'campus shopping Kenya'],
   description: 'Find second-hand and refurbished products, campus essentials, local services and business offers in Meru and Meru University. Browse clear listings and order with cash on delivery.',
