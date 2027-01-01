@@ -141,7 +141,7 @@ export default function AdminCataloguePage() {
   }
 
   function toggleSimilarListing(listingId: string, checked: boolean) {
-    const selected = new Set(form.similarIds.split(/[\\s,]+/).map((id) => id.trim()).filter(Boolean));
+    const selected = new Set(form.similarIds.split(/[\s,]+/).map((id) => id.trim()).filter(Boolean));
     if (checked) selected.add(listingId);
     else selected.delete(listingId);
     setForm((current) => ({ ...current, similarIds: [...selected].join(', ') }));
@@ -263,7 +263,7 @@ export default function AdminCataloguePage() {
                 <p className="mt-1 text-[10px] text-slate-400">Choose products to recommend below this product on its detail page.</p>
                 <div className="mt-2 max-h-52 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-2 dark:border-white/10">
                   {listings.filter((item) => item.id !== selectedId && item.status === 'active').slice(0, 60).map((item) => {
-                    const checked = form.similarIds.split(/[\\s,]+/).includes(item.id);
+                    const checked = form.similarIds.split(/[\s,]+/).includes(item.id);
                     return <label key={item.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-xs hover:bg-slate-50 dark:hover:bg-white/[0.04]"><input type="checkbox" checked={checked} onChange={(event) => toggleSimilarListing(item.id, event.target.checked)} /><span className="min-w-0 flex-1 truncate">{item.title}</span><span className="shrink-0 text-[10px] text-slate-400">{item.category}</span></label>;
                   })}
                   {!listings.filter((item) => item.id !== selectedId && item.status === 'active').length ? <p className="p-2 text-[11px] text-slate-400">Add more products to select recommendations.</p> : null}
