@@ -6,7 +6,7 @@ import Link from 'next/link';
 import Header from '../../components/Header';
 import BottomNav from '../../components/BottomNav';
 import useUser from '../../hooks/useUser';
-import { supabase } from '../../lib/supabase';
+import { CAMPUS_TRADER_WHATSAPP_URL } from '../../lib/contact';
 import { normalizeKenyanPhone } from '../../lib/phoneValidation';
 
 const categories = ['Electronics', 'Fashion', 'Home & Living', 'Books & Stationery', 'Food & Drinks', 'Accommodation & Rentals', 'Services', 'Beauty & Personal Care', 'Sports & Outdoors', 'Business Offers', 'Other'];
@@ -14,7 +14,7 @@ const conditions = ['New', 'Used', 'Refurbished', 'Service'];
 const allowedImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 export default function SellPage() {
-  const { user, loading } = useUser();
+  const { loading } = useUser();
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('Electronics');
   const [price, setPrice] = useState('');
@@ -43,15 +43,11 @@ export default function SellPage() {
     setPreviews(nextImages.map((file) => URL.createObjectURL(file)));
   };
 
-  const sendToCampusTrader = async (event: React.FormEvent<HTMLFormElement>) => {
+  const sendToCampusTrader = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setNotice('');
 
-    if (!user) {
-      setNotice('Sign in to submit an item. Your supplier submission will be saved privately for CampusTrader review.');
-      return;
-    }
-    if (!images.length) { setNotice('Add at least one clear product photo.'); return; }
+    if (!images.length) { setNotice('Select at least one clear product photo, then attach the photos in WhatsApp after the chat opens.'); return; }
     if (!title.trim() || !price.trim() || !Number.isFinite(Number(price)) || Number(price) <= 0) {
       setNotice('Complete the item title and supplier asking price.'); return;
     }
@@ -61,83 +57,37 @@ export default function SellPage() {
       return;
     }
 
+    const supplierName = contactName.trim() || 'Supplier';
+    const message = [
+      'Hello CampusTrader. I would like to submit a product for review.',
+      '',
+      'Supplier name: ' + supplierName,
+      'Supplier phone: ' + normalizedPhone,
+      'Product: ' + title.trim(),
+      'Category: ' + category,
+      'Condition: ' + condition,
+      'Supplier asking price: KSh ' + Number(price).toLocaleString('en-KE'),
+      'Negotiable: ' + (negotiable ? 'Yes' : 'No'),
+      'Description: ' + (description.trim() || 'Not provided'),
+      'Location: ' + (location.trim() || 'Not provided'),
+      '',
+      'I will attach the product photographs in this WhatsApp chat. Please review and confirm the customer price before publication.',
+    ].join('\n');
+
     setBusy(true);
-    const submissionId = globalThis.crypto.randomUUID();
-    const supplierName = contactName.trim() || String(user.user_metadata?.full_name || user.user_metadata?.name || user.email || 'CampusTrader supplier');
-    const safeNames = images.map((file, index) => {
-      const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, '-').slice(0, 80);
-      return `${user.id}/${submissionId}/${index + 1}-${safe || `photo-${index + 1}.jpg`}`;
-    });
-
-    try {
-      const { error: insertError } = await supabase.from('supplier_submissions').insert({
-        id: submissionId,
-        supplier_id: user.id,
-        contact_name: supplierName,
-        contact_phone: normalizedPhone,
-        title: title.trim(),
-        category,
-        supplier_price: Number(price),
-        negotiable,
-        condition,
-        description: description.trim(),
-        item_location: location.trim() || null,
-        media_paths: safeNames,
-      });
-
-      if (insertError) throw new Error('Could not save your supplier submission. Please try again.');
-
-      const uploadedPaths: string[] = [];
-      for (let index = 0; index < images.length; index += 1) {
-        const file = images[index];
-        const path = safeNames[index];
-        const { error: uploadError } = await supabase.storage
-          .from('supplier-submissions')
-          .upload(path, file, { contentType: file.type, upsert: false });
-
-        if (uploadError) {
-          if (uploadedPaths.length) await supabase.storage.from('supplier-submissions').remove(uploadedPaths);
-          await supabase.from('supplier_submissions').delete().eq('id', submissionId).eq('supplier_id', user.id);
-          throw new Error('Your photos could not be uploaded. Check your connection and try again.');
-        }
-        uploadedPaths.push(path);
-      }
-
-      setNotice(`Submission received. Reference CT-SUP-${submissionId.slice(0, 8).toUpperCase()}. CampusTrader will review the item and contact you before anything is published.`);
-      setTitle('');
-      setCategory('Electronics');
-      setPrice('');
-      setNegotiable(false);
-      setCondition('Used');
-      setDescription('');
-      setLocation('');
-      setContactName('');
-      setContactPhone('');
-      setImages([]);
-      setPreviews([]);
-      if (inputRef.current) inputRef.current.value = '';
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : 'Could not submit your item. Please try again.');
-    } finally {
-      setBusy(false);
-    }
+    window.location.assign(CAMPUS_TRADER_WHATSAPP_URL + '?text=' + encodeURIComponent(message));
   };
 
   return <div className="min-h-screen bg-slate-50 pb-28 text-slate-950 dark:bg-[#020617] dark:text-white">
     <Header />
     <main className="mx-auto max-w-2xl px-3 pb-10 pt-24 sm:px-5">
-      <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600 dark:text-blue-300">Supplier submissions</p><h1 className="mt-2 text-2xl font-bold sm:text-3xl">Send an item to CampusTrader</h1><p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">Submit product details and photos securely. CT reviews the supplier price, agrees the customer price and coordinates the sale. Submitting an item does not publish it automatically.</p></div>
+      <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600 dark:text-blue-300">Supplier submissions</p><h1 className="mt-2 text-2xl font-bold sm:text-3xl">Send an item to CampusTrader</h1><p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">Share the product details, then send its photographs directly to CampusTrader on WhatsApp. We review the item and agree the customer price before publishing.</p></div>
       <section className="mb-5 grid gap-3 rounded-[22px] border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-2">
-        <div className="rounded-2xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-400/20 dark:bg-blue-400/[0.07]"><p className="text-xs font-bold text-blue-700 dark:text-blue-300">SUPPLY CAMPUS TRADER</p><h2 className="mt-1 font-bold">Submit a supplier item</h2><p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-300">Share your product, photos and asking price for CT review.</p></div>
+        <div className="rounded-2xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-400/20 dark:bg-blue-400/[0.07]"><p className="text-xs font-bold text-blue-700 dark:text-blue-300">SUPPLY CAMPUS TRADER</p><h2 className="mt-1 font-bold">Send a product</h2><p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-300">Send your product details and photographs to CampusTrader for review.</p></div>
         <Link href="/request" className="flex flex-col justify-center rounded-2xl border border-slate-200 p-4 transition hover:border-blue-300 dark:border-slate-700"><p className="text-xs font-bold text-slate-500 dark:text-slate-400">REQUEST DESK</p><h2 className="mt-1 font-bold">Request anything</h2><p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">Need a product, service, pickup or delivery? Tell us what you need.</p><span className="mt-2 text-xs font-semibold text-blue-600 dark:text-blue-300">Make a request →</span></Link>
       </section>
-      {loading ? <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">Checking your account…</div> : !user ? (
-        <section className="rounded-2xl border border-blue-100 bg-blue-50 p-5 text-sm leading-6 text-blue-950 dark:border-blue-400/15 dark:bg-blue-400/[0.07] dark:text-blue-100">
-          <h2 className="font-bold">Sign in to submit an item</h2>
-          <p className="mt-2 text-xs">Supplier details and photos are stored privately so the CampusTrader team can review and follow up.</p>
-          <Link href="/signin?next=%2Fsell" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-blue-600 px-4 text-xs font-bold text-white">Sign in to continue</Link>
-        </section>
-      ) : (
+      {loading ? <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">Loading…</div> : (
+
       <form onSubmit={sendToCampusTrader} className="space-y-5 rounded-[24px] border border-slate-200 bg-white p-4 shadow-sm dark:border-white/[0.07] dark:bg-[#0f172a] dark:shadow-none sm:p-6">
         <section><div className="mb-3 flex items-center justify-between"><div><h2 className="font-semibold">Product photos</h2><p className="text-xs text-slate-500 dark:text-slate-400">Add up to 6 clear photos, including condition details.</p></div><span className="text-xs font-medium text-slate-500">{images.length}/6</span></div>
           <button type="button" onClick={() => inputRef.current?.click()} className="flex min-h-28 w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-5 text-sm font-semibold text-slate-700 hover:border-blue-400 dark:border-white/[0.08] dark:bg-[#0b111b] dark:text-slate-200"><span className="text-2xl">＋</span> Add product photos<span className="mt-1 text-xs font-normal text-slate-500">JPG, PNG or WebP · up to 8 MB each</span></button>
@@ -156,8 +106,8 @@ export default function SellPage() {
           <label className="block text-sm font-medium sm:col-span-2">Your phone number *<input value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} required type="tel" inputMode="tel" placeholder="0712 345 678" className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-950" /><span className="mt-1 block text-xs font-normal text-slate-500">Used only by CampusTrader to follow up on this submission.</span></label>
         </div>
         {notice ? <p role="status" className="rounded-xl bg-blue-50 p-3 text-sm leading-6 text-blue-900 dark:bg-blue-400/[0.07] dark:text-blue-100">{notice}</p> : null}
-        <button type="submit" disabled={busy} className="w-full rounded-xl bg-blue-600 px-5 py-4 text-sm font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-60">{busy ? 'Saving submission and photos…' : 'Submit for review'}</button>
-        <p className="text-center text-xs leading-5 text-slate-500 dark:text-slate-400">Your submission and photos are private to you and CampusTrader administrators. Nothing is published until CT approves it.</p>
+        <button type="submit" disabled={busy} className="w-full rounded-xl bg-blue-600 px-5 py-4 text-sm font-bold text-white shadow-sm transition hover:brightness-110 disabled:opacity-60">{busy ? 'Opening WhatsApp…' : 'Send product to CampusTrader'}</button>
+        <p className="text-center text-xs leading-5 text-slate-500 dark:text-slate-400">WhatsApp will open with your product details. Attach the selected photos and send the message. Nothing is published until CampusTrader approves it.</p>
       </form>
       )}
     </main><BottomNav />

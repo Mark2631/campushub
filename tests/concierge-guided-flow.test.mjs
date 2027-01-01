@@ -30,7 +30,8 @@ test('concierge request is a guided three-step flow with a review before WhatsAp
   assert.match(source, /validateStep\(\)/);
   assert.match(source, /Review before you send/);
   assert.match(source, /if \(step !== 2\)/);
-  assert.match(source, /wa\.me\/254745706087/);
+  assert.match(source, /CAMPUS_TRADER_WHATSAPP_URL/);
+  assert.match(source, /window\.location\.assign\(CAMPUS_TRADER_WHATSAPP_URL/);
   assert.match(source, /Sending a request does not reserve stock, book a rider or take payment/);
 });
 

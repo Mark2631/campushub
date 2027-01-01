@@ -190,16 +190,16 @@ test('conversation history and hide remain available after listing deletion with
 });
 
 
-test('supplier submissions are saved for private review and never self-publish', async () => {
+test('supplier submissions are sent to CampusTrader WhatsApp and never self-publish', async () => {
   const [source, migration] = await Promise.all([
     read('../app/sell/page.tsx'),
     read('../supabase/migrations/20261208055604_secure_supplier_submissions.sql'),
   ]);
-  assert.match(source, /from\('supplier_submissions'\)\.insert/);
-  assert.match(source, /from\('supplier-submissions'\)/);
-  assert.match(source, /Submit for review/);
-  assert.match(source, /Sign in to submit an item/);
-  assert.doesNotMatch(source, /navigator\.share|wa\.me\/254745706087/);
+  assert.match(source, /CAMPUS_TRADER_WHATSAPP_URL/);
+  assert.match(source, /attach the product photographs/);
+  assert.match(source, /Send product to CampusTrader/);
+  assert.doesNotMatch(source, /Sign in to submit an item/);
+  assert.doesNotMatch(source, /navigator\.share|254745706087/);
   assert.match(migration, /public\s*=\s*false/i);
   assert.match(migration, /supplier_submissions_select_scoped/i);
 });
@@ -362,7 +362,7 @@ test('supplier submission does not create or edit public listings directly', asy
     read('../lib/listings.ts'),
   ]);
   assert.match(sell, /Send an item to CampusTrader/);
-  assert.match(sell, /Submi(tting|t) an item does not publish it automatically/);
+  assert.match(sell, /Nothing is published until CampusTrader approves it/);
   assert.doesNotMatch(sell, /insertListing|updateListing|removeExistingImage|editDataLoadedId/);
   assert.ok(listings.includes('const mediaUrls = data.mediaUrls === undefined ? existingMedia : data.mediaUrls;'));
   assert.ok(listings.includes('const videoUrl = data.videoUrl === undefined'));

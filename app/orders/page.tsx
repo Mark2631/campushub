@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Header from '../../components/Header';
 import BottomNav from '../../components/BottomNav';
+import { CAMPUS_TRADER_WHATSAPP_URL } from '../../lib/contact';
 import useUser from '../../hooks/useUser';
 import { supabase } from '../../lib/supabase';
 import { normalizeKenyanPhone } from '../../lib/phoneValidation';
@@ -144,7 +145,7 @@ export default function OrdersPage() {
                 </div>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                   <p className="text-sm font-bold">Displayed subtotal: {money(Number(row.displayed_subtotal))}</p>
-                  <a href="https://wa.me/254745706087" className="text-xs font-semibold text-blue-600 underline dark:text-blue-300">Contact CampusTrader</a>
+                  <a href={CAMPUS_TRADER_WHATSAPP_URL} className="text-xs font-semibold text-blue-600 underline dark:text-blue-300">Contact CampusTrader</a>
                 </div>
               </article>
             ))}

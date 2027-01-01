@@ -9,6 +9,7 @@ import BottomNav from '../../components/BottomNav';
 import useUser from '../../hooks/useUser';
 import { supabase } from '../../lib/supabase';
 import { readCart, writeCart, type CartItem } from '../../lib/cart';
+import { CAMPUS_TRADER_WHATSAPP_URL } from '../../lib/contact';
 
 const kes = (value: number) => `KSh ${value.toLocaleString('en-KE')}`;
 const CART_ENQUIRY_KEY = 'campustrader-cart-enquiry-key';
@@ -100,7 +101,7 @@ export default function CartPage() {
       setLastEnquiryReference(reference);
       submittingRef.current = false;
       setSubmittingEnquiry(false);
-      window.location.assign('https://wa.me/254745706087?text=' + encodeURIComponent(message));
+      window.location.assign(CAMPUS_TRADER_WHATSAPP_URL + '?text=' + encodeURIComponent(message));
     } catch (error) {
       console.error('Could not save WhatsApp order enquiry:', error);
       setEnquiryError('We could not save your enquiry. Please check your connection and try again.');

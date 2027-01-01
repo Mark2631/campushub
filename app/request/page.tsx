@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowRight, MapPin, MessageCircle, Package, Sparkles, Truck, Wrench } from 'lucide-react';
 import Header from '../../components/Header';
 import BottomNav from '../../components/BottomNav';
+import { CAMPUS_TRADER_WHATSAPP_URL } from '../../lib/contact';
 import { normalizeKenyanPhone } from '../../lib/phoneValidation';
 import { supabase } from '../../lib/supabase';
 import { getInstitutionIdForCode, getInstitutionIdForUser } from '../../lib/institutions';
@@ -118,7 +119,7 @@ export default function RequestPage() {
       `Request reference: ${reference}`,
     ].filter(Boolean).join('\n');
     setSubmitting(false);
-    window.location.assign('https://wa.me/254745706087?text=' + encodeURIComponent(message));
+    window.location.assign(CAMPUS_TRADER_WHATSAPP_URL + '?text=' + encodeURIComponent(message));
   }
 
   return (
