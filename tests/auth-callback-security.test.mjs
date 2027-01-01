@@ -38,33 +38,31 @@ test('admin authorization migration binds membership to verified Auth user IDs',
   assert.doesNotMatch(sql, /auth\.jwt\(\)\s*->>\s*'email'/i);
 });
 
-test('WhatsApp enquiry inserts are column-restricted and server-canonicalized', async () => {
-  const sql = await read('../supabase/migrations/20261208055442_secure_order_enquiry_creation.sql');
-  const cart = await read('../app/cart/page.tsx');
-  assert.match(sql, /GRANT INSERT \(user_id, idempotency_key, items, item_count, displayed_subtotal, currency\)/i);
-  assert.match(sql, /CREATE OR REPLACE FUNCTION private\.canonicalize_whatsapp_order_enquiry/i);
-  assert.match(sql, /NEW\.status := 'new'/i);
-  assert.match(sql, /NEW\.admin_note := NULL/i);
-  assert.match(sql, /JOIN public\.listings AS l/i);
-  assert.match(sql, /l\.status = 'active'/i);
-  assert.match(sql, /NEW\.displayed_subtotal := coalesce\(v_subtotal, 0\)/i);
-  assert.match(cart, /rpc\('create_whatsapp_order_enquiry'/);
-  assert.match(cart, /idempotencyKeyRef/);
-  assert.doesNotMatch(cart, /from\('whatsapp_order_enquiries'\)\.insert/);
+test('guest checkout uses a server-priced order RPC with a private customer order record', async () => {
+  const [sql, cart] = await Promise.all([
+    read('../supabase/migrations/20270101190000_managed_commerce_guest_cod_catalogue.sql'),
+    read('../app/cart/page.tsx'),
+  ]);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS private\.guest_cod_orders/i);
+  assert.match(sql, /ENABLE ROW LEVEL SECURITY/i);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.create_guest_cod_order/i);
+  assert.match(cart, /create_guest_cod_order_with_rewards/);
+  assert.match(cart, /listing_id: item\.id/);
+  assert.match(cart, /quantity: item\.quantity/);
+  assert.doesNotMatch(cart, /p_unit_price|p_total_amount/);
 });
 
-test('supplier submissions are persisted with private, owner/admin-scoped media', async () => {
-  const sql = await read('../supabase/migrations/20261208055604_secure_supplier_submissions.sql');
-  const form = await read('../app/sell/page.tsx');
+test('supplier product details and media are handed off through WhatsApp, not public self-publication', async () => {
+  const [sql, form] = await Promise.all([
+    read('../supabase/migrations/20261208055604_secure_supplier_submissions.sql'),
+    read('../app/sell/page.tsx'),
+  ]);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.supplier_submissions/i);
   assert.match(sql, /ENABLE ROW LEVEL SECURITY/i);
-  assert.match(sql, /status = 'submitted'/i);
-  assert.match(sql, /public\.is_admin\(\)/i);
-  assert.match(sql, /VALUES \([\s\S]*'supplier-submissions',[\s\S]*false/i);
-  assert.match(sql, /file_size_limit[\s\S]*8388608/i);
-  assert.match(form, /from\('supplier-submissions'\)/);
-  assert.match(form, /from\('supplier_submissions'\)\.insert/);
-  assert.doesNotMatch(form, /navigator\.share/);
+  assert.match(form, /campusTraderWhatsAppLink/);
+  assert.match(form, /attach authentic product photos or a short video/);
+  assert.match(form, /Nothing goes live automatically/);
+  assert.doesNotMatch(form, /from\('supplier-submissions'\)|supplier_submissions/);
 });
 
 test('admin promotions require a confirmed Auth user and use stable user IDs', async () => {
