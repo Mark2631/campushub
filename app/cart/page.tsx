@@ -19,6 +19,7 @@ type GuestOrderResult = {
   delivery_fee: number;
   total_amount: number;
   delivery_fee_pending: boolean;
+  delivery_fee_pending: boolean;
   share_code: string;
   referral_discount: number;
   reward_discount: number;
@@ -59,7 +60,10 @@ export default function CartPage() {
     return sum + (compare > price ? (compare - price) * item.quantity : 0);
   }, 0), [items]);
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
-  const provisionalTotal = Math.max(0, subtotal - discounts);
+  const deliveryFeeEstimate = items.length > 0 && items.every((item) => item.deliveryFee != null)
+    ? Math.max(...items.map((item) => Number(item.deliveryFee || 0)))
+    : null;
+  const provisionalTotal = Math.max(0, subtotal - discounts + (deliveryFeeEstimate ?? 0));
   const hasUnpricedItems = items.some((item) => !item.price || item.price <= 0);
 
   function update(next: CartItem[]) {
@@ -135,8 +139,8 @@ export default function CartPage() {
               {order.discount_total > 0 ? <p className="flex justify-between text-blue-700 dark:text-blue-300"><span>Total discounts and credits</span><strong>−{kes(order.discount_total)}</strong></p> : null}
               {order.referral_discount > 0 ? <p className="flex justify-between text-blue-700 dark:text-blue-300"><span>Friend referral discount</span><strong>−{kes(order.referral_discount)}</strong></p> : null}
               {order.reward_discount > 0 ? <p className="flex justify-between text-blue-700 dark:text-blue-300"><span>Reward credit used</span><strong>−{kes(order.reward_discount)}</strong></p> : null}
-              <p className="flex justify-between"><span>Delivery</span><strong>To be confirmed</strong></p>
-              <div className="flex justify-between border-t border-slate-200 pt-2 dark:border-white/10"><span>Provisional total</span><strong>{kes(order.total_amount)}</strong></div>
+              <p className="flex justify-between"><span>Delivery</span><strong>{order.delivery_fee_pending ? 'To be confirmed' : kes(order.delivery_fee)}</strong></p>
+              <div className="flex justify-between border-t border-slate-200 pt-2 dark:border-white/10"><span>{order.delivery_fee_pending ? 'Provisional total' : 'Total payable'}</span><strong>{kes(order.total_amount)}</strong></div>
             </div>
             <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-400/20 dark:bg-blue-400/[0.07]">
               <p className="text-xs font-bold text-blue-950 dark:text-blue-100">Your referral code: {order.share_code}</p>
@@ -201,8 +205,8 @@ export default function CartPage() {
                   <div className="rounded-xl bg-slate-50 p-3 text-xs dark:bg-white/[0.04]">
                     <p className="flex justify-between"><span>Subtotal</span><strong>{kes(subtotal)}</strong></p>
                     {discounts > 0 ? <p className="mt-1 flex justify-between text-blue-700 dark:text-blue-300"><span>Discounts</span><strong>−{kes(discounts)}</strong></p> : null}
-                    <p className="mt-1 flex justify-between"><span>Delivery</span><strong>Confirmed by CampusTrader</strong></p>
-                    <p className="mt-2 flex justify-between border-t border-slate-200 pt-2 text-sm dark:border-white/10"><span>Provisional total</span><strong>{kes(provisionalTotal)}</strong></p>
+                    <p className="mt-1 flex justify-between"><span>Delivery</span><strong>{deliveryFeeEstimate == null ? 'Confirmed by CampusTrader' : kes(deliveryFeeEstimate)}</strong></p>
+                    <p className="mt-2 flex justify-between border-t border-slate-200 pt-2 text-sm dark:border-white/10"><span>{deliveryFeeEstimate == null ? 'Provisional total' : 'Total payable'}</span><strong>{kes(provisionalTotal)}</strong></p>
                   </div>
                   <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs leading-5 text-blue-950 dark:border-blue-400/20 dark:bg-blue-400/[0.07] dark:text-blue-100">
                     <strong>Cash on delivery.</strong> CampusTrader confirms stock and the delivery charge with you on WhatsApp. Pay only when your order is delivered.
