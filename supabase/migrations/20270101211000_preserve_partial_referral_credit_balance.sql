@@ -29,6 +29,8 @@ declare
   v_reward_amount numeric(12,2) := 0;
   v_referral_discount numeric(12,2) := 0;
   v_rows integer := 0;
+  v_delivery_fee numeric(12,2) := 0;
+  v_delivery_fee_pending boolean := false;
 begin
   if p_customer_name is null or length(btrim(p_customer_name)) not between 2 and 100 then
     raise exception 'INVALID_CUSTOMER_NAME' using errcode = '22023';
@@ -130,6 +132,11 @@ begin
     if not found or v_listing.price is null or v_listing.price <= 0 then
       raise exception 'PRODUCT_UNAVAILABLE' using errcode = 'P0002';
     end if;
+    if v_listing.delivery_fee is null then
+      v_delivery_fee_pending := true;
+    else
+      v_delivery_fee := greatest(v_delivery_fee, v_listing.delivery_fee);
+    end if;
 
     select * into v_inventory
       from private.listing_inventory
@@ -146,7 +153,7 @@ begin
     end if;
 
     v_line_total := round(v_listing.price * v_quantity, 2);
-    v_subtotal := v_subtotal + v_line_total;
+    v_subtotal := v_subtotal + round(coalesce(v_listing.compare_at_price, v_listing.price) * v_quantity, 2);
     v_discount := v_discount + round(greatest(0, coalesce(v_listing.compare_at_price, v_listing.price) - v_listing.price) * v_quantity, 2);
 
     insert into private.guest_cod_order_items (
@@ -159,18 +166,25 @@ begin
     v_item_count := v_item_count + v_quantity;
   end loop;
 
+  v_referral_discount := least(v_referral_discount, greatest(0, v_subtotal - v_discount));
   v_reward_amount := least(v_reward_amount, greatest(0, v_subtotal - v_discount - v_referral_discount));
   v_discount := v_discount + v_reward_amount + v_referral_discount;
 
   update private.guest_cod_orders
     set subtotal = v_subtotal,
         discount_total = v_discount,
-        total_amount = greatest(0, v_subtotal - v_discount),
+        delivery_fee = v_delivery_fee,
+        total_amount = greatest(0, v_subtotal - v_discount + v_delivery_fee),
         updated_at = now()
     where id = v_order_id;
 
   if v_reward_id is not null then
-    update private.customer_rewards set status = 'redeemed', redeemed_order_id = v_order_id, redeemed_at = now() where id = v_reward_id;
+    update private.customer_rewards
+      set amount = greatest(0, amount - v_reward_amount),
+          status = case when amount - v_reward_amount <= 0 then 'redeemed' else 'available' end,
+          redeemed_order_id = case when amount - v_reward_amount <= 0 then v_order_id else redeemed_order_id end,
+          redeemed_at = case when amount - v_reward_amount <= 0 then now() else redeemed_at end
+      where id = v_reward_id;
   end if;
 
   return pg_catalog.jsonb_build_object(
@@ -178,10 +192,10 @@ begin
     'order_number', v_order_number,
     'subtotal', v_subtotal,
     'discount_total', v_discount,
-    'delivery_fee', 0,
-    'total_amount', greatest(0, v_subtotal - v_discount),
+    'delivery_fee', v_delivery_fee,
+    'total_amount', greatest(0, v_subtotal - v_discount + v_delivery_fee),
     'item_count', v_item_count,
-    'delivery_fee_pending', true,
+    'delivery_fee_pending', v_delivery_fee_pending,
     'share_code', v_share_code,
     'referral_discount', v_referral_discount,
     'reward_discount', v_reward_amount
