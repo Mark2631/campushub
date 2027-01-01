@@ -35,7 +35,7 @@ export default function AdminOrdersPage() {
     setError('');
   }, []);
 
-  useEffect(() => { if (isAdmin) void load(); }, [isAdmin, load]);
+  useEffect(() => { if (isAdmin) void Promise.resolve().then(() => load()); }, [isAdmin, load]);
 
   async function save(order: GuestOrder) {
     const draft = drafts[order.id];
