@@ -270,7 +270,15 @@ export default function AdminCataloguePage() {
             <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 dark:border-white/10"><Search className="size-4 text-slate-400" /><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search products" className="min-w-0 flex-1 bg-transparent text-sm outline-none" /></label>
             <p className="px-1 py-3 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400">{filtered.length} catalogue products</p>
             <div className="max-h-[70vh] space-y-1 overflow-y-auto">
-              {filtered.map((item) => <button key={item.id} type="button" onClick={()=>selectListing(item)} className={`w-full rounded-xl p-3 text-left transition ${selectedId===item.id?'bg-blue-50 ring-1 ring-blue-200 dark:bg-blue-400/10 dark:ring-blue-400/20':'hover:bg-slate-50 dark:hover:bg-white/[0.04]'}`}><span className="block line-clamp-2 text-sm font-semibold">{item.title}</span><span className="mt-1 block text-[11px] text-slate-500">{item.category} · {item.status}</span><span className="mt-1 block text-xs font-bold">{item.price ? `KSh ${Number(item.price).toLocaleString('en-KE')}` : 'Price not set'}</span></button>)}
+              {filtered.map((item) => {
+                const available = item.stock_total == null ? null : Math.max(0, item.stock_total - item.stock_reserved - item.stock_sold);
+                return <button key={item.id} type="button" onClick={()=>selectListing(item)} className={`w-full rounded-xl p-3 text-left transition ${selectedId===item.id?'bg-blue-50 ring-1 ring-blue-200 dark:bg-blue-400/10 dark:ring-blue-400/20':'hover:bg-slate-50 dark:hover:bg-white/[0.04]'}`}>
+                  <span className="block line-clamp-2 text-sm font-semibold">{item.title}</span>
+                  <span className="mt-1 block text-[11px] text-slate-500">{item.category} · {item.status}</span>
+                  <span className="mt-1 block text-xs font-bold">{item.price ? `KSh ${Number(item.price).toLocaleString('en-KE')}` : 'Price not set'}</span>
+                  {available != null ? <span className="mt-1 block text-[10px] text-slate-500">Available {available} · Reserved {item.stock_reserved} · Sold {item.stock_sold}</span> : <span className="mt-1 block text-[10px] text-amber-600">Stock not configured</span>}
+                </button>;
+              })}
               {!filtered.length ? <p className="p-4 text-xs text-slate-500">No products match this search.</p> : null}
             </div>
           </aside>
