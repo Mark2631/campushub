@@ -17,9 +17,9 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://campustrader.co.ke'),
-  title: { default: 'CampusTrader | Second-hand & Refurbished Shopping in Meru', template: '%s | CampusTrader' },
-  keywords: ['CampusTrader', 'Campus Trader', 'second-hand products Meru', 'refurbished products Meru', 'Meru University marketplace', 'MUST marketplace', 'local businesses Meru', 'services in Meru', 'campus shopping Kenya'],
-  description: 'Find second-hand and refurbished products, campus essentials, local services and business offers in Meru and Meru University. Browse clear listings and order with cash on delivery.',
+  title: { default: 'CampusTrader | Campus Marketplace in Meru, Kenya', template: '%s | CampusTrader' },
+  keywords: ['CampusTrader', 'Campus Trader', 'campus marketplace Meru', 'products in Meru', 'Meru University marketplace', 'Meru University marketplace', 'MUST marketplace', 'local businesses Meru', 'services in Meru', 'campus shopping Kenya'],
+  description: 'Shop supplier-reviewed products, campus essentials and local services in Meru and around Meru University. Browse clear listings and arrange collection or delivery with CampusTrader.',
   verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION },
   alternates: {
     canonical: 'https://campustrader.co.ke/',
@@ -31,8 +31,8 @@ export const metadata: Metadata = {
     statusBarStyle: 'black-translucent',
   },
   openGraph: {
-    title: 'CampusTrader | Second-hand & Refurbished Shopping in Meru',
-    description: 'Find second-hand and refurbished products, campus essentials, local services and business offers in Meru and Meru University. Browse clear listings and order with cash on delivery.',
+    title: 'CampusTrader | Campus Marketplace in Meru, Kenya',
+    description: 'Shop supplier-reviewed products, campus essentials and local services in Meru and around Meru University. Browse clear listings and arrange collection or delivery with CampusTrader.',
     url: 'https://campustrader.co.ke/',
     siteName: 'CampusTrader',
     images: [
@@ -48,7 +48,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'CampusTrader | Second-hand & Refurbished Shopping in Meru',
+    title: 'CampusTrader | Campus Marketplace in Meru, Kenya',
     description: 'Find second-hand and refurbished products, campus essentials, local services and business offers in Meru County and Meru University.',
     images: ['/opengraph-image'],
   },
