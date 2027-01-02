@@ -19,6 +19,7 @@ import {
 import Header from '../components/Header';
 import AdvertiseWithUs from '../components/AdvertiseWithUs';
 import BottomNav from '../components/BottomNav';
+import ShareCampusTrader from '../components/ShareCampusTrader';
 import ListingCard from '../components/ListingCard';
 import useUser from '../hooks/useUser';
 import { getListings, type Listing } from '../lib/listings';
@@ -416,6 +417,7 @@ export default function Home() {
             <Link href="/request" className="inline-flex text-xs font-semibold text-blue-600 hover:underline dark:text-blue-300">Request anything</Link>
             <Link href="/orders" className="inline-flex text-xs font-semibold text-blue-600 hover:underline dark:text-blue-300">My enquiries</Link>
           </div>
+          <ShareCampusTrader className="mt-4" />
         </footer>
       </main>
 

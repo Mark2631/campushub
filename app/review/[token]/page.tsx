@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, CheckCircle2, Star } from 'lucide-react';
 import Header from '../../../components/Header';
+import ShareCampusTrader from '../../../components/ShareCampusTrader';
 import { supabase } from '../../../lib/supabase';
 
 type ReviewRequest = { title: string; reviewed: boolean };
@@ -63,7 +64,11 @@ export default function VerifiedReviewPage() {
             <>
               <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{request.title}</p>
               {request.reviewed || submitted ? (
-                <div className="mt-5 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 dark:border-blue-400/20 dark:bg-blue-400/[0.08] dark:text-blue-100"><CheckCircle2 className="mb-2 size-5" />Thank you. Your verified review has been recorded.</div>
+                <>
+                  <div className="mt-5 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 dark:border-blue-400/20 dark:bg-blue-400/[0.08] dark:text-blue-100"><CheckCircle2 className="mb-2 size-5" />Thank you. Your verified review has been recorded.</div>
+                  <p className="mt-3 text-xs leading-5 text-slate-500 dark:text-slate-400">Know someone looking for campus products or services? Share CampusTrader with them.</p>
+                  <ShareCampusTrader className="mt-2 w-full" />
+                </>
               ) : (
                 <form onSubmit={submit} className="mt-5 space-y-4">
                   <fieldset><legend className="text-xs font-semibold">Your rating</legend><div className="mt-2 flex gap-2">{[1,2,3,4,5].map(value=><button key={value} type="button" onClick={()=>setRating(value)} aria-label={`${value} star rating`} aria-pressed={rating===value} className={`flex size-11 items-center justify-center rounded-xl border ${rating>=value?'border-amber-300 bg-amber-50 text-amber-500 dark:border-amber-300/20 dark:bg-amber-300/10':'border-slate-200 text-slate-300 dark:border-white/10'}`}><Star className="size-5" fill={rating>=value?'currentColor':'none'} /></button>)}</div></fieldset>
