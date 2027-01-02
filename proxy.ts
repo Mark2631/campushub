@@ -9,6 +9,11 @@ const supabaseKey =
   process.env.SUPABASE_ANON_KEY;
 
 export async function proxy(request: NextRequest) {
+  const userAgent = request.headers.get('user-agent') || '';
+  if (/(?:bingbot|googlebot|duckduckbot|baiduspider|yandexbot|slurp|crawler|spider)/i.test(userAgent)) {
+    return NextResponse.next({ request });
+  }
+
   if (!supabaseUrl || !supabaseKey) return NextResponse.next({ request });
 
   let response = NextResponse.next({ request });
