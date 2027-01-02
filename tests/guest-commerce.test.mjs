@@ -42,20 +42,36 @@ test('checkout calculates original subtotal, discounts and delivery charge from 
   assert.match(migration, /delivery_fee_pending/);
 });
 
-test('referral rewards are earned only after completion and can be redeemed by the same phone', async () => {
-  const [cart, migration, admin] = await Promise.all([
+test('customer checkout uses ordinary site sharing instead of referral codes or reward points', async () => {
+  const [cart, share, admin, review] = await Promise.all([
     read('../app/cart/page.tsx'),
+    read('../components/ShareCampusTrader.tsx'),
+    read('../app/admin/orders/page.tsx'),
+    read('../app/review/[token]/page.tsx'),
+  ]);
+  assert.match(cart, /p_referral_code: null/);
+  assert.match(cart, /p_reward_code: null/);
+  assert.doesNotMatch(cart, /Friend referral code|Reward credit code|order\.share_code/);
+  assert.match(cart, /Continue on WhatsApp/);
+  assert.match(cart, /wa\.me\/254753092312/);
+  assert.match(share, /wa\.me\/\?text=/);
+  assert.match(share, /https:\/\/campustrader\.co\.ke/);
+  assert.match(review, /ShareCampusTrader/);
+  assert.doesNotMatch(admin, /Send KSh 100 reward to referrer|Customer share code/);
+});
+
+test('completed and cancelled guest orders update stock transactionally and the admin catalogue shows live counts', async () => {
+  const [migration, orders, catalogue] = await Promise.all([
     read('../supabase/migrations/20270101184856_customer_referrals_and_completion_rewards.sql'),
     read('../app/admin/orders/page.tsx'),
+    read('../app/admin/catalogue/page.tsx'),
   ]);
-  assert.match(cart, /p_referral_code/);
-  assert.match(cart, /p_reward_code/);
-  assert.match(cart, /order\.share_code/);
-  assert.match(migration, /customer_referral_codes/);
-  assert.match(migration, /customer_rewards/);
-  assert.match(migration, /p_status = 'completed'/);
-  assert.match(migration, /status = 'available'/);
-  assert.match(admin, /Send KSh 100 reward to referrer/);
+  assert.match(migration, /p_status = 'completed' and v_order\.status <> 'completed'/);
+  assert.match(migration, /sold_quantity = sold_quantity \+ v_item\.quantity/);
+  assert.match(migration, /reserved_quantity = greatest\(0, reserved_quantity - v_item\.quantity\)/);
+  assert.match(orders, /Sold quantities have been deducted from stock automatically/);
+  assert.match(orders, /Reserved quantities have been released back to available stock/);
+  assert.match(catalogue, /Available \{available\} · Reserved \{item\.stock_reserved\} · Sold \{item\.stock_sold\}/);
 });
 
 test('reviews are accepted once and only for completed guest purchases', async () => {
