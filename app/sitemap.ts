@@ -11,6 +11,7 @@ const staticPages: MetadataRoute.Sitemap = [
   { url: `${siteUrl}/` },
   { url: `${siteUrl}/community` },
   { url: `${siteUrl}/help` },
+  { url: `${siteUrl}/explore` },
   { url: `${siteUrl}/sell` },
   { url: `${siteUrl}/request` },
   { url: `${siteUrl}/meru` },
