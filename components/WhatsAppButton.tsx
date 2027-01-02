@@ -1,8 +1,7 @@
 'use client';
 
 import { normalizeKenyanPhone } from '../lib/phoneValidation';
-
-const CAMPUS_TRADER_WHATSAPP = '254745706087';
+import { CAMPUS_TRADER_WHATSAPP_NUMBER } from '../lib/contact';
 
 export default function WhatsAppButton({
   listingId,
@@ -27,7 +26,7 @@ export default function WhatsAppButton({
   const openWhatsApp = () => {
     if (phoneNumber && !listingTitle) {
       const directNumber = normalizeKenyanPhone(phoneNumber);
-      if (directNumber) window.location.assign(`https://wa.me/${directNumber}`);
+      if (directNumber) window.location.assign(`https://wa.me/${directNumber.replace(/[^0-9]/g, '')}`);
       return;
     }
     const details = [
@@ -41,7 +40,7 @@ export default function WhatsAppButton({
       'Please confirm current stock, final price, delivery fee, estimated delivery time and the applicable inspection/return terms before I pay.',
     ].filter(Boolean).join('\n');
 
-    window.location.assign(`https://wa.me/${CAMPUS_TRADER_WHATSAPP}?text=${encodeURIComponent(details)}`);
+    window.location.assign(`https://wa.me/${CAMPUS_TRADER_WHATSAPP_NUMBER}?text=${encodeURIComponent(details)}`);
   };
 
   return (

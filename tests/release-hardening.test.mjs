@@ -69,14 +69,18 @@ test('application pins the patched Next.js release and matching ESLint integrati
   assert.equal(packageJson.devDependencies['eslint-config-next'], '16.4.3');
 });
 
-test('historical checkout RPC grant is revoked for the enquiry-only release', async () => {
-  const [historical, current] = await Promise.all([
+test('legacy payment RPC remains revoked while guest COD checkout is separately secured', async () => {
+  const [historical, current, cart] = await Promise.all([
     read('../supabase/migrations/20261025080659_grant_authenticated_marketplace_order_rpc_20261025.sql'),
-    read('../supabase/migrations/20261208061720_retire_unreleased_checkout_and_fulfilment_rpcs.sql'),
+    read('../supabase/migrations/20270101184146_managed_commerce_guest_cod_catalogue.sql'),
+    read('../app/cart/page.tsx'),
   ]);
-  assert.match(historical, /grant execute on function public\.create_marketplace_order/i);
-  assert.match(current, /revoke all on function public\.create_marketplace_order/i);
-  assert.match(current, /revoke all on function public\.request_order_payment/i);
+  assert.match(historical, /GRANT EXECUTE ON FUNCTION public\.create_marketplace_order/i);
+  assert.match(current, /create table if not exists private\.guest_cod_orders/i);
+  assert.match(current, /create or replace function public\.create_guest_cod_order/i);
+  assert.match(current, /grant execute on function public\.create_guest_cod_order/i);
+  assert.match(cart, /create_guest_cod_order_with_rewards/);
+  assert.doesNotMatch(current, /grant execute on function public\.create_marketplace_order/i);
 });
 
 test('database performance migration covers previously unindexed foreign keys', async () => {
@@ -190,18 +194,17 @@ test('conversation history and hide remain available after listing deletion with
 });
 
 
-test('supplier submissions are saved for private review and never self-publish', async () => {
-  const [source, migration] = await Promise.all([
+test('supplier product submissions are handed off through WhatsApp, not a self-service listing insert', async () => {
+  const [source, contact] = await Promise.all([
     read('../app/sell/page.tsx'),
-    read('../supabase/migrations/20261208055604_secure_supplier_submissions.sql'),
+    read('../lib/contact.ts'),
   ]);
-  assert.match(source, /from\('supplier_submissions'\)\.insert/);
-  assert.match(source, /from\('supplier-submissions'\)/);
-  assert.match(source, /Submit for review/);
-  assert.match(source, /Sign in to submit an item/);
-  assert.doesNotMatch(source, /navigator\.share|wa\.me\/254745706087/);
-  assert.match(migration, /public\s*=\s*false/i);
-  assert.match(migration, /supplier_submissions_select_scoped/i);
+  assert.match(source, /Send your product to CampusTrader/);
+  assert.match(source, /campusTraderWhatsAppLink/);
+  assert.match(source, /attach authentic product photos or a short video/);
+  assert.match(source, /Nothing goes live automatically/);
+  assert.match(contact, /254753092312/);
+  assert.doesNotMatch(source, /supplier_submissions|insertListing|updateListing|Sign in to submit an item/);
 });
 
 test('listing insert confirmation is not blocked by unbounded seller enrichment', async () => {
@@ -216,6 +219,7 @@ test('SEO sitemap includes canonical pages and only indexable active listings', 
   assert.ok(source.includes('${siteUrl}/community'));
   assert.ok(source.includes('${siteUrl}/help'));
   assert.ok(source.includes('${siteUrl}/sell'));
+  assert.ok(source.includes('${siteUrl}/request'));
   assert.ok(!source.includes('${siteUrl}/signin'));
   assert.ok(!source.includes('${siteUrl}/admin'));
   assert.ok(source.includes("export const dynamic = 'force-dynamic'"));
@@ -230,9 +234,10 @@ test('SEO sitemap includes canonical pages and only indexable active listings', 
 test('homepage exposes consistent CampusTrader site identity and a branded PNG favicon', async () => {
   const source = await read('../app/layout.tsx');
   assert.ok(source.includes('name: "CampusTrader"'));
-  assert.ok(source.includes('https://campus-trader.vercel.app/'));
+  assert.ok(source.includes('https://campustrader.co.ke/'));
+  assert.ok(!source.includes('campus-trader.vercel.app'));
   assert.ok(source.includes('"@type": "Organization"'));
-  assert.ok(source.includes('https://campus-trader.vercel.app/pwa-icon/512'));
+  assert.ok(source.includes('https://campustrader.co.ke/pwa-icon/512'));
   assert.ok(source.includes("url: '/pwa-icon/192'"));
 });
 
@@ -247,8 +252,8 @@ test('seller and sign-in routes declare intentional search metadata', async () =
     read('../app/sell/layout.tsx'),
     read('../app/signin/layout.tsx'),
   ]);
-  assert.ok(sell.includes('Sell on CampusTrader | Student Marketplace Kenya'));
-  assert.ok(sell.includes('canonical: \'https://campus-trader.vercel.app/sell\''));
+  assert.ok(sell.includes('Sell on CampusTrader | Meru Marketplace'));
+  assert.ok(sell.includes('canonical: \'https://campustrader.co.ke/sell\''));
   assert.ok(signin.includes('index: false'));
 });
 
@@ -301,7 +306,7 @@ test('public listings have unique canonical metadata and product markup only for
   assert.ok(source.includes("const indexable = listing.status === 'active' && listing.title.trim().length >= 4"));
   assert.ok(!source.includes('hasSubstantialDescription'));
   assert.ok(source.includes('const fallbackDescription ='));
-  assert.ok(source.includes('Number(listing.price).toLocaleString'));
+  assert.ok(source.includes("listing.price.toLocaleString('en-KE')"));
   assert.ok(source.includes("'@type': 'Product'"));
   assert.ok(source.includes("priceCurrency: 'KES'"));
   assert.ok(source.includes("availability: 'https://schema.org/InStock'"));
@@ -309,11 +314,10 @@ test('public listings have unique canonical metadata and product markup only for
 
 test('homepage search and social metadata consistently describe managed campus shopping', async () => {
   const source = await read('../app/layout.tsx');
-  assert.ok(source.includes("title: 'CampusTrader | Campus Shopping in Kenya'"));
-  assert.ok(source.includes('Shop curated campus products in Kenya'));
-  assert.ok(!source.includes('Student Marketplace in Kenya'));
-  assert.ok(!source.includes('Inter-Institutional Marketplace'));
-  assert.ok(!source.includes('keywords: ['));
+  assert.ok(source.includes('CampusTrader | Second-hand & Refurbished Shopping in Meru'));
+  assert.ok(source.includes('second-hand and refurbished products'));
+  assert.ok(source.includes('Meru University'));
+  assert.ok(source.includes('keywords: ['));
   assert.ok(source.includes("card: 'summary_large_image'"));
 });
 
@@ -338,7 +342,7 @@ test('official CampusTrader mark is reused across header, favicon, manifest and 
   assert.match(favicon, /campustrader-mark-gradient/);
   assert.ok(layout.includes("url: '/pwa-icon/192'"));
   assert.ok(layout.includes("url: '/pwa-icon/180'"));
-  assert.ok(layout.includes('https://campus-trader.vercel.app/pwa-icon/512'));
+  assert.ok(layout.includes('https://campustrader.co.ke/pwa-icon/512'));
   assert.equal(manifest.icons.find((icon) => icon.sizes === '192x192')?.src, '/pwa-icon/192');
   assert.equal(manifest.icons.find((icon) => icon.sizes === '512x512')?.src, '/pwa-icon/512');
   assert.ok(serviceWorker.includes('campustrader-offline-v3'));
@@ -361,9 +365,10 @@ test('supplier submission does not create or edit public listings directly', asy
     read('../app/sell/page.tsx'),
     read('../lib/listings.ts'),
   ]);
-  assert.match(sell, /Send an item to CampusTrader/);
-  assert.match(sell, /Submi(tting|t) an item does not publish it automatically/);
-  assert.doesNotMatch(sell, /insertListing|updateListing|removeExistingImage|editDataLoadedId/);
+  assert.match(sell, /Send your product to CampusTrader/);
+  assert.match(sell, /Nothing goes live automatically/);
+  assert.match(sell, /campusTraderWhatsAppLink/);
+  assert.doesNotMatch(sell, /insertListing|updateListing|supplier_submissions/);
   assert.ok(listings.includes('const mediaUrls = data.mediaUrls === undefined ? existingMedia : data.mediaUrls;'));
   assert.ok(listings.includes('const videoUrl = data.videoUrl === undefined'));
 });
@@ -379,7 +384,8 @@ test('supplier prices and public catalogue prices are clearly distinguished', as
   ]);
   assert.ok(listings.includes('const price = parsedPrice === 0 ? null : parsedPrice;'));
   assert.match(sell, /Supplier asking price|Your asking price/);
-  assert.ok(sell.includes('not the final CT customer price'));
+  assert.ok(sell.includes('Supplier asking price') || sell.includes('Your asking price'));
+  assert.ok(sell.includes('Nothing goes live automatically'));
   for (const source of [card, detail]) {
     assert.ok(source.includes('Price on request'));
     assert.ok(!source.includes("'Free'"));

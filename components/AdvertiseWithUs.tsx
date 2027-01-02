@@ -1,26 +1,26 @@
 'use client';
 
 import { MessageCircle } from 'lucide-react';
-
-const advertisingWhatsAppUrl =
-  'https://wa.me/254745706087?text=' +
-  encodeURIComponent('Hi, I would like to advertise a product or service on CampusTrader.');
+import { CAMPUS_TRADER_PHONE_DISPLAY, campusTraderWhatsAppLink } from '../lib/contact';
+import { trackAnalyticsEvent } from '../lib/analytics';
 
 export default function AdvertiseWithUs() {
   return (
     <section
-      aria-label="Advertise with us"
-      className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-[#0f172a] px-3 py-3 shadow-sm dark:border-white/[0.07] dark:bg-[#0f172a]"
+      aria-label="Advertise or request through CampusTrader"
+      className="mb-5 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-[#111827] px-4 py-3 shadow-sm dark:border-white/[0.08] dark:bg-[#111827] sm:flex-row sm:items-center sm:justify-between"
     >
-      <p className="min-w-0 text-sm font-medium text-sm font-semibold text-white">
-        Advertise with us
-      </p>
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-white">Advertise or request anything from CampusTrader</p>
+        <p className="mt-1 text-xs text-slate-300">Direct WhatsApp support · {CAMPUS_TRADER_PHONE_DISPLAY}</p>
+      </div>
       <a
-        href={advertisingWhatsAppUrl}
+        href={campusTraderWhatsAppLink('Hi CampusTrader, I would like to advertise or request something.')}
+        onClick={() => trackAnalyticsEvent('generate_lead', { lead_type: 'advertise_or_request' })}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Chat with us on WhatsApp about advertising"
-        className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950"
+        aria-label="Chat with CampusTrader on WhatsApp"
+        className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#111827]"
       >
         <MessageCircle className="h-4 w-4" aria-hidden="true" />
         <span>Chat with me</span>

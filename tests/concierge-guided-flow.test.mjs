@@ -4,34 +4,33 @@ import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
-test('home concierge and supplier actions can be dismissed without removing their destinations', async () => {
+test('homepage removes the old quick-action panel and keeps one compact contact banner', async () => {
   const source = await read('../app/page.tsx');
-  assert.match(source, /aria-label="Close quick actions"/);
-  assert.match(source, /campustrader-home-actions-dismissed/);
-  assert.match(source, /window\.localStorage\.getItem\('campustrader-home-actions-dismissed'\)/);
-  assert.match(source, /window\.localStorage\.setItem\('campustrader-home-actions-dismissed', 'yes'\)/);
-  assert.doesNotMatch(source, /window\.sessionStorage/);
-  assert.match(source, /href="\/request"/);
-  assert.match(source, /href="\/sell"/);
+  const advert = await read('../components/AdvertiseWithUs.tsx');
+  assert.match(source, /<AdvertiseWithUs \/>/);
+  assert.doesNotMatch(source, /showHomeActions|campustrader-home-actions-dismissed|Close quick actions/);
+  assert.match(advert, /Advertise or request anything from CampusTrader/);
+  assert.match(advert, /Chat with me/);
 });
 
-test('home page explains the three concierge stages beneath the call to action', async () => {
-  const source = await read('../app/page.tsx');
-  assert.match(source, /Tell us what you need/);
-  assert.match(source, /We confirm availability and price/);
-  assert.match(source, /We coordinate delivery/);
-});
-
-test('concierge request is a guided three-step flow with a review before WhatsApp handoff', async () => {
+test('customer request is a short direct WhatsApp handoff rather than a multi-step wizard', async () => {
   const source = await read('../app/request/page.tsx');
-  assert.match(source, /Step 1 of 3/);
-  assert.match(source, /Step 2 of 3/);
-  assert.match(source, /Step 3 of 3/);
-  assert.match(source, /validateStep\(\)/);
-  assert.match(source, /Review before you send/);
-  assert.match(source, /if \(step !== 2\)/);
-  assert.match(source, /wa\.me\/254745706087/);
-  assert.match(source, /Sending a request does not reserve stock, book a rider or take payment/);
+  assert.match(source, /What are you looking for/);
+  assert.match(source, /Send request on WhatsApp/);
+  assert.match(source, /campusTraderWhatsAppLink/);
+  assert.match(source, /normalizeKenyanPhone/);
+  assert.doesNotMatch(source, /Step 1 of 3|Step 2 of 3|Step 3 of 3|Review before you send/);
+});
+
+test('supplier product handoff uses the same primary WhatsApp contact', async () => {
+  const [source, contact] = await Promise.all([
+    read('../app/sell/page.tsx'),
+    read('../lib/contact.ts'),
+  ]);
+  assert.match(source, /Send product on WhatsApp/);
+  assert.match(source, /attach authentic product photos or a short video/);
+  assert.match(source, /campusTraderWhatsAppLink/);
+  assert.match(contact, /254753092312/);
 });
 
 test('personal student identity verification is not part of user onboarding or settings', async () => {

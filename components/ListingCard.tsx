@@ -92,6 +92,9 @@ export default function ListingCard({ listing, recentlyAdded = false }: { listin
               ? `KSh ${listing.price.toLocaleString('en-KE')}`
               : 'Price on request'}
           </p>
+          {listing.compare_at_price && listing.price && listing.compare_at_price > listing.price ? (
+            <span className="text-[9px] text-slate-400 line-through">KSh {listing.compare_at_price.toLocaleString('en-KE')}</span>
+          ) : null}
           {listing.negotiable ? (
             <span className="text-[9px] font-medium text-slate-500 dark:text-slate-400">Negotiable</span>
           ) : null}

@@ -2,15 +2,15 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 export const metadata: Metadata = {
-  title: 'Sell on CampusTrader | Student Marketplace Kenya',
-  description: 'List products, offer services, and reach buyers in your campus community. CampusTrader connects students and businesses across universities and colleges in Kenya.',
+  title: 'Sell on CampusTrader | Meru Marketplace',
+  description: 'Send product details and authentic photos to CampusTrader on WhatsApp. We review submissions before publishing products to buyers in Meru and Meru University.',
   alternates: {
-    canonical: 'https://campus-trader.vercel.app/sell',
+    canonical: 'https://campustrader.co.ke/sell',
   },
   openGraph: {
     title: 'Sell on CampusTrader | Student Marketplace Kenya',
-    description: 'List products and services for students and campus communities across Kenya.',
-    url: 'https://campus-trader.vercel.app/sell',
+    description: 'Submit products and services for review by CampusTrader in Meru County, Kenya.',
+    url: 'https://campustrader.co.ke/sell',
     siteName: 'CampusTrader',
     type: 'website',
   },

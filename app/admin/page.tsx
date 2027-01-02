@@ -570,8 +570,9 @@ export default function AdminPage() {
             <h1 className="mt-2 text-2xl font-bold sm:text-3xl">Moderation dashboard</h1>
             <p className="mt-2 text-sm text-zinc-400">Control users, businesses, listings and reports. Business verification is managed from the Businesses tab.</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <Link href="/admin/enquiries" className="inline-flex rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-2 text-xs font-semibold text-blue-200 hover:bg-blue-500/15">WhatsApp order enquiries</Link>
-              <Link href="/admin/suppliers" className="inline-flex rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-slate-200 hover:border-blue-500">Supplier submissions</Link>
+              <Link href="/admin/catalogue" className="inline-flex rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-2 text-xs font-semibold text-blue-200 hover:bg-blue-500/15">Managed catalogue</Link>
+              <Link href="/admin/orders" className="inline-flex rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-2 text-xs font-semibold text-blue-200 hover:bg-blue-500/15">Guest COD orders</Link>
+              <Link href="/admin/enquiries" className="inline-flex rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-slate-200 hover:border-blue-500">Legacy WhatsApp enquiries</Link>
             </div>
           </div>
           <button

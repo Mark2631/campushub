@@ -25,16 +25,20 @@ test('administrator access is checked through the verified Auth user-ID RPC', as
   assert.doesNotMatch(auth, /\.from\('admins'\)[\s\S]*?\.eq\('email'/);
 });
 
-test('customer checkout and direct buyer-seller messaging are disabled for the enquiry-led release', async () => {
-  const [orderRoute, messages, conversation, sql] = await Promise.all([
+test('guest cash-on-delivery checkout is enabled while legacy payment and peer messaging remain disabled', async () => {
+  const [orderRoute, messages, conversation, cart, sql] = await Promise.all([
     read('../app/orders/new/page.tsx'),
     read('../app/messages/page.tsx'),
     read('../app/messages/[id]/page.tsx'),
+    read('../app/cart/page.tsx'),
     read('../supabase/migrations/20261208061720_retire_unreleased_checkout_and_fulfilment_rpcs.sql'),
   ]);
-  assert.match(orderRoute, /redirect\('\/cart'\)/);
-  assert.match(messages, /redirect\('\/orders'\)/);
-  assert.match(conversation, /redirect\('\/orders'\)/);
+  assert.ok(orderRoute.includes("redirect('/cart')"));
+  assert.ok(messages.includes("redirect('/orders')"));
+  assert.ok(conversation.includes("redirect('/orders')"));
+  assert.match(cart, /create_guest_cod_order_with_rewards/);
+  assert.match(cart, /Place cash-on-delivery order/);
+  assert.match(cart, /No account required/);
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.create_marketplace_order/i);
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.request_order_payment/i);
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.seller_accept_marketplace_order/i);
@@ -48,7 +52,8 @@ test('admin dashboard no longer exposes escrow and rider operations', async () =
   assert.match(page, /\['overview', 'users', 'businesses', 'listings', 'reports', 'communities'\]/);
   assert.match(page, /Businesses to review/);
   assert.match(page, /href="\/admin\/enquiries"/);
-  assert.match(page, /href="\/admin\/suppliers"/);
+  assert.match(page, /href="\/admin\/catalogue"/);
+  assert.match(page, /href="\/admin\/orders"/);
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.admin_record_manual_payout/i);
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.admin_verify_manual_payment/i);
 });
