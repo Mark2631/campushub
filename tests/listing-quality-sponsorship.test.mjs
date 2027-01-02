@@ -43,13 +43,13 @@ test('sponsored placements remain admin-controlled and time-limited', async () =
 
 test('product detail uses managed cart flow and does not expose peer seller actions', async () => {
   const detail = await read('../app/listing/[id]/page.tsx');
-  assert.match(detail, /AddToCartButton/);
+  assert.match(detail, /ListingVariantPurchase/);
   assert.match(detail, /ListingImageGallery/);
-  assert.doesNotMatch(detail, /Delivery, inspection & returns|Delivery cost|Estimated delivery|Inspection & returns|CampusTrader-managed shopping/);
+  assert.match(detail, /delivery_fee|estimated_delivery|return_policy/);
   assert.doesNotMatch(detail, /MessageSellerButton|WhatsAppButton|DeliveryRequestButton|ListingInventoryManager|Stock confirmation/);
 });
 
-test('guest cart items persist before sign-in and checkout remains account-gated', async () => {
+test('guest cart items persist and checkout can be submitted without an account', async () => {
   const [cart, button, quickAdd, cartHelpers, header, nav] = await Promise.all([
     read('../app/cart/page.tsx'),
     read('../components/AddToCartButton.tsx'),
@@ -58,16 +58,17 @@ test('guest cart items persist before sign-in and checkout remains account-gated
     read('../components/Header.tsx'),
     read('../components/BottomNav.tsx'),
   ]);
-  assert.match(cart, /Sign in or create a free account/);
+  assert.match(cart, /create_guest_cod_order_with_rewards/);
+  assert.doesNotMatch(cart, /Sign in or create a free account/);
   assert.match(cart, /writeCart/);
   assert.match(cartHelpers, /campustrader-cart/);
   assert.match(button, /readCart\(\)/);
   assert.match(button, /writeCart\(next\)/);
-  assert.ok(button.indexOf('writeCart(next)') < button.indexOf('if (!user)'));
-  assert.match(button, /signin\?next=/);
+  assert.doesNotMatch(button, /useUser|if \(!user\)/);
+  assert.match(button, /Added to cart|Add to cart/);
   assert.match(quickAdd, /readCart\(\)/);
   assert.match(quickAdd, /writeCart\(next\)/);
-  assert.ok(quickAdd.indexOf('writeCart(next)') < quickAdd.indexOf('if (!user)'));
+  assert.doesNotMatch(quickAdd, /useUser|if \(!user\)/);
   assert.ok(header.includes('href="/cart"'));
   assert.match(header, /aria-label="Shopping cart"/);
   assert.doesNotMatch(nav, /label: 'Cart'/);

@@ -38,21 +38,18 @@ test('admin authorization migration binds membership to verified Auth user IDs',
   assert.doesNotMatch(sql, /auth\.jwt\(\)\s*->>\s*'email'/i);
 });
 
-test('WhatsApp enquiry inserts are column-restricted and server-canonicalized', async () => {
-  const sql = await read('../supabase/migrations/20261208055442_secure_order_enquiry_creation.sql');
+test('guest checkout creates server-priced orders through the protected commerce RPC', async () => {
+  const migration = await read('../supabase/migrations/20270101184856_customer_referrals_and_completion_rewards.sql');
   const cart = await read('../app/cart/page.tsx');
-  assert.match(sql, /GRANT INSERT \(user_id, idempotency_key, items, item_count, displayed_subtotal, currency\)/i);
-  assert.match(sql, /CREATE OR REPLACE FUNCTION private\.canonicalize_whatsapp_order_enquiry/i);
-  assert.match(sql, /NEW\.status := 'new'/i);
-  assert.match(sql, /NEW\.admin_note := NULL/i);
-  assert.match(sql, /JOIN public\.listings AS l/i);
-  assert.match(sql, /l\.status = 'active'/i);
-  assert.match(sql, /NEW\.displayed_subtotal := coalesce\(v_subtotal, 0\)/i);
-  assert.match(cart, /rpc\('create_whatsapp_order_enquiry'/);
-  assert.match(cart, /idempotencyKeyRef/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION private\.create_guest_cod_order_with_rewards/i);
+  assert.match(migration, /FOR UPDATE/i);
+  assert.match(migration, /v_listing\.price/i);
+  assert.match(migration, /INSUFFICIENT_STOCK/i);
+  assert.match(cart, /rpc\('create_guest_cod_order_with_rewards'/);
+  assert.match(cart, /listing_id: item\.id/);
+  assert.match(cart, /quantity: item\.quantity/);
   assert.doesNotMatch(cart, /from\('whatsapp_order_enquiries'\)\.insert/);
 });
-
 test('supplier submissions are persisted with private, owner/admin-scoped media', async () => {
   const sql = await read('../supabase/migrations/20261208055604_secure_supplier_submissions.sql');
   const form = await read('../app/sell/page.tsx');

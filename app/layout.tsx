@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { AppProvider } from '../components/AppProvider';
 import PWAInstallPrompt from '../components/PWAInstallPrompt';
+import GoogleAnalytics from '../components/GoogleAnalytics';
 import './globals.css';
 
 const geistSans = Geist({
@@ -16,6 +17,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://campustrader.co.ke'),
+  verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION },
   title: 'CampusTrader | Campus Shopping in Kenya',
   description: 'Shop curated campus products in Kenya. CampusTrader reviews supplier submissions, confirms availability and coordinates delivery.',
   alternates: {
@@ -119,6 +121,7 @@ export default function RootLayout({
           }) }}
         />
         <AppProvider>
+          <GoogleAnalytics />
           {children}
           <PWAInstallPrompt />
         </AppProvider>

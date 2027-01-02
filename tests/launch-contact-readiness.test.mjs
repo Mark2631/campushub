@@ -17,13 +17,13 @@ test('supplier submission stores details and photos privately for review', async
 test('managed product details replace direct seller messaging with add to cart', async () => {
   const detail = await read('../app/listing/[id]/page.tsx');
   const button = await read('../components/AddToCartButton.tsx');
-  assert.match(detail, /<AddToCartButton/);
+  assert.match(detail, /<ListingVariantPurchase/);
   assert.doesNotMatch(detail, /MessageSellerButton|WhatsAppButton|DeliveryRequestButton/);
   assert.match(button, /Add to cart/);
-  assert.match(button, /signin\?next=/);
+  assert.doesNotMatch(button, /signin\?next=/);
 });
 
-test('guest users can browse while supplier submissions and cart require an account', async () => {
+test('guest users can browse and place cart orders while supplier submissions require an account', async () => {
   const sell = await read('../app/sell/page.tsx');
   const header = await read('../components/Header.tsx');
   const nav = await read('../components/BottomNav.tsx');
@@ -33,7 +33,9 @@ test('guest users can browse while supplier submissions and cart require an acco
   assert.ok(header.includes('href="/cart"'));
   assert.match(header, /aria-label="Shopping cart"/);
   assert.doesNotMatch(nav, /label: 'Cart'/);
-  assert.match(cart, /Sign in or create a free account/);
+  assert.match(cart, /create_guest_cod_order_with_rewards/);
+  assert.match(cart, /Order received/);
+  assert.doesNotMatch(cart, /Sign in or create a free account/);
 });
 test('personal accounts do not need identity verification while business review remains available', async () => {
   const [profile, admin] = await Promise.all([
