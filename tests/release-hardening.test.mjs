@@ -314,8 +314,8 @@ test('public listings have unique canonical metadata and product markup only for
 
 test('homepage search and social metadata consistently describe managed campus shopping', async () => {
   const source = await read('../app/layout.tsx');
-  assert.ok(source.includes('CampusTrader | Second-hand & Refurbished Shopping in Meru'));
-  assert.ok(source.includes('second-hand and refurbished products'));
+  assert.ok(source.includes('CampusTrader | Campus Marketplace in Meru, Kenya'));
+  assert.ok(source.includes('Shop supplier-reviewed products, campus essentials and local services in Meru and around Meru University.'));
   assert.ok(source.includes('Meru University'));
   assert.ok(source.includes('keywords: ['));
   assert.ok(source.includes("card: 'summary_large_image'"));
