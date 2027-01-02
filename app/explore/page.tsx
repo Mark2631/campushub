@@ -1,4 +1,11 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+
+export const metadata: Metadata = {
+  title: 'Explore Products & Services | CampusTrader',
+  description: 'Explore curated product categories, campus essentials and local services in Meru and Meru University on CampusTrader.',
+  alternates: { canonical: 'https://campustrader.co.ke/explore' },
+};
 import {
   ArrowRight,
   BookOpen,
